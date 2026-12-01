@@ -36,7 +36,7 @@
 
 - [x] 7.1 Rewrite the browser smoke checks for the new flow and run them in headless Chromium (scratch harness, never shipped: it clears storage on the app origin); verify all pass, `node --test` passes, and screenshots of every screen look right in light and dark
 - [ ] 7.2 Merge to `main` and confirm GitHub Pages serves the new build
-- [ ] 7.3 On the iPhone: keyboard opens with the sheet and does not cover Save; Other opens the native date picker; the app installs, works offline, and the update arrives after two opens (carried over from `core-reading-tracker` 5.5 and 7.4)
+- [ ] 7.3 On the iPhone: tapping the page field opens the keyboard and Save stays reachable; Other opens the native date picker; the finish recap fills the screen; the app installs, works offline, and the update arrives after two opens (carried over from `core-reading-tracker` 5.5 and 7.4)
 
 ## Workflow follow-up
 

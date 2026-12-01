@@ -176,7 +176,7 @@ dialog.sheet { margin: auto auto 0; width: 100%; max-width: 34rem; max-height: 9
 
 /* stats */
 .wk { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .3rem; align-items: end; height: 7rem; margin-top: .8rem; }
-.wk i { display: block; border-radius: .4rem; background: var(--card2); min-height: 3px; }
+.wk i { display: block; border-radius: .4rem; background: color-mix(in srgb, var(--accent) 30%, var(--card2)); min-height: 3px; }
 .wk i.now { background: var(--accent); }
 .axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: .3rem; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; margin-top: .7rem; }

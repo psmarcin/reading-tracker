@@ -20,6 +20,7 @@ function load() {
 
 let data = load();
 const save = () => {
+  hideToast(); // any later change makes the offered undo stale
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch (e) {
