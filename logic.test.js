@@ -188,6 +188,11 @@ test('month days: whole month, future marked, weekday of the 1st', () => {
   assert.equal(L.weekdayIndex('2026-12-01'), 1); // Tuesday
   assert.equal(L.weekdayIndex('2026-12-07'), 0); // Monday
   assert.equal(L.monthDays({}, '2026-02-10').length, 28);
+  // another month: a past month has no future days, a later one is all future
+  const nov = L.monthDays({ '2026-11-30': 9 }, '2026-12-04', '2026-11');
+  assert.deepEqual([nov.length, nov.at(-1).pages, nov.some((x) => x.future)], [30, 9, false]);
+  assert.equal(L.monthDays({}, '2026-12-04', '2027-01').every((x) => x.future), true);
+  assert.deepEqual([L.addMonths('2026-12', 1), L.addMonths('2026-01', -1), L.addMonths('2026-05', -17)], ['2027-01', '2025-12', '2024-12']);
 });
 
 test('pace and estimated finish over 14 days', () => {

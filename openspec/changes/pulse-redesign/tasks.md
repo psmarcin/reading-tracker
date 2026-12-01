@@ -45,6 +45,8 @@
 - [x] 8.3 Update prompt: service worker compares refreshed files, refreshes all and messages the page; bar sits above the content; verify the update test in WebKit (no prompt without deploy, prompt after, new version after Reload)
 - [x] 8.4 Estimates only with at least 3 reading days in 14 and at most 60 days away; verify the `node --test` cases
 
+- [x] 8.5 Month calendar on Stats switches months with previous / next (first entry month to current month), showing reading days and pages; verify the `node --test` month cases and the browser checks for both limits
+
 ## Workflow follow-up
 
 - Collect their feedback after a week; consider Paper's covers or Grouped's speed if the sheet feels slow.

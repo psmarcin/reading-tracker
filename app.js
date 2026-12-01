@@ -129,12 +129,17 @@ function shelfScreen() {
       <button type="button" class="quiet" data-act="resume" data-id="${b.id}">Resume</button></div>`).join('') : ''}`;
 }
 
+let statsMonth = null; // month shown in the stats calendar; null = this month, reset when leaving Stats
+
 function stats() {
   const t = today(), days = L.pagesByDay(data), tot = L.totals(days, t);
   const wk = L.weeklyTotals(days, t, 12), wmax = Math.max(1, ...wk.map((w) => w.pages)), first = wk[0].pages, now = wk.at(-1).pages, last = wk.at(-2).pages;
   // compare the last full week, not the week that may have just started
   const change = first && last ? Math.round(((last - first) / first) * 100) : null;
-  const md = L.monthDays(days, t), past = md.filter((x) => !x.future), mmax = Math.max(1, ...md.map((x) => x.pages));
+  const month = statsMonth ?? t.slice(0, 7), firstMonth = data.entries.reduce((m, e) => (e.date < m ? e.date : m), t).slice(0, 7);
+  const md = L.monthDays(days, t, month), past = md.filter((x) => !x.future), mmax = Math.max(1, ...md.map((x) => x.pages));
+  const monthPages = md.reduce((n, x) => n + x.pages, 0);
+  const monthName = fmt(month + '-01', month.slice(0, 4) === t.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
   const books = L.readingBooks(data);
   return `<h1>Stats</h1>
     <section class="panel"><div class="row" style="justify-content: space-between"><span class="label">Pages per week</span><span class="label">last 12 weeks</span></div>
@@ -142,7 +147,10 @@ function stats() {
         ${change === null ? '' : `<br><span class="${change > 0 ? 'pos' : 'label'}">Last week ${change >= 0 ? '+' : ''}${change}% vs ${fmt(wk[0].from, { day: 'numeric', month: 'short' })}</span>`}</div>
       <div class="wk" role="img" aria-label="Pages per week for 12 weeks, this week ${now}">${wk.map((w, i) => `<i class="${i === 11 ? 'now' : ''}" style="height: ${Math.max(2, (w.pages / wmax) * 100)}%"></i>`).join('')}</div>
       <div class="axis"><span>${fmt(wk[0].from, { day: 'numeric', month: 'short' })}</span><span>this week</span></div></section>
-    <section class="panel"><div class="row" style="justify-content: space-between"><span class="label">${fmt(t, { month: 'long' })}</span><b style="font-size: .9rem">${past.filter((x) => x.pages).length} of ${plural(past.length, 'day')}</b></div>
+    <section class="panel"><div class="month">
+        <button type="button" class="x" data-act="month" data-step="-1" aria-label="Previous month" ${month <= firstMonth ? 'disabled' : ''}>‹</button>
+        <span><b>${monthName}</b><small>${past.filter((x) => x.pages).length} of ${plural(past.length, 'day')} · ${plural(monthPages, 'page')}</small></span>
+        <button type="button" class="x" data-act="month" data-step="1" aria-label="Next month" ${month >= t.slice(0, 7) ? 'disabled' : ''}>›</button></div>
       <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}${'<span></span>'.repeat(L.weekdayIndex(md[0].date))}${md.map((x) =>
         `<i class="${x.pages ? 'on' : ''}${x.future ? ' future' : ''}" style="--k: ${(0.35 + (0.65 * x.pages) / mmax).toFixed(2)}" title="${fmt(x.date)}: ${plural(x.pages, 'page')}"></i>`).join('')}</div></section>
     ${books.length ? `<section class="panel lines"><div><span class="label">Estimated finish</span></div>${books.map((b) => { const e = L.estimatedFinish(data, b, t);
@@ -347,6 +355,7 @@ const click = {
     renderSheet();
   },
   reload() { location.reload(); },
+  month(el) { statsMonth = L.addMonths(statsMonth ?? today().slice(0, 7), Number(el.dataset.step)); render(); },
   undo() {
     if (!undoData) return;
     data = undoData;
@@ -449,6 +458,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('focusin', (e) => { if (e.target.name === 'page') setTimeout(() => e.target.select(), 0); });
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
 addEventListener('hashchange', () => {
+  statsMonth = null;
   for (const dlg of [dlgLog, dlgRecap]) if (dlg.open) dlg.close();
   render();
   scrollTo(0, 0);

@@ -135,10 +135,15 @@ export const weeklyTotals = (days, today, n = 12) => {
 
 export const weekdayIndex = (date) => (new Date(date).getUTCDay() + 6) % 7; // Monday = 0
 
-// every day of today's month: [{date, pages, future}]
-export const monthDays = (days, today) => {
+export const addMonths = (month, n) => { // 'YYYY-MM'
+  const [y, m] = month.split('-').map(Number), i = y * 12 + m - 1 + n;
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+};
+
+// every day of a month (default: today's): [{date, pages, future}]
+export const monthDays = (days, today, month = today.slice(0, 7)) => {
   const out = [];
-  for (let d = today.slice(0, 8) + '01'; d.slice(0, 7) === today.slice(0, 7); d = addDays(d, 1))
+  for (let d = month + '-01'; d.slice(0, 7) === month; d = addDays(d, 1))
     out.push({ date: d, pages: days[d] || 0, future: d > today });
   return out;
 };

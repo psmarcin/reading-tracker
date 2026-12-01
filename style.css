@@ -188,6 +188,13 @@ dialog.sheet { margin: auto auto 0; width: 100%; overflow-x: hidden; max-width: 
 .wk i { display: block; border-radius: .4rem; background: color-mix(in srgb, var(--accent) 30%, var(--card2)); min-height: 3px; }
 .wk i.now { background: var(--accent); }
 .axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: .3rem; }
+.month { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.month span { text-align: center; }
+.month b, .month small { display: block; }
+.month b { font-size: 1rem; }
+.month small { font-size: .8rem; }
+.month .x { font-size: 1.5rem; color: var(--text); }
+.month .x:disabled { opacity: .3; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; margin-top: .7rem; }
 .cal span { font-size: .7rem; color: var(--muted); text-align: center; }
 .cal i { aspect-ratio: 1; border-radius: .5rem; background: var(--card2); }

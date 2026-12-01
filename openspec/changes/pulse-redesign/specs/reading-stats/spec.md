@@ -46,11 +46,20 @@ The stats screen SHALL show pages read per Monday-to-Sunday week for the last 12
 - **THEN** the headline shows 0 this week and the change compares last week with the first week
 
 ### Requirement: Month calendar
-The stats screen SHALL show the current month as a calendar where each day with reading is filled with an intensity that grows with pages read, and SHALL state how many days of the month had reading.
+The stats screen SHALL show a month as a calendar where each day with reading is filled with an intensity that grows with pages read, and SHALL state how many days of the month had reading and the pages read in it. It SHALL open on the current month, and previous and next buttons SHALL switch months, from the month of the first entry up to the current month.
 
 #### Scenario: Partial month
 - **GIVEN** reading on 3 of the first 4 days of the month
 - **THEN** three days are filled and the calendar says "3 of 4 days"
+
+#### Scenario: Previous month
+- **GIVEN** entries since September and today in December
+- **WHEN** the reader taps the previous-month button
+- **THEN** the calendar shows November with its reading days out of 30, and next is enabled
+
+#### Scenario: Limits
+- **GIVEN** the calendar on the current month
+- **THEN** next is disabled, and previous is disabled once the month of the first entry is shown
 
 ### Requirement: Estimated finish per book
 The stats screen SHALL list each book in progress with an estimated finish date from its recent pace, or "no recent reading" when there is too little to go on. Pace SHALL be pages read in that book over the last 14 days divided by 14. No estimate SHALL be shown with fewer than 3 reading days in that window or when it is more than 60 days away.
