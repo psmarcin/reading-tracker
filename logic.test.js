@@ -200,6 +200,11 @@ test('pace and estimated finish over 14 days', () => {
   const stale = mk([b], [['a', '2026-10-01', 300]]);
   assert.equal(L.estimatedFinish(stale, b, '2026-12-01'), null);
   assert.equal(L.estimatedFinish(mk([b], [['a', '2026-12-01', 662]]), b, '2026-12-01'), null); // nothing left
+  // too few reading days in the window: 2 days, even at a fast pace
+  assert.equal(L.estimatedFinish(mk([b], [['a', '2026-11-30', 300], ['a', '2026-12-01', 400]]), b, '2026-12-01'), null);
+  // too far away: 3 reading days, 20 pages in 14 days, 652 left -> 457 days
+  const slow = book({ totalPages: 672 });
+  assert.equal(L.estimatedFinish(mk([slow], [['a', '2026-11-20', 5], ['a', '2026-11-25', 12], ['a', '2026-12-01', 20]]), slow, '2026-12-01'), null);
 });
 
 test('finish stats for the recap', () => {

@@ -38,6 +38,13 @@
 - [x] 7.2 Merge to `main` and confirm GitHub Pages serves the new build
 - [ ] 7.3 On the iPhone: tapping the page field opens the keyboard and Save stays reachable; Other opens the native date picker; the finish recap fills the screen; the app installs, works offline, and the update arrives after two opens (carried over from `core-reading-tracker` 5.5 and 7.4)
 
+## 8. Fixes after first use on their iPhone
+
+- [x] 8.1 Long titles widened the log sheet and book list past the screen: grid tracks `minmax(0, 1fr)`, titles wrap to two lines; verify sheet 390/390 and list 358/358 with their two titles
+- [x] 8.2 Double-tap zoom on steppers: `touch-action: manipulation` on the page and every tap target; verify on their iPhone (cannot be reproduced in a desktop browser)
+- [x] 8.3 Update prompt: service worker compares refreshed files, refreshes all and messages the page; bar sits above the content; verify the update test in WebKit (no prompt without deploy, prompt after, new version after Reload)
+- [x] 8.4 Estimates only with at least 3 reading days in 14 and at most 60 days away; verify the `node --test` cases
+
 ## Workflow follow-up
 
 - Collect their feedback after a week; consider Paper's covers or Grouped's speed if the sheet feels slow.

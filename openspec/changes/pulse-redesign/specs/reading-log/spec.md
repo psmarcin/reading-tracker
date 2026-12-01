@@ -34,7 +34,7 @@ The home screen SHALL list each book with status reading, most recently logged f
 - **THEN** it shows "204 left · done in about 9 days"
 
 #### Scenario: No recent reading
-- **GIVEN** a book with no pages read in the last 14 days
+- **GIVEN** a book with no pages read in the last 14 days, fewer than 3 reading days in them, or an estimate over 60 days
 - **THEN** it shows pages left without an estimate
 
 ### Requirement: Log sheet

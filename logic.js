@@ -149,12 +149,17 @@ export const pace = (data, book, today, window = 14) => {
   return bookLog(data, book).filter((r) => r.date >= from && r.date <= today).reduce((n, r) => n + r.read, 0) / window;
 };
 
-// {days, date} until the last page at the recent pace, or null without recent reading
-export const estimatedFinish = (data, book, today) => {
-  const left = book.totalPages - currentPage(data, book), p = pace(data, book, today);
-  if (left <= 0 || p <= 0) return null;
+export const ESTIMATE_MAX_DAYS = 60; // ponytail: beyond this an estimate says nothing useful
+export const ESTIMATE_MIN_READING_DAYS = 3; // fewer days in the window is too little to project from
+
+// {days, date} until the last page at the recent pace, or null when there is too little to go on
+export const estimatedFinish = (data, book, today, window = 14) => {
+  const from = addDays(today, 1 - window);
+  const readingDays = bookLog(data, book).filter((r) => r.date >= from && r.date <= today && r.read > 0).length;
+  const left = book.totalPages - currentPage(data, book), p = pace(data, book, today, window);
+  if (left <= 0 || p <= 0 || readingDays < ESTIMATE_MIN_READING_DAYS) return null;
   const days = Math.ceil(left / p);
-  return { days, date: addDays(today, days) };
+  return days > ESTIMATE_MAX_DAYS ? null : { days, date: addDays(today, days) };
 };
 
 // numbers for the finish recap

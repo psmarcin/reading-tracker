@@ -53,8 +53,12 @@ The stats screen SHALL show the current month as a calendar where each day with 
 - **THEN** three days are filled and the calendar says "3 of 4 days"
 
 ### Requirement: Estimated finish per book
-The stats screen SHALL list each book in progress with an estimated finish date from its recent pace, or "no recent reading" when it has none. Pace SHALL be pages read in that book over the last 14 days divided by 14.
+The stats screen SHALL list each book in progress with an estimated finish date from its recent pace, or "no recent reading" when there is too little to go on. Pace SHALL be pages read in that book over the last 14 days divided by 14. No estimate SHALL be shown with fewer than 3 reading days in that window or when it is more than 60 days away.
 
 #### Scenario: Estimate
 - **GIVEN** a book with 204 pages left and 350 pages read in it over the last 14 days on 1 Dec
 - **THEN** its estimated finish is 10 Dec
+
+#### Scenario: Too far to be useful
+- **GIVEN** a book with 652 pages left and 20 pages read in it over the last 14 days
+- **THEN** no estimate is shown
