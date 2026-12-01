@@ -39,6 +39,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) +
 const fmt = (d, opts = { day: 'numeric', month: 'short', year: 'numeric' }) =>
   new Date(d + 'T12:00:00').toLocaleDateString('en-GB', opts);
 const dayName = (d) => (d === today() ? 'today' : d === yesterday() ? 'yesterday' : fmt(d));
+const dayShort = (d) => (d === today() ? 'today' : d === yesterday() ? 'yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }));
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const int = (s) => (/^[0-9]+$/.test(String(s).trim()) ? Number(s) : NaN);
 const find = (id) => data.books.find((b) => b.id === id);
@@ -61,20 +62,22 @@ function home() {
   const streak = s.count
     ? `<p class="streak"><span aria-hidden="true">🔥</span> <b>${s.count}</b> day streak${s.nudge ? ' <small>· log yesterday to keep it</small>' : ''}</p>`
     : '<p class="streak none">No streak yet. Log some pages to start one.</p>';
+  const other = sel !== today() && sel !== yesterday();
+  // ponytail: transparent native date input over a label, so iOS opens its own picker; no custom calendar
   const dates = `<div class="dates" role="group" aria-label="Day to log">
       <button type="button" data-act="date" data-date="${yesterday()}" aria-pressed="${sel === yesterday()}">Yesterday</button>
       <button type="button" data-act="date" data-date="${today()}" aria-pressed="${sel === today()}">Today</button>
-      <input type="date" data-act="pick" aria-label="Other day" max="${today()}" value="${sel}">
+      <label class="other${other ? ' on' : ''}"><span>${other ? dayShort(sel) : 'Other…'}</span><input type="date" data-act="pick" aria-label="Other day" max="${today()}" value="${sel}"></label>
     </div>`;
   const cards = books.map((b) => {
     const cur = L.currentPage(data, b);
     return `<article class="card">
       <h2><a href="#/book/${b.id}">${esc(b.title)}</a></h2>
-      <progress max="${b.totalPages}" value="${cur}" aria-label="Progress"></progress>
+      <div class="prog"><progress max="${b.totalPages}" value="${cur}" aria-label="Progress"></progress><span>${pct(b)}%</span></div>
+      <p class="pos">page ${cur} / ${b.totalPages} · ${b.totalPages - cur} left</p>
       <form data-act="log" data-id="${b.id}" novalidate>
-        <span class="pos">page ${cur} / ${b.totalPages}</span>
         <input name="page" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="I'm on page" aria-label="I'm on page">
-        <button>Save</button>
+        <button>Save · ${dayShort(sel)}</button>
       </form>
       <p class="msg ${flash?.id === b.id ? 'ok' : ''}" role="status">${flash?.id === b.id ? esc(flash.text) : ''}</p>
     </article>`;
@@ -168,13 +171,14 @@ function detail(id) {
     <h1>${esc(b.title)}</h1>
     ${state}
     <div class="row">${actions}</div>
-    <h2 class="year">Details</h2>
+    <details class="edit"><summary>Edit title or pages</summary>
     <form data-act="edit" data-id="${b.id}" class="stack" novalidate>
       <label>Title <input name="title" autocomplete="off" value="${esc(b.title)}" required></label>
       <label>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${b.totalPages}" required></label>
       <p class="msg" role="alert"></p>
       <div class="row"><button class="quiet">Save changes</button></div>
     </form>
+    </details>
     <h2 class="year">Log</h2>
     ${log.length ? `<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
@@ -187,7 +191,11 @@ function detail(id) {
 function render() {
   const [, route = '', id] = location.hash.split('/');
   const screen = { '': home, add: addBook, shelf: shelfScreen, stats, book: () => detail(id) }[route] || home;
+  // keep half-typed page numbers when the screen rebuilds (date tap, coming back to the app)
+  const typed = {};
+  for (const f of app.querySelectorAll('form[data-act=log]')) typed[f.dataset.id] = f.page.value;
   app.innerHTML = screen();
+  for (const f of app.querySelectorAll('form[data-act=log]')) if (typed[f.dataset.id]) f.page.value = typed[f.dataset.id];
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats' }[route];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
 }
@@ -227,6 +235,7 @@ const submit = {
     if (err) return setMsg(form.parentElement, err);
     data = L.upsertEntry(data, book.id, sel, page);
     save();
+    form.page.value = '';
     const read = L.bookLog(data, book).find((r) => r.date === sel).read;
     flash = { id: book.id, text: 'Saved for ' + dayName(sel) + ': +' + plural(read, 'page') };
     render();
@@ -309,6 +318,7 @@ document.addEventListener('submit', (e) => {
   submit[act](e.target, find(e.target.dataset.id));
 });
 document.addEventListener('click', (e) => {
+  if (e.target.dataset?.act === 'pick') try { e.target.showPicker(); } catch { /* iOS opens it natively */ }
   const el = e.target.closest('button[data-act]');
   if (el && click[el.dataset.act]) click[el.dataset.act](el, find(el.dataset.id));
 });

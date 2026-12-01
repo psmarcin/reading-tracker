@@ -36,6 +36,14 @@
 - [x] 5.4 Create the public GitHub repo, push `main`, enable GitHub Pages from the branch root; verify the Pages URL serves the app over HTTPS
 - [ ] 5.5 On the iPhone: Add to Home Screen, add a book, log a page, reopen in airplane mode, then deploy a visible change and confirm it arrives after two opens; verify all scenarios in `specs/offline-app`
 
+## 6. Usability polish
+
+- [x] 6.1 Keep a half-typed page number when the screen rebuilds (date tap, returning to the app); verify the smoke check "typed page survives date tap"
+- [x] 6.2 Third date chip reads "Other…" until a different day is picked, then that day ("Fri 27 Nov"); verify the smoke check "other date selected"
+- [x] 6.3 Save button names the target day ("Save · yesterday"); verify the smoke check "save button names the day"
+- [x] 6.4 Show percent and pages left on each card; verify "0 / 612 · 612 left" after adding a book
+- [x] 6.5 Fold the book edit form behind an "Edit title or pages" toggle so the log comes first; verify edit still saves and rejects totals below the logged page
+
 ## Workflow follow-up
 
 - Hand the phone to their for a week, collect feedback, tune the noon cutoff.
