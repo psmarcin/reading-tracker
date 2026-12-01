@@ -55,6 +55,26 @@ export const validatePage = (data, book, date, page, today) => {
   return null;
 };
 
+// page shown in the log sheet before the reader changes anything: that day's entry, else the page before it
+export const prefillPage = (data, book, date) =>
+  entriesOf(data, book.id).find((e) => e.date === date)?.page ?? pageBounds(data, book, date).min;
+
+// save several books for one day: all valid changes, or nothing and {errors: {bookId: message}}
+export const applyLog = (data, date, values, today) => {
+  const errors = {}, changed = [];
+  for (const [id, page] of Object.entries(values)) {
+    const book = data.books.find((b) => b.id === id);
+    if (!book || page === prefillPage(data, book, date)) continue;
+    const err = validatePage(data, book, date, page, today);
+    if (err) errors[id] = err;
+    else changed.push([id, page]);
+  }
+  if (Object.keys(errors).length) return { errors };
+  let next = data;
+  for (const [id, page] of changed) next = upsertEntry(next, id, date, page);
+  return { data: next, changed: changed.map(([id]) => id) };
+};
+
 export const upsertEntry = (data, bookId, date, page) => ({
   ...data,
   entries: [...data.entries.filter((e) => !(e.bookId === bookId && e.date === date)), { bookId, date, page }],
@@ -87,14 +107,85 @@ export const longestStreak = (days) => {
 // --- stats ---
 
 export const totals = (days, today) => {
-  const from = weekStart(today), month = today.slice(0, 7);
-  const t = { today: days[today] || 0, week: 0, month: 0, all: 0 };
+  const from = weekStart(today), month = today.slice(0, 7), year = today.slice(0, 4);
+  const t = { today: days[today] || 0, week: 0, month: 0, year: 0, all: 0 };
   for (const [d, n] of Object.entries(days)) {
     t.all += n;
     if (d >= from && d <= today) t.week += n;
     if (d.startsWith(month)) t.month += n;
+    if (d.startsWith(year)) t.year += n;
   }
   return t;
+};
+
+// counting days this calendar year; never resets with the streak
+export const daysReadInYear = (days, today) =>
+  Object.keys(days).filter((d) => days[d] > 0 && d.startsWith(today.slice(0, 4)) && d <= today).length;
+
+// [{from, pages}] per Monday-to-Sunday week, oldest first, the last one is this week
+export const weeklyTotals = (days, today, n = 12) => {
+  const start = weekStart(today);
+  return Array.from({ length: n }, (_, i) => {
+    const from = addDays(start, (i - n + 1) * 7), to = addDays(from, 6);
+    let pages = 0;
+    for (const [d, p] of Object.entries(days)) if (d >= from && d <= to) pages += p;
+    return { from, pages };
+  });
+};
+
+export const weekdayIndex = (date) => (new Date(date).getUTCDay() + 6) % 7; // Monday = 0
+
+// every day of today's month: [{date, pages, future}]
+export const monthDays = (days, today) => {
+  const out = [];
+  for (let d = today.slice(0, 8) + '01'; d.slice(0, 7) === today.slice(0, 7); d = addDays(d, 1))
+    out.push({ date: d, pages: days[d] || 0, future: d > today });
+  return out;
+};
+
+// pages a day in this book over the last `window` days (today included)
+export const pace = (data, book, today, window = 14) => {
+  const from = addDays(today, 1 - window);
+  return bookLog(data, book).filter((r) => r.date >= from && r.date <= today).reduce((n, r) => n + r.read, 0) / window;
+};
+
+// {days, date} until the last page at the recent pace, or null without recent reading
+export const estimatedFinish = (data, book, today) => {
+  const left = book.totalPages - currentPage(data, book), p = pace(data, book, today);
+  if (left <= 0 || p <= 0) return null;
+  const days = Math.ceil(left / p);
+  return { days, date: addDays(today, days) };
+};
+
+// numbers for the finish recap
+export const finishStats = (data, book, finishedOn) => {
+  const log = bookLog(data, book).filter((r) => r.date <= finishedOn);
+  const startedOn = log[0]?.date ?? book.createdOn;
+  const days = Math.max(1, diffDays(startedOn, finishedOn) + 1);
+  const pages = book.totalPages - book.startPage;
+  const reading = log.filter((r) => r.read > 0);
+  const best = reading.reduce((b, r) => (r.read > (b?.read ?? 0) ? r : b), null);
+  const nth = data.books.filter((b) => b.id !== book.id && b.status === 'finished' && b.finishedOn?.startsWith(finishedOn.slice(0, 4))).length + 1;
+  return { startedOn, days, pages, perDay: Math.round(pages / days), best, readingDays: reading.length, nth };
+};
+
+// books finished in `year`: count, pages, average rating (null when none rated)
+export const yearSummary = (data, year) => {
+  const done = data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(year));
+  const rated = done.filter((b) => b.rating);
+  return {
+    count: done.length,
+    pages: done.reduce((n, b) => n + b.totalPages - b.startPage, 0),
+    rating: rated.length ? Math.round((10 * rated.reduce((n, b) => n + b.rating, 0)) / rated.length) / 10 : null,
+  };
+};
+
+// ponytail: 8 fixed cover colours picked by a title hash; real covers come with link import
+const COVERS = ['#2f4f6f', '#3d6b6b', '#6e4a87', '#1f6f8b', '#8c5a2b', '#a8433f', '#2d3a6b', '#4f6b3a'];
+export const coverColor = (title) => {
+  let h = 0;
+  for (const ch of String(title)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return COVERS[h % COVERS.length];
 };
 
 export const lastDays = (days, today, n = 30) =>

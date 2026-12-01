@@ -101,7 +101,7 @@ test('longest streak ignores the grace window', () => {
 
 test('totals: week starts Monday', () => {
   const days = { '2026-12-06': 30, '2026-12-07': 20, '2026-11-30': 7, '2025-12-07': 100 };
-  assert.deepEqual(L.totals(days, '2026-12-07'), { today: 20, week: 20, month: 50, all: 157 });
+  assert.deepEqual(L.totals(days, '2026-12-07'), { today: 20, week: 20, month: 50, year: 57, all: 157 });
 });
 
 test('last 30 days series includes today and empty days', () => {
@@ -160,4 +160,91 @@ test('import validation', () => {
   assert.match(L.validateBlob(mk([book()], [['a', T, 700]])), /invalid entry/);
   assert.match(L.validateBlob(mk([book()], [['a', T, 10], ['a', T, 20]])), /invalid entry/); // duplicate day
   assert.match(L.validateBlob(mk([book()], [['a', '2026-12-09', 50], ['a', T, 10]])), /backwards/);
+});
+
+test('days read this year: counting days only, current year, never resets', () => {
+  const days = { '2025-12-31': 10, '2026-01-01': 5, '2026-06-01': 0, '2026-12-09': 20, '2026-12-11': 3 };
+  assert.equal(L.daysReadInYear(days, T), 2); // ignores 2025, the zero day and the future
+  assert.equal(L.daysReadInYear({ ...days, [T]: 4 }, T), 3);
+  assert.equal(L.currentStreak({ '2026-01-01': 5 }, T).count, 0); // streak gone, count stays
+  assert.equal(L.daysReadInYear({ '2026-01-01': 5 }, T), 1);
+});
+
+test('weekly totals: 12 Monday weeks ending with this week', () => {
+  const w = L.weeklyTotals({ '2026-12-07': 20, '2026-12-06': 30, '2026-09-14': 9, '2026-09-13': 99 }, T);
+  assert.equal(w.length, 12);
+  assert.deepEqual(w.at(-1), { from: '2026-12-07', pages: 20 });
+  assert.deepEqual(w.at(-2), { from: '2026-11-30', pages: 30 }); // Sunday belongs to the week before
+  assert.deepEqual(w[0], { from: '2026-09-21', pages: 0 });
+  assert.equal(L.weeklyTotals({ '2026-09-21': 9 }, T)[0].pages, 9);
+});
+
+test('month days: whole month, future marked, weekday of the 1st', () => {
+  const m = L.monthDays({ '2026-12-01': 5, '2026-12-03': 2, '2026-11-30': 9 }, '2026-12-04');
+  assert.equal(m.length, 31);
+  assert.deepEqual(m[0], { date: '2026-12-01', pages: 5, future: false });
+  assert.equal(m.filter((x) => x.pages > 0 && !x.future).length, 2); // "2 of 4 days"
+  assert.equal(m[4].future, true);
+  assert.equal(L.weekdayIndex('2026-12-01'), 1); // Tuesday
+  assert.equal(L.weekdayIndex('2026-12-07'), 0); // Monday
+  assert.equal(L.monthDays({}, '2026-02-10').length, 28);
+});
+
+test('pace and estimated finish over 14 days', () => {
+  // 204 left, 350 pages read in the book over the last 14 days on 1 Dec -> 25 a day -> 9 days -> 10 Dec
+  const b = book({ totalPages: 662, startPage: 108 });
+  const d = mk([b], [['a', '2026-11-10', 108 + 0], ['a', '2026-11-18', 200], ['a', '2026-11-25', 350], ['a', '2026-12-01', 458]]);
+  // 18 Nov is the first day in the window (1 Dec - 13): 200 - 108 = 92, then 150, then 108 -> 350
+  assert.equal(L.pace(d, b, '2026-12-01'), 25);
+  assert.deepEqual(L.estimatedFinish(d, b, '2026-12-01'), { days: 9, date: '2026-12-10' });
+  const stale = mk([b], [['a', '2026-10-01', 300]]);
+  assert.equal(L.estimatedFinish(stale, b, '2026-12-01'), null);
+  assert.equal(L.estimatedFinish(mk([b], [['a', '2026-12-01', 662]]), b, '2026-12-01'), null); // nothing left
+});
+
+test('finish stats for the recap', () => {
+  const b = book({ id: 'w', totalPages: 662 });
+  const finish = '2026-11-30', first = L.addDays(finish, -18); // 19 days
+  const entries = [];
+  let page = 0;
+  for (let i = 0; i <= 18; i++) {
+    if (i === 5 || i === 11) continue; // 17 reading days
+    page = i === 18 ? 662 : page + (i === 7 ? 58 : 36);
+    entries.push(['w', L.addDays(first, i), page]);
+  }
+  const other = book({ id: 'o', status: 'finished', finishedOn: '2026-03-01' });
+  const s = L.finishStats(mk([b, other], entries), b, finish);
+  assert.deepEqual([s.startedOn, s.days, s.pages, s.perDay, s.readingDays, s.nth], [first, 19, 662, 35, 17, 2]);
+  assert.equal(s.best.read, Math.max(58, 662 - (page = entries.at(-2)[2])));
+  assert.equal(L.finishStats(mk([b], []), b, '2026-01-01').days, 1); // finished with no entries
+});
+
+test('year summary for the shelf', () => {
+  const fin = (id, finishedOn, rating, totalPages) => book({ id, status: 'finished', finishedOn, rating, totalPages });
+  const d = mk([fin('x', '2026-03-01', 4, 400), fin('y', '2026-11-01', 5, 500), fin('z', '2025-12-01', 2, 100), fin('n', '2026-05-01', null, 50)], []);
+  assert.deepEqual(L.yearSummary(d, '2026'), { count: 3, pages: 950, rating: 4.5 });
+  assert.deepEqual(L.yearSummary(d, '2024'), { count: 0, pages: 0, rating: null });
+});
+
+test('cover colour is stable per title', () => {
+  assert.equal(L.coverColor('Piranesi'), L.coverColor('Piranesi'));
+  assert.match(L.coverColor('Piranesi'), /^#[0-9a-f]{6}$/);
+  assert.ok(new Set(['A', 'B', 'C', 'Dune', 'Piranesi', 'Klara'].map(L.coverColor)).size > 1);
+});
+
+test('log several books at once: all or nothing', () => {
+  const a = book(), b2 = book({ id: 'b', totalPages: 300 });
+  const d = mk([a, b2], [['a', '2026-12-08', 458], ['b', '2026-12-08', 96]]);
+  assert.equal(L.prefillPage(d, a, '2026-12-09'), 458);
+  assert.equal(L.prefillPage(d, a, '2026-12-08'), 458); // that day's own entry
+  const ok = L.applyLog(d, '2026-12-09', { a: 482, b: 96 }, T); // b unchanged
+  assert.deepEqual(ok.changed, ['a']);
+  assert.deepEqual(ok.data.entries.filter((e) => e.date === '2026-12-09'), [{ bookId: 'a', date: '2026-12-09', page: 482 }]);
+  const two = L.applyLog(d, '2026-12-09', { a: 482, b: 120 }, T);
+  assert.deepEqual(two.changed.sort(), ['a', 'b']);
+  const bad = L.applyLog(d, '2026-12-09', { a: 482, b: 400 }, T);
+  assert.equal(bad.data, undefined);
+  assert.match(bad.errors.b, /between 96 and 300/);
+  assert.equal(L.applyLog(d, '2026-12-09', { a: NaN }, T).errors.a, 'Enter a whole page number.');
+  assert.deepEqual(L.applyLog(d, '2026-12-09', {}, T).changed, []);
 });

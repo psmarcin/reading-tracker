@@ -35,11 +35,15 @@ The home screen SHALL lead with a card showing total pages read in the last 7 da
 ## ADDED Requirements
 
 ### Requirement: Pages per week chart
-The stats screen SHALL show pages read per Monday-to-Sunday week for the last 12 weeks, the current week highlighted, with the current week total and its change against the first week shown.
+The stats screen SHALL show pages read per Monday-to-Sunday week for the last 12 weeks, the current week highlighted, with the current week total, and the change of the last full week against the first week when both have reading.
 
 #### Scenario: Twelve weeks
 - **GIVEN** reading in each of the last 12 weeks
 - **THEN** twelve bars are shown, the last one highlighted and labelled with this week's total
+
+#### Scenario: Week just started
+- **GIVEN** it is Tuesday morning with nothing read this week
+- **THEN** the headline shows 0 this week and the change compares last week with the first week
 
 ### Requirement: Month calendar
 The stats screen SHALL show the current month as a calendar where each day with reading is filled with an intensity that grows with pages read, and SHALL state how many days of the month had reading.

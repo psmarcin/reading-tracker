@@ -26,7 +26,9 @@ backed by `docs/reports/Reading tracker UX best practices.md`.
   `--line #283351`, `--accent #ff7a59`, `--accent-text #1c0c06`, `--today #ffc463`, `--ok #5fd3a1`;
   light `--bg #ffffff`, `--card #f3f4f8`, `--card2 #e9ecf4`, `--text #121826`, `--muted #596275`,
   `--line #dfe3ec`, `--accent #e4572e`, `--accent-text #ffffff`, `--today #b7791f`, `--ok #1f8a5a`.
-  Contrast of every text pair checked at build time by hand (WebAIM formula) and noted in the task.
+  Contrast of every text pair checked with the WCAG formula. The proposed light accents failed
+  (coral #e4572e 3.4:1 on cards), so light mode uses `--accent #c2410c` (4.7:1), `--today #8f5b0c`
+  (5.2:1) and `--ok #167a42` (4.9:1); dark mode passes as proposed (lowest pair 5.9:1).
 - **System fonts only**: `-apple-system, system-ui` at weights 700–800 with `tabular-nums` for
   numbers. The mockups' Inter Tight is not loaded: a web font would need caching and adds nothing on
   iPhone, where SF is the closest match anyway.

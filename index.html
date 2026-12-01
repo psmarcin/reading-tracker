@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reading Tracker</title>
-<meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17140f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1322" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Reading">
@@ -18,35 +18,20 @@
 <body>
 <main id="app"></main>
 
+<div id="toast" role="status" hidden><span></span><button type="button" data-act="undo">Undo</button></div>
+
 <nav aria-label="Main">
-  <a href="#/">Reading</a>
-  <a href="#/shelf">Shelf</a>
-  <a href="#/stats">Stats</a>
+  <a href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5v13c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/></svg>Today</a>
+  <a href="#/shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15M9 4v15M13.5 5.5l3.6 13.2"/><path d="M3 19.5h18"/></svg>Shelf</a>
+  <button type="button" class="fab" data-act="log-open" aria-label="Log reading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <a href="#/stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-6M10 19V8M15 19v-9M20 19V5"/></svg>Stats</a>
 </nav>
 
-<dialog id="log" class="sheet" aria-label="Log reading">
-  <button type="button" class="x close" data-act="sheet-close" aria-label="Close">×</button>
-  <div class="body"></div>
+<dialog id="log" class="sheet" aria-labelledby="log-title">
+  <form method="dialog" novalidate data-act="log-save"></form>
 </dialog>
 
-<dialog id="finish" aria-labelledby="finish-title">
-  <form method="dialog">
-    <h2 id="finish-title">Finished?</h2>
-    <label>Finished on <input type="date" name="date" required></label>
-    <fieldset class="rate">
-      <legend>Rating (optional)</legend>
-      <label><input type="radio" name="rating" value="1"><span>1</span></label>
-      <label><input type="radio" name="rating" value="2"><span>2</span></label>
-      <label><input type="radio" name="rating" value="3"><span>3</span></label>
-      <label><input type="radio" name="rating" value="4"><span>4</span></label>
-      <label><input type="radio" name="rating" value="5"><span>5</span></label>
-    </fieldset>
-    <div class="row">
-      <button value="no" formnovalidate class="quiet">Not yet</button>
-      <button value="yes">Finished</button>
-    </div>
-  </form>
-</dialog>
+<dialog id="recap" aria-label="Finished a book"></dialog>
 
 <script type="module" src="app.js"></script>
 </body>
