@@ -1,0 +1,56 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Totals
+The stats screen SHALL show total pages read this week (Monday to Sunday), this month, this year and all time. The home screen SHALL show tiles for pages read today, the current streak and days read this year.
+
+#### Scenario: Week boundary
+- **GIVEN** 30 pages read last Sunday and 20 pages read this Monday
+- **WHEN** the reader views totals on Monday
+- **THEN** this week shows 20
+
+#### Scenario: Home tiles
+- **GIVEN** nothing read today, a 12-day streak and 287 reading days this year
+- **THEN** the tiles show 0, 12 and 287
+
+### Requirement: Last 7 days on the home screen
+The home screen SHALL lead with a card showing total pages read in the last 7 days ending today, a one-line status, and one bar per day with its weekday initial and pages; today SHALL be highlighted, an unlogged yesterday SHALL be marked open, and tapping a day SHALL open the log sheet for that day.
+
+#### Scenario: Yesterday not logged yet
+- **GIVEN** reading on five of the six days before yesterday and nothing since
+- **WHEN** the reader opens the app
+- **THEN** five bars are filled, yesterday is marked open and the status invites logging it
+
+#### Scenario: Tap a day
+- **WHEN** the reader taps the bar for three days ago
+- **THEN** the log sheet opens for that date
+
+## REMOVED Requirements
+
+### Requirement: Pages per day chart
+**Reason**: Replaced by the 7-day bars on the home screen and the weekly chart and month calendar on stats.
+**Migration**: None; the same data feeds the new views.
+
+## ADDED Requirements
+
+### Requirement: Pages per week chart
+The stats screen SHALL show pages read per Monday-to-Sunday week for the last 12 weeks, the current week highlighted, with the current week total and its change against the first week shown.
+
+#### Scenario: Twelve weeks
+- **GIVEN** reading in each of the last 12 weeks
+- **THEN** twelve bars are shown, the last one highlighted and labelled with this week's total
+
+### Requirement: Month calendar
+The stats screen SHALL show the current month as a calendar where each day with reading is filled with an intensity that grows with pages read, and SHALL state how many days of the month had reading.
+
+#### Scenario: Partial month
+- **GIVEN** reading on 3 of the first 4 days of the month
+- **THEN** three days are filled and the calendar says "3 of 4 days"
+
+### Requirement: Estimated finish per book
+The stats screen SHALL list each book in progress with an estimated finish date from its recent pace, or "no recent reading" when it has none. Pace SHALL be pages read in that book over the last 14 days divided by 14.
+
+#### Scenario: Estimate
+- **GIVEN** a book with 204 pages left and 350 pages read in it over the last 14 days on 1 Dec
+- **THEN** its estimated finish is 10 Dec
