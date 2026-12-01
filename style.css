@@ -17,6 +17,7 @@
 * { box-sizing: border-box; }
 /* no double-tap zoom on fast repeated taps (steppers); pinch zoom still works */
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+button, a, input, label, summary { touch-action: manipulation; } /* some iOS versions only honour it on the tapped element */
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 main {
   max-width: 34rem; margin: 0 auto;
