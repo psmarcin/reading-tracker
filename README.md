@@ -9,10 +9,11 @@ Plain HTML, CSS and JavaScript. No dependencies, no build step.
 ## Run locally
 
 ```sh
-python3 -m http.server 8000
+miniserve --index index.html -p 8000 .
 ```
 
-Then open <http://localhost:8000>. (ES modules and the service worker need a server; opening
+Then open <http://localhost:8000>. [miniserve](https://github.com/svenstaro/miniserve) is a small static
+file server written in Rust: `brew install miniserve` or `cargo install miniserve`. (ES modules and the service worker need a server; opening
 `index.html` as a file does not work.)
 
 The service worker serves cached files first and refreshes them in the background, so while

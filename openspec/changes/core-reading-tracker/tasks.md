@@ -11,7 +11,7 @@
 
 ## 2. App shell and log screen
 
-- [x] 2.1 Create `index.html`, `style.css`, `app.js` with load/save of the blob in `localStorage` and hash navigation between Home, Shelf, Stats and Book detail; verify by serving locally (`python3 -m http.server`) that each route renders and data survives a reload
+- [x] 2.1 Create `index.html`, `style.css`, `app.js` with load/save of the blob in `localStorage` and hash navigation between Home, Shelf, Stats and Book detail; verify by serving locally (`miniserve --index index.html .`) that each route renders and data survives a reload
 - [x] 2.2 Build the add-book form (title, total pages, optional current page) with validation; verify a new book appears on Home and an incomplete form is rejected
 - [x] 2.3 Build Home: streak line with nudge, date switch (Yesterday / Today / other with native picker, no future dates, preselect by hour), one card per reading book sorted by most recently logged, page input and save with validation message, today and week totals; verify the scenarios in `specs/reading-log` by hand in the browser
 - [x] 2.4 Style for iPhone: system light/dark, large tap targets, numeric keyboard on page input, safe-area insets; verify in Safari responsive mode in both appearances
@@ -33,7 +33,7 @@
 - [x] 5.1 Add `manifest.webmanifest`, icons (including apple-touch-icon) and iOS meta tags with relative paths; verify Chrome DevTools Application panel reports a valid manifest
 - [x] 5.2 Add `sw.js` with stale-while-revalidate over the app files and register it; verify the app loads with the network disabled in DevTools after one online load
 - [x] 5.3 Add a short `README.md` (what it is, how to run tests, how to serve locally, how deploy works); verify the documented commands run as written
-- [ ] 5.4 Create the public GitHub repo, push `main`, enable GitHub Pages from the branch root; verify the Pages URL serves the app over HTTPS
+- [x] 5.4 Create the public GitHub repo, push `main`, enable GitHub Pages from the branch root; verify the Pages URL serves the app over HTTPS
 - [ ] 5.5 On the iPhone: Add to Home Screen, add a book, log a page, reopen in airplane mode, then deploy a visible change and confirm it arrives after two opens; verify all scenarios in `specs/offline-app`
 
 ## Workflow follow-up
