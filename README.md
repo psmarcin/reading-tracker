@@ -30,8 +30,9 @@ UI is checked by hand.
 
 ## Deploy
 
-GitHub Pages serves the `main` branch root. Push to `main` and the new version reaches the phone
-on the second open of the app (the first open fetches it in the background).
+GitHub Pages serves the `main` branch root. Push to `main`; the next time the app is opened
+online, the service worker downloads the new files and the app shows "New version ready" with a
+Reload button. Without tapping it, the new version starts on the next cold start.
 
 ## Layout
 

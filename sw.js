@@ -1,27 +1,44 @@
 // Stale-while-revalidate: open instantly from cache (works offline), refresh the cache in the
-// background, so a new deploy shows up on the next open. No version number to remember to bump.
+// background. When a refreshed file differs from the cached one, fetch every app file fresh and
+// tell open pages, which offer a reload. No version number to remember to bump.
 const CACHE = 'reading-tracker';
 const FILES = ['./', 'style.css', 'app.js', 'logic.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const TEXT = /(\/|\.js|\.css|\.webmanifest)$/; // compared by content; icons are not
+const keyOf = (url) => (url.pathname.endsWith('/index.html') ? url.pathname.slice(0, -10) : url.pathname);
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
+  // 'reload' skips the HTTP cache, so a new worker never caches an old deploy
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
+let refreshing = null;
+const refreshAll = () => (refreshing ??= (async () => {
+  const cache = await caches.open(CACHE);
+  await Promise.all(FILES.map(async (f) => {
+    const r = await fetch(f, { cache: 'no-cache' });
+    if (r.ok) await cache.put(keyOf(new URL(f, self.registration.scope)), r);
+  }));
+  for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage('update-ready');
+})().finally(() => { refreshing = null; }));
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  const key = url.pathname.endsWith('/index.html') ? url.pathname.slice(0, -10) : url.pathname;
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const hit = await cache.match(key);
+  const key = keyOf(url);
+  // both promises are created synchronously: WebKit refuses waitUntil once the handler has returned
+  const fresh = (async () => {
     // 'no-cache' revalidates with the server, so the HTTP cache cannot hand back an old deploy
-    const fresh = fetch(e.request.url, { cache: 'no-cache' }).then((r) => {
-      if (r.ok) cache.put(key, r.clone());
-      return r;
-    });
-    e.waitUntil(fresh.catch(() => {}));
-    return hit || fresh;
-  })());
+    const r = await fetch(e.request.url, { cache: 'no-cache' });
+    if (!r.ok) return r;
+    const cache = await caches.open(CACHE);
+    const old = await cache.match(key); // its own copy: the one sent to the page may be read already
+    const changed = old && TEXT.test(key) && (await old.text()) !== (await r.clone().text());
+    await cache.put(key, r.clone());
+    if (changed) await refreshAll();
+    return r;
+  })();
+  e.respondWith(caches.match(key, { cacheName: CACHE }).then((hit) => hit || fresh));
+  e.waitUntil(fresh.catch(() => {}));
 });

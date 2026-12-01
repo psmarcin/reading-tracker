@@ -346,6 +346,7 @@ const click = {
     sheet.note = '';
     renderSheet();
   },
+  reload() { location.reload(); },
   undo() {
     if (!undoData) return;
     data = undoData;
@@ -466,4 +467,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 render();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+  // a new version finished downloading while the app is open: offer a reload instead of waiting for a cold start
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'update-ready') document.getElementById('update').hidden = false; });
+}

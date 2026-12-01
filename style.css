@@ -100,6 +100,12 @@ button.book { display: flex; align-items: center; gap: .8rem; width: 100%; paddi
 #toast button { background: none; color: var(--accent); min-height: 2.75rem; }
 @media (prefers-color-scheme: light) { #toast button { color: #ffb199; } }
 
+/* update ready: offered, never forced */
+#update { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + .6rem); width: min(32rem, calc(100% - 2rem)); display: flex; align-items: center; gap: .6rem; padding: .3rem .4rem .3rem 1rem; border-radius: 1rem; background: var(--accent); color: var(--accent-text); font-weight: 600; box-shadow: var(--shadow); z-index: 6; }
+#update[hidden] { display: none; }
+#update span { flex: 1; }
+#update button { background: var(--accent-text); color: var(--accent); min-height: 2.5rem; }
+
 /* navigation with the central Log button */
 nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + .9rem); width: min(32rem, calc(100% - 2rem)); display: grid; grid-template-columns: 1fr 1fr auto 1fr; align-items: center; padding: .45rem .6rem; border-radius: 1.6rem; background: var(--card2); box-shadow: var(--shadow); z-index: 4; }
 nav a { display: flex; flex-direction: column; align-items: center; gap: .1rem; min-height: 2.9rem; justify-content: center; font-size: .7rem; font-weight: 600; color: var(--muted); }
