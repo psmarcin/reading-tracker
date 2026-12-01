@@ -80,11 +80,11 @@ input { background: var(--card2); color: var(--text); padding: 0 .9rem; width: 1
 .tiles small { display: block; font-size: .75rem; line-height: 1.25; }
 
 /* home: books */
-.books { display: grid; }
+.books { display: grid; grid-template-columns: minmax(0, 1fr); }
 button.book { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .6rem 0; background: none; color: var(--text); text-align: left; font-weight: 400; border-radius: .6rem; }
 .book .info { flex: 1; min-width: 0; }
 .book .t { display: flex; justify-content: space-between; gap: .5rem; }
-.book .t b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book .t b { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .book .t span { font: 700 .9rem var(--num); color: var(--accent); }
 .meter { height: .4rem; border-radius: 1rem; background: var(--card2); overflow: hidden; margin: .45rem 0 .3rem; }
 .meter i { display: block; height: 100%; border-radius: 1rem; background: var(--accent); }
@@ -110,8 +110,8 @@ nav .fab svg { stroke-width: 2.4; width: 1.6rem; height: 1.6rem; }
 /* dialogs */
 dialog { border: 0; padding: 0; color: var(--text); background: var(--card); }
 dialog::backdrop { background: rgb(5 8 16 / .55); }
-dialog.sheet { margin: auto auto 0; width: 100%; max-width: 34rem; max-height: 90vh; border-radius: 1.8rem 1.8rem 0 0; overflow: auto; }
-.sheet form { display: grid; gap: .8rem; padding: .6rem 1rem calc(env(safe-area-inset-bottom) + 1rem); }
+dialog.sheet { margin: auto auto 0; width: 100%; overflow-x: hidden; max-width: 34rem; max-height: 90vh; border-radius: 1.8rem 1.8rem 0 0; overflow: auto; }
+.sheet form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: .6rem 1rem calc(env(safe-area-inset-bottom) + 1rem); }
 .sheet .grab { width: 2.4rem; height: .3rem; border-radius: 1rem; background: var(--line); justify-self: center; }
 .sheet header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .sheet header h2 { font-size: 1.6rem; font-weight: 800; }
@@ -125,7 +125,7 @@ dialog.sheet { margin: auto auto 0; width: 100%; max-width: 34rem; max-height: 9
 .lrow.focus { outline: 2px solid var(--accent); }
 .lrow .head { display: flex; align-items: center; gap: .7rem; }
 .lrow .info { flex: 1; min-width: 0; }
-.lrow .info b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow .info b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.25; }
 .lrow .info small { font-size: .8rem; }
 .lrow .val { text-align: right; }
 .lrow .val b { display: block; font: 800 1.6rem/1 var(--num); font-variant-numeric: tabular-nums; }
