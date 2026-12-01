@@ -80,6 +80,44 @@ progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; }
 progress::-moz-progress-bar { background: var(--accent); }
 
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0 0 1rem; }
+.strip div { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: .55rem .75rem; }
+.strip dd { font-size: 1.45rem; }
+.week { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; text-align: center; }
+.week span { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin: 0 auto .2rem; box-sizing: border-box; border-radius: 50%; background: var(--line); color: var(--muted); font: 600 .8rem system-ui, sans-serif; }
+.week .on span { background: var(--accent); color: var(--accent-text); }
+.week .due span { background: transparent; border: 2px dashed var(--accent); }
+.week .now span { background: transparent; border: 2px solid var(--line); }
+.week small { font-size: .75rem; }
+.books { display: grid; gap: .6rem; }
+button.book { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .6rem; align-items: center; width: 100%; text-align: left; padding: .9rem 1rem; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 1rem; font-weight: 400; }
+button.book .t { font: 600 1.1rem/1.25 var(--serif); }
+button.book .p { font-weight: 600; font-size: .9rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+button.book progress, button.book .left { grid-column: 1 / -1; }
+button.book .left { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.actions { justify-content: center; margin: 1.2rem 0; }
+.toast { text-align: center; margin: -.4rem 0 .8rem; }
+button.link { display: inline-flex; min-height: 2.75rem; padding: 0; background: none; border: 0; color: var(--accent); font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* log sheet */
+dialog.sheet { margin: auto auto 0; width: 100%; max-width: 34rem; max-height: 88vh; overflow: auto; border-radius: 1.2rem 1.2rem 0 0; padding: 1rem 1rem calc(env(safe-area-inset-bottom) + 1rem); }
+.sheet .close { position: absolute; top: .4rem; right: .4rem; }
+.sheet h2 { margin: .4rem 2.5rem .2rem 0; }
+.sheet .meta a { color: var(--accent); }
+.sheet .pick { display: grid; gap: .5rem; margin-top: .8rem; }
+.sheet .pick button { justify-content: space-between; gap: 1rem; width: 100%; text-align: left; }
+.sheet .pick small { color: var(--muted); font-weight: 500; }
+.sheet form { gap: .8rem; margin-top: .6rem; }
+.sheet label.big { display: flex; align-items: center; gap: .8rem; }
+.sheet .big input { flex: 1; min-height: 3.6rem; font: 600 2rem var(--serif); }
+.sheet .big output { min-width: 6.5rem; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.sheet .for { margin: 0; color: var(--muted); display: flex; align-items: center; gap: .3rem; }
+.sheet .for b { color: var(--text); }
+.sheet .dates { margin: 0; }
+.sheet .dates .other { color: var(--text); font-size: 1rem; }
+.sheet form > button { width: 100%; }
+
 /* rating */
 .stars { display: inline-flex; margin: -.3rem 0 0 -.5rem; }
 .stars button { min-height: 2.75rem; min-width: 2.2rem; padding: 0; background: none; border: 0; color: var(--line); font-size: 1.5rem; }

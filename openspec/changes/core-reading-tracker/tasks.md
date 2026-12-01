@@ -44,6 +44,13 @@
 - [x] 6.4 Show percent and pages left on each card; verify "0 / 612 · 612 left" after adding a book
 - [x] 6.5 Fold the book edit form behind an "Edit title or pages" toggle so the log comes first; verify edit still saves and rejects totals below the logged page
 
+## 7. Home summary and log sheet
+
+- [x] 7.1 Home: today / this week / this month strip and last-7-days dots (yesterday marked open when unlogged); verify the smoke checks "strip and week" and "week dots"
+- [x] 7.2 Book rows open the log sheet for that book; "Log reading" asks which book first when 2+ are in progress; verify the smoke checks "row opens sheet" and "pick step"
+- [x] 7.3 Sheet page step: big page input with live "+N pages", day shown with a change link that opens Yesterday / Today / Other…, save closes the sheet and confirms on home; verify the smoke checks for preview, rejection keeping the sheet open, and the toast
+- [ ] 7.4 On the iPhone: keyboard opens with the sheet and does not cover the Save button; Other… opens the native date picker
+
 ## Workflow follow-up
 
 - Hand the phone to their for a week, collect feedback, tune the noon cutoff.

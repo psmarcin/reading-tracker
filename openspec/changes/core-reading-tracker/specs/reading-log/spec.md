@@ -36,7 +36,7 @@ Pages read for a book on a date SHALL equal that entry's page minus the page of 
 - **THEN** pages read are 10 on Tuesday and 30 on Wednesday
 
 ### Requirement: Date selection
-The log screen SHALL offer Yesterday, Today and an arbitrary past date via the native date picker; future dates SHALL NOT be selectable. The selection applies to whichever book is saved. Yesterday SHALL be preselected before 12:00 local time and Today from 12:00 on.
+The log sheet SHALL default to Yesterday before 12:00 local time and Today from 12:00 on, show that day, and let the reader change it to Yesterday, Today or an arbitrary past date via the native date picker; future dates SHALL NOT be selectable.
 
 #### Scenario: Morning open
 - **WHEN** the reader opens the app at 08:00
@@ -63,10 +63,27 @@ A saved page SHALL be a whole number that is at least the previous entry's page 
 - **WHEN** the reader saves page 700
 - **THEN** the save is rejected with a message
 
-### Requirement: In-progress books on the log screen
-The log screen SHALL show one card per book with status reading, most recently logged first, each with title, progress bar, current page of total, and a page input with save.
+### Requirement: In-progress books on the home screen
+The home screen SHALL list each book with status reading, most recently logged first, with title, percent, progress bar, current page of total and pages left. Tapping a book SHALL open the log sheet for that book.
 
 #### Scenario: Two books in progress
 - **GIVEN** two reading books, the second logged more recently
 - **WHEN** the reader opens the app
-- **THEN** both cards are shown with the second book first
+- **THEN** both books are listed with the second book first
+
+### Requirement: Log sheet
+Logging SHALL happen in one sheet over the home screen: choose the book (skipped when opened from a book or when only one book is in progress), type the page, optionally change the day, save. While typing, the sheet SHALL show the pages read that the page implies. A rejected save SHALL keep the sheet open with the message; a successful save SHALL close it and confirm on the home screen.
+
+#### Scenario: Opened from a book
+- **WHEN** the reader taps a book on the home screen
+- **THEN** the sheet opens on the page step for that book
+
+#### Scenario: Choosing the book
+- **GIVEN** two books in progress
+- **WHEN** the reader taps Log reading
+- **THEN** the sheet asks which book first
+
+#### Scenario: Live pages read
+- **GIVEN** a book at page 458
+- **WHEN** the reader types 482
+- **THEN** the sheet shows +24 pages before the reader saves

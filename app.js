@@ -31,8 +31,7 @@ const save = () => {
 
 const today = () => L.localDate(new Date());
 const yesterday = () => L.addDays(today(), -1);
-let sel = L.preselectDate(today(), new Date().getHours()); // date the next save applies to
-let flash = null; // {id, text} shown once on a book card after a save
+let flash = null; // text shown once on home after a save
 
 const app = document.getElementById('app');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -62,31 +61,82 @@ function home() {
   const streak = s.count
     ? `<p class="streak"><span aria-hidden="true">🔥</span> <b>${s.count}</b> day streak${s.nudge ? ' <small>· log yesterday to keep it</small>' : ''}</p>`
     : '<p class="streak none">No streak yet. Log some pages to start one.</p>';
-  const other = sel !== today() && sel !== yesterday();
-  // ponytail: transparent native date input over a label, so iOS opens its own picker; no custom calendar
-  const dates = `<div class="dates" role="group" aria-label="Day to log">
-      <button type="button" data-act="date" data-date="${yesterday()}" aria-pressed="${sel === yesterday()}">Yesterday</button>
-      <button type="button" data-act="date" data-date="${today()}" aria-pressed="${sel === today()}">Today</button>
-      <label class="other${other ? ' on' : ''}"><span>${other ? dayShort(sel) : 'Other…'}</span><input type="date" data-act="pick" aria-label="Other day" max="${today()}" value="${sel}"></label>
-    </div>`;
-  const cards = books.map((b) => {
+  const strip = `<dl class="strip">${[['Today', t.today], ['This week', t.week], ['This month', t.month]]
+    .map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  const week = `<ol class="week" aria-label="Last 7 days">${L.lastDays(days, today(), 7).map(({ date, pages }) => {
+    const cls = pages ? 'on' : date === yesterday() ? 'due' : date === today() ? 'now' : '';
+    return `<li class="${cls}" aria-label="${fmt(date, { weekday: 'long', day: 'numeric', month: 'short' })}: ${plural(pages, 'page')}"><span>${pages || ''}</span><small>${fmt(date, { weekday: 'narrow' })}</small></li>`;
+  }).join('')}</ol>`;
+  const rows = books.map((b) => {
     const cur = L.currentPage(data, b);
-    return `<article class="card">
-      <h2><a href="#/book/${b.id}">${esc(b.title)}</a></h2>
-      <div class="prog"><progress max="${b.totalPages}" value="${cur}" aria-label="Progress"></progress><span>${pct(b)}%</span></div>
-      <p class="pos">page ${cur} / ${b.totalPages} · ${b.totalPages - cur} left</p>
-      <form data-act="log" data-id="${b.id}" novalidate>
-        <input name="page" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="I'm on page" aria-label="I'm on page">
-        <button>Save · ${dayShort(sel)}</button>
-      </form>
-      <p class="msg ${flash?.id === b.id ? 'ok' : ''}" role="status">${flash?.id === b.id ? esc(flash.text) : ''}</p>
-    </article>`;
+    return `<button type="button" class="book" data-act="open-log" data-id="${b.id}">
+      <span class="t">${esc(b.title)}</span><span class="p">${pct(b)}%</span>
+      <progress max="${b.totalPages}" value="${cur}" aria-hidden="true"></progress>
+      <span class="left">page ${cur} / ${b.totalPages} · ${b.totalPages - cur} left</span>
+    </button>`;
   }).join('');
+  const toast = flash ? `<p class="msg ok toast" role="status">${esc(flash)}</p>` : '';
   flash = null;
-  return `${streak}
-    ${books.length ? dates + cards : '<p class="empty">No books in progress.</p>'}
-    <p class="center"><a class="btn" href="#/add">+ Add book</a></p>
-    <p class="totals">Today: <b>${plural(t.today, 'page')}</b> · This week: <b>${t.week}</b></p>`;
+  return `${streak}${toast}${strip}${week}
+    ${books.length ? `<div class="books">${rows}</div>` : '<p class="empty">No books in progress.</p>'}
+    <div class="row actions">
+      ${books.length ? '<button type="button" data-act="open-log">+ Log reading</button>' : ''}
+      <a class="btn${books.length ? ' quiet' : ''}" href="#/add">+ Add book</a>
+    </div>`;
+}
+
+// --- log sheet: pick book (skipped when known), type page, day defaults by clock ---
+
+const dlgLog = document.getElementById('log');
+const sheet = { bookId: null, date: today(), picking: false };
+
+function openLog(bookId) {
+  const books = L.readingBooks(data);
+  Object.assign(sheet, { bookId: bookId || (books.length === 1 ? books[0].id : null), date: L.preselectDate(today(), new Date().getHours()), picking: false });
+  renderSheet();
+  dlgLog.showModal();
+  dlgLog.querySelector('input[name=page]')?.focus(); // same tap, so iOS can open the keyboard (unverified)
+}
+
+function dayPicker() {
+  const other = sheet.date !== today() && sheet.date !== yesterday();
+  // ponytail: transparent native date input over a label, so iOS opens its own picker; no custom calendar
+  return `<div class="dates" role="group" aria-label="Day to log">
+      <button type="button" data-act="date" data-date="${yesterday()}" aria-pressed="${sheet.date === yesterday()}">Yesterday</button>
+      <button type="button" data-act="date" data-date="${today()}" aria-pressed="${sheet.date === today()}">Today</button>
+      <label class="other${other ? ' on' : ''}"><span>${other ? dayShort(sheet.date) : 'Other…'}</span><input type="date" data-act="pick" aria-label="Other day" max="${today()}" value="${sheet.date}"></label>
+    </div>`;
+}
+
+function renderSheet() {
+  const keep = dlgLog.querySelector('input[name=page]')?.value || '';
+  const b = find(sheet.bookId);
+  const books = L.readingBooks(data);
+  let html;
+  if (!b) {
+    html = `<h2>Which book?</h2><div class="pick">${books.map((x) =>
+      `<button type="button" class="quiet" data-act="sheet-book" data-id="${x.id}"><span>${esc(x.title)}</span><small>${pct(x)}%</small></button>`).join('')}</div>`;
+  } else {
+    const { min } = L.pageBounds(data, b, sheet.date);
+    html = `${books.length > 1 ? '<button type="button" class="link" data-act="sheet-back">‹ Books</button>' : ''}
+      <h2>${esc(b.title)}</h2>
+      <p class="meta">On page ${L.currentPage(data, b)} of ${b.totalPages} · <a href="#/book/${b.id}">Details</a></p>
+      <form data-act="log" data-id="${b.id}" novalidate>
+        <label class="big"><span class="sr">I'm on page</span><input name="page" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="page" data-min="${min}"><output aria-live="polite"></output></label>
+        ${sheet.picking ? dayPicker() : `<p class="for">For <b>${dayName(sheet.date)}</b> · <button type="button" class="link" data-act="change-date">change</button></p>`}
+        <p class="msg" role="alert"></p>
+        <button>Save</button>
+      </form>`;
+  }
+  dlgLog.querySelector('.body').innerHTML = html;
+  const inp = dlgLog.querySelector('input[name=page]');
+  if (inp && keep) { inp.value = keep; preview(inp); }
+}
+
+// live "+N pages" next to the input, so a typo shows before saving
+function preview(inp) {
+  const n = int(inp.value), min = Number(inp.dataset.min);
+  inp.nextElementSibling.textContent = Number.isNaN(n) || n < min ? '' : '+' + plural(n - min, 'page');
 }
 
 function addBook() {
@@ -191,11 +241,7 @@ function detail(id) {
 function render() {
   const [, route = '', id] = location.hash.split('/');
   const screen = { '': home, add: addBook, shelf: shelfScreen, stats, book: () => detail(id) }[route] || home;
-  // keep half-typed page numbers when the screen rebuilds (date tap, coming back to the app)
-  const typed = {};
-  for (const f of app.querySelectorAll('form[data-act=log]')) typed[f.dataset.id] = f.page.value;
   app.innerHTML = screen();
-  for (const f of app.querySelectorAll('form[data-act=log]')) if (typed[f.dataset.id]) f.page.value = typed[f.dataset.id];
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats' }[route];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
 }
@@ -230,16 +276,17 @@ const setMsg = (el, text) => { const m = el.querySelector('.msg'); m.className =
 
 const submit = {
   log(form, book) {
-    const page = int(form.page.value);
-    const err = L.validatePage(data, book, sel, page, today());
-    if (err) return setMsg(form.parentElement, err);
-    data = L.upsertEntry(data, book.id, sel, page);
+    const page = int(form.page.value), date = sheet.date;
+    const err = L.validatePage(data, book, date, page, today());
+    if (err) { form.querySelector('.msg').textContent = err; return; }
+    data = L.upsertEntry(data, book.id, date, page);
     save();
+    const read = L.bookLog(data, book).find((r) => r.date === date).read;
+    flash = 'Saved for ' + dayName(date) + ': +' + plural(read, 'page') + ' in ' + book.title;
     form.page.value = '';
-    const read = L.bookLog(data, book).find((r) => r.date === sel).read;
-    flash = { id: book.id, text: 'Saved for ' + dayName(sel) + ': +' + plural(read, 'page') };
+    dlgLog.close();
     render();
-    if (page === book.totalPages) askFinished(find(book.id), sel);
+    if (page === book.totalPages) askFinished(find(book.id), date);
   },
   add(form) {
     const fields = { title: form.title.value.trim(), totalPages: int(form.totalPages.value), startPage: form.startPage.value.trim() ? int(form.startPage.value) : 0 };
@@ -260,7 +307,12 @@ const submit = {
 };
 
 const click = {
-  date(el) { sel = el.dataset.date; render(); },
+  date(el) { sheet.date = el.dataset.date; renderSheet(); },
+  'open-log'(el) { openLog(el.dataset.id); },
+  'sheet-book'(el) { sheet.bookId = el.dataset.id; renderSheet(); dlgLog.querySelector('input[name=page]').focus(); },
+  'sheet-back'() { sheet.bookId = null; renderSheet(); },
+  'sheet-close'() { dlgLog.close(); },
+  'change-date'() { sheet.picking = true; renderSheet(); },
   rate(el, book) { const n = Number(el.dataset.n); book.rating = book.rating === n ? null : n; save(); render(); },
   finish(el, book) { askFinished(book, L.entriesOf(data, book.id).at(-1)?.date ?? today()); },
   abandon(el, book) { book.status = 'abandoned'; save(); location.hash = '#/'; },
@@ -326,18 +378,23 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'import') importFile(e.target);
   if (e.target.dataset.act === 'pick') {
     const v = e.target.value;
-    sel = v && v <= today() ? v : today();
-    render();
+    sheet.date = v && v <= today() ? v : today();
+    renderSheet();
   }
 });
-addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (dlgLog.open) dlgLog.close(); render(); scrollTo(0, 0); });
+document.addEventListener('input', (e) => { if (e.target.name === 'page' && dlgLog.contains(e.target)) preview(e.target); });
+dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
+// iOS leaves the layout viewport under the keyboard: lift the sheet above it (unverified on their iOS)
+window.visualViewport?.addEventListener('resize', () => {
+  dlgLog.style.marginBottom = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px';
+});
 
 // Reopening after a while (next morning): pick the likely day again and refresh "today".
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (Date.now() - hiddenAt < 5 * 60 * 1000) return;
-  sel = L.preselectDate(today(), new Date().getHours());
+  if (Date.now() - hiddenAt < 5 * 60 * 1000 || dlgLog.open) return;
   if (!location.hash.startsWith('#/add')) render();
 });
 
