@@ -19,4 +19,4 @@
 
 ## 5. Ship
 
-- [ ] 5.1 Run unit tests and browser checks, screenshot the reminder, an editing row and a milestone card in dark and light, merge to `main` and confirm GitHub Pages serves the build
+- [x] 5.1 Run unit tests and browser checks, screenshot the reminder, an editing row and a milestone card in dark and light, merge to `main` and confirm GitHub Pages serves the build
