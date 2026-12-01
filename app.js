@@ -44,6 +44,13 @@ const int = (s) => (/^[0-9]+$/.test(String(s).trim()) ? Number(s) : NaN);
 const find = (id) => data.books.find((b) => b.id === id);
 const pct = (book) => Math.round((100 * L.currentPage(data, book)) / book.totalPages);
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const shortDay = (d) => fmt(d, d.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+const daysAgo = (n) => (n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago');
+
+// last export date, kept outside the data blob so a backup never carries its own timestamp
+const EXPORTED = KEY + '-exported';
+const lastExport = () => { try { return localStorage.getItem(EXPORTED); } catch { return null; } };
+const markExported = () => { try { localStorage.setItem(EXPORTED, today()); } catch { /* reminder just stays */ } render(); };
 const cover = (b, size = '') => `<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
 const starLine = (n) => `<span class="stars" aria-label="${n ? plural(n, 'star') : 'Not rated'}">${'★'.repeat(n || 0)}<i>${'★'.repeat(5 - (n || 0))}</i></span>`;
 const rateButtons = (rating, act, id = '') => '<div class="rate" role="group" aria-label="Rating">' +
@@ -100,6 +107,7 @@ function home() {
       <div class="bars">${bars}</div>
     </section>
     <div class="tiles">${tiles}</div>
+    ${(() => { const r = L.backupDue(lastExport(), days, t); return r.due ? `<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Export</button></div>` : ''; })()}
     ${books.length ? `<h2 class="label">Reading now</h2><div class="books">${list}</div>
       <p class="center"><a class="btn quiet" href="#/add">+ Add book</a></p>`
     : `<div class="welcome"><h2>Start with one book</h2><p class="muted">Add what you're reading now. Then log the page you reach each day; the app counts the rest.</p><p><a class="btn" href="#/add">Add a book</a></p></div>`}`;
@@ -162,13 +170,16 @@ function stats() {
       ['Current streak', plural(L.currentStreak(days, t).count, 'day')], ['Longest streak', plural(L.longestStreak(days), 'day')], ['Days read this year', L.daysReadInYear(days, t)]]
       .map(([l, v]) => `<div><span>${l}</span><span>${typeof v === 'number' ? v.toLocaleString('en-GB') : v}</span></div>`).join('')}</section>
     <h2 class="year">Backup</h2>
-    <p class="muted">Your data lives only on this phone. Export it now and then and keep the file somewhere safe.</p>
+    <p class="muted">Your data lives only on this phone. Export it now and then and keep the file somewhere safe.
+      <br>Last backup ${lastExport() ? daysAgo(L.diffDays(lastExport(), today())) : 'never'}.</p>
     <div class="row">
       <button type="button" class="quiet" data-act="export">Export</button>
       <label class="btn quiet">Import<input type="file" accept="application/json,.json" data-act="import" hidden></label>
     </div>
     <p class="msg" id="backup-msg" role="alert"></p>`;
 }
+
+let editDay = null; // {id, date} of the log row being edited on a book page
 
 function detail(id) {
   const b = find(id);
@@ -197,8 +208,14 @@ function detail(id) {
     <h2 class="year">Log</h2>
     ${log.length ? `<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
-      <tbody>${log.map((r) => `<tr><td>${fmt(r.date)}</td><td>${r.page}</td><td>+${r.read}</td>
-        <td><button type="button" class="x" data-act="del-entry" data-id="${b.id}" data-date="${r.date}" aria-label="Delete entry for ${fmt(r.date)}">×</button></td></tr>`).join('')}</tbody>
+      <tbody>${log.map((r) => editDay?.id === b.id && editDay.date === r.date
+        ? `<tr><td class="day">${shortDay(r.date)}</td><td colspan="3"><form class="inline" data-act="edit-day-save" data-id="${b.id}" data-date="${r.date}" novalidate>
+            <input name="day" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Page reached on ${fmt(r.date)}" value="${r.page}">
+            <button>Save</button><button type="button" class="quiet" data-act="edit-day-cancel">Cancel</button>
+            <p class="msg" role="alert"></p></form></td></tr>`
+        : `<tr data-act="edit-day" data-id="${b.id}" data-date="${r.date}"><td class="day">${shortDay(r.date)}</td>
+          <td><button type="button" class="cell" data-act="edit-day" data-id="${b.id}" data-date="${r.date}" aria-label="Edit page for ${fmt(r.date)}">${r.page}</button></td><td>+${r.read}</td>
+          <td><button type="button" class="x" data-act="del-entry" data-id="${b.id}" data-date="${r.date}" aria-label="Delete entry for ${fmt(r.date)}">×</button></td></tr>`).join('')}</tbody>
     </table>` : '<p class="muted">Nothing logged yet.</p>'}
     <p class="center"><button type="button" class="danger" data-act="del-book" data-id="${b.id}">Delete book</button></p>`;
 }
@@ -271,7 +288,7 @@ function saveSheet() {
     return renderSheet();
   }
   if (!res.changed.length) { sheet.note = 'Nothing changed yet. Use the buttons or type the page you reached.'; return renderSheet(); }
-  const before = clone(data), date = sheet.date;
+  const before = clone(data), date = sheet.date, ms = L.milestones(data, today());
   data = res.data;
   save();
   dlgLog.close();
@@ -280,12 +297,34 @@ function saveSheet() {
   showToast('Saved · +' + plural(total, 'page') + ' in ' + (reads.length === 1 ? reads[0][0].title : reads.length + ' books'), before);
   render();
   const done = reads.map(([b]) => b).find((b) => L.entriesOf(data, b.id).find((e) => e.date === date)?.page === b.totalPages);
-  if (done) openRecap(done, date);
+  const reached = L.crossed(ms, L.milestones(data, today()));
+  if (done) { pending = reached; openRecap(done, date); } else celebrate(reached);
+}
+
+// --- milestone card: one at a time, only when newly reached ---
+
+const dlgMile = document.getElementById('milestone');
+let pending = null; // milestone waiting for the finish recap to close
+
+const MILESTONE_TEXT = {
+  streak: (n) => [n, 'days in a row', { 7: 'A whole week of reading.', 30: 'A month without missing a day.', 100: 'A hundred days. Remarkable.', 365: 'A full year, every single day.' }[n]],
+  pages: (n) => [n.toLocaleString('en-GB'), 'pages read', 'Counted since you started tracking.'],
+  books: (n) => [n, 'books this year', n === 10 ? 'Double digits.' : 'What a year.'],
+};
+
+function celebrate(key) {
+  if (!key) return;
+  const [kind, ...rest] = key.split(':');
+  const [big, unit, line] = MILESTONE_TEXT[kind](Number(rest.at(-1)));
+  dlgMile.innerHTML = `<div><span class="label">Milestone</span><p class="recap-big">${big}</p><h2>${unit}</h2><p class="muted">${line}</p>
+    <div class="recap-actions"><button type="button" data-act="milestone-close">Continue</button></div></div>`;
+  dlgMile.showModal();
 }
 
 // --- finish recap: finished, numbers, rating ---
 
 const dlgRecap = document.getElementById('recap');
+dlgRecap.addEventListener('close', () => { const k = pending; pending = null; if (k) setTimeout(() => celebrate(k), 50); });
 const recap = { id: '', step: 1, date: '', rating: null };
 
 function openRecap(book, date) {
@@ -325,6 +364,18 @@ const setMsg = (el, text) => { const m = el.querySelector('.msg'); m.className =
 
 const submit = {
   'log-save': saveSheet,
+  'edit-day-save'(form, book) {
+    const page = int(form.day.value), date = form.dataset.date;
+    const err = L.validatePage(data, book, date, page, today());
+    if (err) return setMsg(form, err);
+    const before = clone(data), ms = L.milestones(data, today());
+    data = L.upsertEntry(data, book.id, date, page);
+    save();
+    editDay = null;
+    render();
+    showToast('Updated ' + fmt(date, { day: 'numeric', month: 'short' }) + ' · page ' + page, before);
+    celebrate(L.crossed(ms, L.milestones(data, today())));
+  },
   add(form) {
     const fields = { title: form.title.value.trim(), totalPages: int(form.totalPages.value), startPage: form.startPage.value.trim() ? int(form.startPage.value) : 0 };
     const err = L.validateBook(fields);
@@ -358,6 +409,9 @@ const click = {
     renderSheet();
   },
   reload() { location.reload(); },
+  'edit-day'(el) { editDay = { id: el.dataset.id, date: el.dataset.date }; render(); app.querySelector('input[name=day]')?.focus(); },
+  'edit-day-cancel'() { editDay = null; render(); },
+  'milestone-close'() { dlgMile.close(); },
   month(el) { statsMonth = L.addMonths(statsMonth ?? today().slice(0, 7), Number(el.dataset.step)); render(); },
   undo() {
     if (!undoData) return;
@@ -371,9 +425,12 @@ const click = {
   'recap-rate'(el) { const n = Number(el.dataset.n); recap.rating = recap.rating === n ? null : n; renderRecap(); },
   'recap-done'() {
     const b = find(recap.id), picked = document.getElementById('recap-date')?.value;
-    const before = clone(data);
+    const before = clone(data), ms = L.milestones(data, today());
     Object.assign(b, { status: 'finished', finishedOn: picked && picked <= today() ? picked : recap.date, rating: recap.rating });
     save();
+    // queue before closing: the recap's close handler shows whatever is pending
+    const reached = L.crossed(ms, L.milestones(data, today()));
+    if (reached && (!pending || pending.startsWith('pages') || reached.startsWith('books'))) pending = reached;
     dlgRecap.close();
     render();
     showToast('Added to shelf · ' + b.title, before);
@@ -399,7 +456,7 @@ const click = {
     const file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
     // iOS home-screen apps handle the share sheet (Save to Files) better than a download link.
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') alert('Export failed: ' + e.message); }
+      try { await navigator.share({ files: [file] }); markExported(); } catch (e) { if (e.name !== 'AbortError') alert('Export failed: ' + e.message); }
       return;
     }
     const a = document.createElement('a');
@@ -407,6 +464,7 @@ const click = {
     a.download = name;
     a.click();
     URL.revokeObjectURL(a.href);
+    markExported();
   },
 };
 
@@ -435,7 +493,7 @@ document.addEventListener('submit', (e) => {
   submit[act](e.target, find(e.target.dataset.id));
 });
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('button[data-act], input[data-act]');
+  const el = e.target.closest('button[data-act], input[data-act], tr[data-act]');
   if (!el) return;
   if (el.dataset.act === 'pick') { try { el.showPicker(); } catch { /* iOS opens it natively */ } return; }
   click[el.dataset.act]?.(el, find(el.dataset.id));
@@ -462,7 +520,8 @@ document.addEventListener('focusin', (e) => { if (e.target.name === 'page') setT
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
 addEventListener('hashchange', () => {
   statsMonth = null;
-  for (const dlg of [dlgLog, dlgRecap]) if (dlg.open) dlg.close();
+  editDay = null;
+  for (const dlg of [dlgLog, dlgRecap, dlgMile]) if (dlg.open) dlg.close();
   render();
   scrollTo(0, 0);
 });

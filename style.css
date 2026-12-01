@@ -148,8 +148,8 @@ dialog.sheet { margin: auto auto 0; width: 100%; overflow-x: hidden; max-width: 
 .sheet .save { min-height: 3.3rem; font-size: 1.05rem; font-weight: 800; border-radius: 1.1rem; }
 
 /* finish recap */
-#recap { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; background: radial-gradient(120% 70% at 50% 25%, var(--card2), var(--bg) 70%); }
-#recap > div { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; text-align: center;
+#recap, #milestone { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; background: radial-gradient(120% 70% at 50% 25%, var(--card2), var(--bg) 70%); }
+#recap > div, #milestone > div { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; text-align: center;
   padding: calc(env(safe-area-inset-top) + 3.5rem) 1.5rem calc(env(safe-area-inset-bottom) + 1.5rem); max-width: 30rem; margin: 0 auto; }
 .dots { position: absolute; top: calc(env(safe-area-inset-top) + 1.2rem); left: 1.5rem; right: 1.5rem; display: flex; gap: .4rem; }
 .dots i { flex: 1; height: .25rem; border-radius: 1rem; background: var(--line); }
@@ -166,6 +166,18 @@ dialog.sheet { margin: auto auto 0; width: 100%; overflow-x: hidden; max-width: 
 .rate button.on { color: var(--today); }
 #recap label { display: flex; align-items: center; justify-content: center; gap: .6rem; color: var(--muted); }
 #recap label input { width: auto; min-height: 2.6rem; }
+
+/* backup reminder and editable log rows */
+.remind { display: flex; align-items: center; gap: .6rem; margin: -.2rem 0 1rem; padding: .35rem .4rem .35rem 1rem; border-radius: 1rem; background: var(--card); color: var(--muted); }
+.remind span { flex: 1; }
+.remind button { min-height: 2.5rem; }
+tr[data-act] { cursor: pointer; }
+td.day { white-space: nowrap; padding-right: .6rem; }
+button.cell { background: none; color: var(--accent); min-height: 2.5rem; padding: 0; font-weight: 700; text-decoration: underline dotted; text-underline-offset: .2em; }
+form.inline { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .3rem 0; }
+form.inline input { width: 6rem; min-height: 2.5rem; }
+form.inline button { min-height: 2.5rem; padding: 0 .9rem; }
+form.inline .msg { flex-basis: 100%; }
 
 /* shelf */
 .lead { display: flex; align-items: baseline; gap: .7rem; margin: .2rem 0 1.2rem; }

@@ -233,6 +233,43 @@ export const shelf = (data) => {
   return groups;
 };
 
+// --- backup reminder ---
+
+export const BACKUP_MAX_DAYS = 30; // ponytail: tunable; remind once the last export is older than this
+export const BACKUP_MIN_READING_DAYS = 7; // never exported: stay quiet during the first week of use
+
+// {due, days}: days since the last export (null when never exported)
+export const backupDue = (lastExport, days, today) => {
+  if (lastExport) {
+    const n = diffDays(lastExport, today);
+    return { due: n > BACKUP_MAX_DAYS, days: n };
+  }
+  return { due: Object.values(days).filter((n) => n > 0).length >= BACKUP_MIN_READING_DAYS, days: null };
+};
+
+// --- milestones: derived, never stored ---
+
+const STREAK_STEPS = [7, 30, 100, 365], BOOK_STEPS = [10, 25, 50], PAGE_STEP = 1000;
+const RANK = { books: 3, streak: 2, pages: 1 };
+
+// keys of every milestone reached now: 'streak:30', 'pages:2000', 'books:2026:10'
+export const milestones = (data, today) => {
+  const days = pagesByDay(data), out = new Set(), year = today.slice(0, 4);
+  const streak = currentStreak(days, today).count;
+  for (const n of STREAK_STEPS) if (streak >= n) out.add('streak:' + n);
+  const total = Object.values(days).reduce((a, b) => a + b, 0);
+  for (let p = PAGE_STEP; p <= total; p += PAGE_STEP) out.add('pages:' + p);
+  const books = data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(year)).length;
+  for (const n of BOOK_STEPS) if (books >= n) out.add(`books:${year}:${n}`);
+  return out;
+};
+
+// the biggest milestone in `after` that was not in `before`, or null
+export const crossed = (before, after) => {
+  const key = (k) => [RANK[k.split(':')[0]], Number(k.split(':').at(-1))];
+  return [...after].filter((k) => !before.has(k)).sort((a, b) => key(b)[0] - key(a)[0] || key(b)[1] - key(a)[1])[0] ?? null;
+};
+
 // --- backup ---
 
 // null when the blob is a valid export, otherwise why not

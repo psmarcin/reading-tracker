@@ -258,3 +258,31 @@ test('log several books at once: all or nothing', () => {
   assert.equal(L.applyLog(d, '2026-12-09', { a: NaN }, T).errors.a, 'Enter a whole page number.');
   assert.deepEqual(L.applyLog(d, '2026-12-09', {}, T).changed, []);
 });
+
+test('backup reminder', () => {
+  const week = run(T, 7), three = run(T, 3);
+  assert.deepEqual(L.backupDue(L.addDays(T, -34), week, T), { due: true, days: 34 });
+  assert.deepEqual(L.backupDue(L.addDays(T, -30), week, T), { due: false, days: 30 });
+  assert.deepEqual(L.backupDue(null, three, T), { due: false, days: null }); // first week: quiet
+  assert.deepEqual(L.backupDue(null, week, T), { due: true, days: null });
+  assert.deepEqual(L.backupDue(T, week, T), { due: false, days: 0 });
+});
+
+test('milestones: thresholds, crossing, no repeat', () => {
+  // 30-day streak, 2150 pages, 10 books finished this year
+  const books = [book({ totalPages: 5000 }), ...Array.from({ length: 10 }, (_, i) => book({ id: 'f' + i, status: 'finished', finishedOn: '2026-03-0' + (i % 9 + 1) }))];
+  const entries = Array.from({ length: 30 }, (_, i) => ['a', L.addDays(T, i - 29), i === 29 ? 2150 : 70 * (i + 1)]);
+  const m = L.milestones(mk(books, entries), T);
+  assert.deepEqual([...m].sort(), ['books:2026:10', 'pages:1000', 'pages:2000', 'streak:30', 'streak:7']);
+  assert.equal(L.crossed(new Set(), m), 'books:2026:10'); // books outrank streaks and pages
+  assert.equal(L.crossed(new Set(['books:2026:10']), m), 'streak:30');
+  // seventh day: a 6-day streak ending yesterday, then today
+  const six = mk([book()], Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 6), 10 * (i + 1)]));
+  const seven = L.upsertEntry(six, 'a', T, 70);
+  assert.equal(L.crossed(L.milestones(six, T), L.milestones(seven, T)), 'streak:7');
+  // backfill: six days before yesterday, then yesterday
+  const gap = mk([book()], Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 7), 10 * (i + 1)]));
+  assert.equal(L.crossed(L.milestones(gap, T), L.milestones(L.upsertEntry(gap, 'a', L.addDays(T, -1), 70), T)), 'streak:7');
+  // no repeat: more pages the same day
+  assert.equal(L.crossed(L.milestones(seven, T), L.milestones(L.upsertEntry(seven, 'a', T, 80), T)), null);
+});
