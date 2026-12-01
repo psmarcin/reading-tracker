@@ -37,14 +37,17 @@ The author chose a plain static page on GitHub Pages.
 - **Screens**: Home (log), Shelf, Stats, Book detail, switched by `location.hash`; rendering is
   plain functions that rebuild the current screen from the blob after every change.
 - **Native controls first**: `<input type="date" max=today>`, `<input inputmode="numeric">`,
-  `<dialog>` for confirm/finish/rating, `<progress>`. Chart is inline SVG rects.
+  one `<dialog>` for finish + rating, native `confirm()` for delete and import, `<progress>`.
+  Chart is inline SVG rects. The finish dialog acts on its form's `submit` event, not the dialog
+  `close` event, which did not fire reliably in headless testing.
 - **Date preselect cutoff** is one constant (`12`), expected to be tuned.
 - **Service worker**: stale-while-revalidate over a fixed list of app files. Opens offline, and a
   new deploy is picked up on the next open after one online open. Alternative (cache-first with
   manual version bump) rejected: forgetting the bump strands their on an old version.
 - **Paths**: all relative (`./`), manifest `start_url` and `scope` are `./`, so the GitHub Pages
   project subpath needs no configuration.
-- **Export** uses a Blob download link; **import** uses `<input type="file">`, validates shape
+- **Export** uses the share sheet (`navigator.share` with a file) when available, which is the
+  dependable path in an iOS home-screen app, and falls back to a Blob download link; **import** uses `<input type="file">`, validates shape
   (version, arrays, required fields, entries reference existing books) before replacing.
 
 ## Risks / Trade-offs

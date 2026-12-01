@@ -1,0 +1,44 @@
+# Reading Tracker
+
+A small offline web app for logging the pages you read each day: several books at once, a day
+streak, a shelf of finished books, and simple stats. Built for one reader on an iPhone, installed
+to the home screen. All data stays on the device.
+
+Plain HTML, CSS and JavaScript. No dependencies, no build step.
+
+## Run locally
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>. (ES modules and the service worker need a server; opening
+`index.html` as a file does not work.)
+
+The service worker serves cached files first and refreshes them in the background, so while
+developing, reload twice to see a change, or tick "Bypass for network" in the browser devtools.
+
+## Test
+
+```sh
+node --test
+```
+
+Covers `logic.js`: pages per day, validation, streaks, totals, shelf and import validation. The
+UI is checked by hand.
+
+## Deploy
+
+GitHub Pages serves the `main` branch root. Push to `main` and the new version reaches the phone
+on the second open of the app (the first open fetches it in the background).
+
+## Layout
+
+- `logic.js`: pure functions, no DOM or clock; everything derived from the stored entries
+- `app.js`: screens, events, storage (one JSON blob in `localStorage`)
+- `sw.js`, `manifest.webmanifest`, `icons/`: installable, offline
+- `openspec/`: specs and change history; `docs/`: design notes
+
+## Backup
+
+Stats → Export saves everything as one JSON file; Import replaces everything with such a file.
