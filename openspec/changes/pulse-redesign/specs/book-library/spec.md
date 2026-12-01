@@ -33,7 +33,7 @@ The finish recap SHALL offer an optional rating of 1 to 5 stars. The rating SHAL
 - **THEN** the shelf shows the book without a rating
 
 ### Requirement: Shelf
-The shelf SHALL lead with the number of books finished this year, their total pages and average rating, then list finished books newest first as covers with rating and finish date, grouped by year, with abandoned books in a separate section below.
+The shelf SHALL lead with the number of books finished this year, their total pages and average rating, then show books in progress as covers with their percent read, each opening the book's page, then finished books newest first as covers with rating and finish date, grouped by year, with abandoned books in a separate section below. Books in progress SHALL NOT count in the summary.
 
 #### Scenario: Summary
 - **GIVEN** two books finished this year with 4 and 5 stars and 900 pages in total
@@ -42,6 +42,10 @@ The shelf SHALL lead with the number of books finished this year, their total pa
 #### Scenario: Ordering and grouping
 - **GIVEN** books finished in March 2026, November 2026 and December 2025
 - **THEN** November comes before March under 2026, then 2025
+
+#### Scenario: Books in progress
+- **GIVEN** two books in progress and one finished this year
+- **THEN** the shelf shows "Reading now" with the two covers and their percent, the summary still says 1 book, and tapping a cover opens that book's page
 
 ## ADDED Requirements
 

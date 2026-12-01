@@ -47,6 +47,8 @@
 
 - [x] 8.5 Month calendar on Stats switches months with previous / next (first entry month to current month), showing reading days and pages; verify the `node --test` month cases and the browser checks for both limits
 
+- [x] 8.6 Shelf shows books in progress as a "Reading now" cover row (percent read, opens the book page), not counted in the summary; verify the browser check for the section and its link
+
 ## Workflow follow-up
 
 - Collect their feedback after a week; consider Paper's covers or Grouped's speed if the sheet feels slow.
