@@ -2,7 +2,7 @@
 <!-- Browser checks for the app. They clear the app storage on this origin, so they refuse to run anywhere but localhost. Run them with: node test/run.mjs -->
 <script type="module">
 if (!['localhost', '127.0.0.1'].includes(location.hostname)) { document.getElementById('out').textContent = 'Local only: these checks clear the app storage.'; throw new Error('refusing to run off localhost'); }
-import * as L from '../logic.js';
+import * as L from '../js/logic.js';
 const out = []; const ok = (name, cond, extra = '') => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' :: ' + extra)); document.getElementById('out').textContent = out.join('\n'); }; // progress-hook
 const f = document.getElementById('f');
 const tick = (ms = 40) => new Promise((r) => setTimeout(r, ms));

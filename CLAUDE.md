@@ -16,6 +16,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 
 ## Layout
 
+- App modules live in `js/` (`sw.js` stays at the root: its location sets what it controls).
 - `logic.js` pure functions, no DOM or clock (`today` is passed in); `logic.test.js` covers them.
 - `app.js` router and event wiring; one module per screen or concern (`home.js`, `shelf.js`, `stats.js`, `settings.js` goal, shortcuts and backup,
   `detail.js`, `add.js` (add and edit form), `lists.js` (genre and source pick lists), `sheet.js` one-book log window, `recap.js` finish recap and milestones, `ui.js` shared helpers
@@ -57,7 +58,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 ## Commands
 
 - `just` lists the recipes below (`just setup`, `test`, `check`, `ci`, `serve`, `demo <day> <out>`).
-- `node --test logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
+- `node --test js/logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update]` browser checks in WebKit. One-time setup: `brew install miniserve`,
   `cd test && npm install && npx playwright install webkit`. `--update` also checks the update prompt.
 - `node --test sync/worker.test.js` Worker tests (in-memory KV). Deploy: `cd sync && npx wrangler deploy` (needs the gitignored `wrangler.toml` with the KV namespace id; allowed origins: `npx wrangler secret put ALLOWED_ORIGINS`). Never commit the Worker's URL, the account's subdomain or the namespace id.
@@ -70,7 +71,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - Every change goes through OpenSpec: a change under `openspec/changes/`, reviewed before `apply`.
 - One change per session, on a branch named for the change, ideally in its own worktree. Do not merge to
   `main` yourself unless asked: the coordinating session orders merges, because a merge deploys.
-- Before handing back: `node --test logic.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
+- Before handing back: `node --test js/logic.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
   in `test/smoke.html`, and screenshots at 390px in light and dark look right.
 
 ## iPhone gotchas found so far
