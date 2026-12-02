@@ -93,8 +93,12 @@ const click = {
     render();
   },
   'sync-restore': restoreSync,
+  'sync-resume'() { Sync.resume(); render(); },
   'shelf-view'(el) { setShelfView(el.dataset.view); render(); },
   ...logClick,
+  'log-back'() { // same rule as book-back: only trust a previous in-app screen
+    if (['', 'shelf', 'stats', 'settings', 'book'].includes(prevRoute)) history.back(); else location.hash = '#/stats';
+  },
   'book-back'(el, book) { // back to the screen the reader came from; opened directly: Today for a reading book, else the Shelf
     if (['', 'shelf', 'stats', 'log', 'settings'].includes(prevRoute)) history.back(); else location.hash = book?.status === 'reading' ? '#/' : '#/shelf';
   },
@@ -160,9 +164,11 @@ const click = {
   resume: startReading,
   start: startReading, // To read -> reading, from today
   'del-entry'(el, book) {
-    data.entries = data.entries.filter((e) => !(e.bookId === book.id && e.date === el.dataset.date));
+    const before = clone(data);
+    setData(L.deleteEntry(data, book.id, el.dataset.date));
     save();
     render();
+    showToast('Deleted ' + fmt(el.dataset.date, { day: 'numeric', month: 'short' }) + ' · ' + book.title, before);
   },
   'del-book'(el, book) {
     if (!confirm('Delete "' + book.title + '" and everything logged for it?')) return;

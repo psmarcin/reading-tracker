@@ -36,9 +36,9 @@ export const starLine = starDisplay;
 export const rateControl = (rating, act, id = '') => {
   const whole = Math.floor(rating || 0), part = Math.round(((rating || 0) - whole) * 4);
   return '<div class="rate qrate" role="group" aria-label="Rating">' +
-    [1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="${act}" data-id="${id}" data-n="${n}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}"><i style="--f: ${fill(rating, n)}">★</i></button>`).join('') + '</div>' +
+    [1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="${act}" data-id="${esc(id)}" data-n="${n}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}"><i style="--f: ${fill(rating, n)}">★</i></button>`).join('') + '</div>' +
     '<div class="quarters" role="group" aria-label="Add a part of a star">' +
-    [[1, '+¼'], [2, '+½'], [3, '+¾']].map(([q, t]) => `<button type="button" class="quiet" data-act="${act}" data-id="${id}" data-q="${q}" aria-pressed="${part === q}" ${whole >= 5 ? 'disabled' : ''}>${t}</button>`).join('') + '</div>' +
+    [[1, '+¼'], [2, '+½'], [3, '+¾']].map(([q, t]) => `<button type="button" class="quiet" data-act="${act}" data-id="${esc(id)}" data-q="${q}" aria-pressed="${part === q}" ${whole >= 5 ? 'disabled' : ''}>${t}</button>`).join('') + '</div>' +
     `<p class="muted ratenum">${rating ? plural(rating, 'star') : 'Not rated'}</p>`;
 };
 

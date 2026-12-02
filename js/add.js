@@ -23,7 +23,7 @@ export function addBook(id) {
   const locked = !!b && L.entriesOf(data, b.id).length > 0; // pages and minutes cannot swap once positions are logged
   const hide = (want) => (k === want ? '' : ' hidden');
   return `<h1>${b ? 'Edit book' : 'Add book'}</h1>
-    <form data-act="${b ? 'edit' : 'add'}" data-id="${b?.id ?? ''}" data-kind="${k}" class="stack bookform" novalidate>
+    <form data-act="${b ? 'edit' : 'add'}" data-id="${esc(b?.id ?? '')}" data-kind="${k}" class="stack bookform" novalidate>
       <label>Title <input name="title" autocomplete="off" value="${esc(b?.title ?? '')}" required></label>
       <label>Author <input name="author" autocomplete="off" value="${esc(b?.author ?? '')}" required></label>
       <div class="field"><span class="lab">Cover <small>(optional)</small></span>
@@ -45,7 +45,7 @@ export function addBook(id) {
           <label>Source <select name="source">${opts(SOURCES, b?.source ?? '')}</select></label>
         </div></details>
       <p class="msg" role="alert"></p>
-      <div class="row"><a class="btn quiet" href="${b ? '#/book/' + b.id : '#/'}">Cancel</a><button>${b ? 'Save' : 'Add'}</button></div>
+      <div class="row"><a class="btn quiet" href="${esc(b ? '#/book/' + b.id : '#/')}">Cancel</a><button>${b ? 'Save' : 'Add'}</button></div>
     </form>`;
 }
 

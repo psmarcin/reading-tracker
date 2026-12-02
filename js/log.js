@@ -16,7 +16,7 @@ const dayLabel = (d) => (d === today() ? 'Today' : d === yesterday() ? 'Yesterda
 function entryRow(b, r) {
   const read = isAudio(b) ? '+' + r.read + ' min listened' : '+' + plural(r.read, 'page');
   const spent = r.minutes == null ? '' : r.minutes + ' min';
-  return `<button type="button" class="entry" data-act="entry-edit" data-id="${b.id}" data-date="${r.date}" aria-label="Edit ${esc(b.title)}, ${fmt(r.date)}">${cover(b, 's')}
+  return `<button type="button" class="entry" data-act="entry-edit" data-id="${esc(b.id)}" data-date="${esc(r.date)}" aria-label="Edit ${esc(b.title)}, ${fmt(r.date)}">${cover(b, 's')}
     <span class="info"><b>${esc(b.title)}</b><small>${read}</small></span>${spent ? `<span class="spent">${spent}</span>` : ''}</button>`;
 }
 
@@ -45,14 +45,14 @@ function openEdit(el, b) {
     ? `<div class="hm" role="group" aria-labelledby="epos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" value="${Math.floor(e.page / 60)}"><span>h</span>
         <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" value="${e.page % 60}"><span>min</span></div>`
     : `<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="epos-label" value="${e.page}">`;
-  dlgEntry.innerHTML = `<form novalidate data-act="entry-save" data-id="${b.id}" data-date="${editing.date}">
+  dlgEntry.innerHTML = `<form novalidate data-act="entry-save" data-id="${esc(b.id)}" data-date="${esc(editing.date)}">
     <span class="grab" aria-hidden="true"></span>
     <header>${cover(b, 's')}<div class="who"><h2 id="entry-title">${esc(b.title)}</h2><small>${fmt(editing.date, { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
       <button type="button" class="x" data-act="entry-close" aria-label="Close">×</button></header>
     <div class="field"><span class="label" id="epos-label">${audio ? 'Position reached' : 'Page reached'}</span>${pos}</div>
     <label class="field"><span class="label">Minutes spent</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${e.minutes ?? ''}"></label>
     <p class="msg" role="alert"></p>
-    <div class="actions"><button type="button" class="del" data-act="entry-delete" data-id="${b.id}" data-date="${editing.date}">Delete</button><button class="save">Save</button></div></form>`;
+    <div class="actions"><button type="button" class="del" data-act="entry-delete" data-id="${esc(b.id)}" data-date="${esc(editing.date)}">Delete</button><button class="save">Save</button></div></form>`;
   dlgEntry.showModal();
   dlgEntry.querySelector('input').focus({ preventScroll: true });
 }
@@ -89,7 +89,6 @@ function deleteFromSheet(el, b) {
 export const logClick = {
   'log-more'() { shown += PAGE; render(); },
   // ponytail: history.back() returns to Home or Stats, whichever the reader came from; a direct open falls back to Stats
-  'log-back'() { if (history.length > 1) history.back(); else location.hash = '#/stats'; },
   'entry-edit': openEdit,
   'entry-close'() { dlgEntry.close(); },
   'entry-delete': deleteFromSheet,

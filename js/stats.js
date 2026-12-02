@@ -39,7 +39,7 @@ const calendar = (goal, month, t) => `<section class="panel mcal"><div class="mc
     if (!c) return '<span></span>';
     const label = fmt(c.date, { day: 'numeric', month: 'long' }) + (STATE[c.state] ? ', ' + STATE[c.state] : '') + (c.today ? ', today' : ''), n = Number(c.date.slice(8)), cls = `mday ${c.state}${c.today ? ' today' : ''}`;
     return c.state === 'future' ? `<span class="${cls}" aria-label="${label}"><b class="num">${n}</b></span>`
-      : `<button type="button" class="${cls}" data-act="cal-day" data-date="${c.date}" aria-label="${label}"><b class="num">${n}</b></button>`; }).join('')}</div></section>`;
+      : `<button type="button" class="${cls}" data-act="cal-day" data-date="${esc(c.date)}" aria-label="${label}"><b class="num">${n}</b></button>`; }).join('')}</div></section>`;
 
 const list = (title, rows) => (rows.length ? `<section class="panel lines"><div><span class="label">${title}</span></div>${rows.map((r) => `<div><span>${esc(r.name)}</span><span>${r.count}</span></div>`).join('')}</section>` : '');
 
@@ -68,7 +68,7 @@ export function stats() {
       <div class="splitkey"><div class="r"><b>Reading</b><span>${plural(s.pages, 'page')} · ${s.pageDays} of ${plural(s.days, 'day')}</span></div>
         <div class="a"><b>Listening</b><span>${s.audio} min · ${s.audioDays} of ${plural(s.days, 'day')}</span></div></div></section>
     <section class="panel statfin"><div class="row" style="justify-content: space-between"><span class="label">Books finished</span><b class="num">${s.finished.length}</b></div>
-      ${s.finished.length ? `<div class="covers">${s.finished.map((b) => `<a href="#/book/${b.id}" aria-label="${esc(b.title)}">${cover(b)}</a>`).join('')}</div>` : '<p class="muted">None in this period.</p>'}</section>
+      ${s.finished.length ? `<div class="covers">${s.finished.map((b) => `<a href="#/book/${esc(b.id)}" aria-label="${esc(b.title)}">${cover(b)}</a>`).join('')}</div>` : '<p class="muted">None in this period.</p>'}</section>
     ${kind === 'month' || kind === 'year' ? list('Top genres', s.genres) + list('Top authors', s.authors) : ''}
     ${books.length ? `<section class="panel lines"><div><span class="label">Estimated finish</span></div>${books.map((b) => { const e = L.estimatedFinish(data, b, t);
       return `<div><span>${esc(b.title)}</span><span>${e ? 'done ~' + fmt(e.date, { day: 'numeric', month: 'short' }) : 'no recent reading'}</span></div>`; }).join('')}</section>` : ''}

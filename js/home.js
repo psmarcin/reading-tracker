@@ -10,7 +10,7 @@ function readingRow(books, t) {
   const running = liveTimer()?.bookId;
   const cards = books.map((b) => {
     const audio = b.format === 'audio', left = b.totalPages - L.currentPage(data, b), est = L.estimatedFinish(data, b, t), need = needLine(b, L.paceNeeded(data, b, t));
-    return `<button type="button" class="book card" data-act="log-book" data-id="${b.id}" aria-label="Log ${esc(b.title)}${b.id === running ? ', timer running' : ''}">${cover(b, 'm')}
+    return `<button type="button" class="book card" data-act="log-book" data-id="${esc(b.id)}" aria-label="Log ${esc(b.title)}${b.id === running ? ', timer running' : ''}">${cover(b, 'm')}
       <b class="title">${esc(b.title)}</b>
       <span class="sub"><span>${FORMAT[b.format]}</span><span class="pct">${pct(b)}%</span></span>
       <span class="meter"><i style="width: ${pct(b)}%"></i></span>
