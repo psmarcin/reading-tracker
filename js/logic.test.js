@@ -576,6 +576,9 @@ test('finishing logs the rest of the book', () => {
   // audiobook whose finish-day entry already has minutes: the rest is added to them
   const am = mk([audio], [['u', T, 300, 40]]);
   assert.equal(L.countedOn(L.finishRest(am, audio, T), T).audioMinutes, 40 + 59);
+  // a book already marked finished at 640/662 (finished before the rest was logged): same credit on its finish date
+  const old = { ...paper, status: 'finished', finishedOn: T };
+  assert.equal(L.countedOn(L.finishRest(mk([old], [['p', '2026-12-09', 640]]), old, T), T).pages, 22);
   // already at the total: nothing added, same object
   const done = mk([paper], [['p', '2026-12-09', 662]]);
   assert.equal(L.finishRest(done, paper, T), done);

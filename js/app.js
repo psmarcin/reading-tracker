@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData, EXPORTED } from './store.js';
-import { today, fmt, plural, int, find, clone, undoData, showToast, hideToast, setMsg, swipeDown } from './ui.js';
+import { today, fmt, plural, int, hm, find, clone, undoData, showToast, hideToast, setMsg, swipeDown } from './ui.js';
 import { home } from './home.js';
 import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
 import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.js';
@@ -50,10 +50,21 @@ const submit = {
     if (field === 'start' && !on && first) return setMsg(form, 'Started follows the first logged day, ' + fmt(first) + '.');
     const err = field === 'start' ? L.validateStarted(data, book, on, today()) : L.validateFinished(data, book, on, today());
     if (err) return setMsg(form, err);
-    if (field === 'start') book.startedOn = on || null; else book.finishedOn = on;
+    let counted = '';
+    if (field === 'start') book.startedOn = on || null;
+    else {
+      book.finishedOn = on;
+      // books finished before finishing logged the rest: credit it now, like finishing does
+      const rest = book.totalPages - L.currentPage(data, book), next = L.finishRest(data, book, on);
+      if (next !== data) {
+        setData(next);
+        counted = 'Counted the last ' + (book.format !== 'audio' ? plural(rest, 'page') : rest < 60 ? rest + ' min' : hm(rest)) + ' on ' + fmt(on, { day: 'numeric', month: 'short' });
+      }
+    }
     save();
     setEditDate(null);
     render();
+    if (counted) showToast(counted);
   },
   'entry-save': saveEntry,
   add: saveBook,
