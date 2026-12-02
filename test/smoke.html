@@ -369,7 +369,7 @@ try {
   // --- add book v2: the form, More options, edit, cover photo ---
   localStorage.clear(); await open('#/add');
   form = $('form[data-act=add]');
-  ok('add form: fields in their order', ['title', 'author', 'photo', 'format', 'totalPages'].every((n, i, a) => !i || form.querySelector('[name=' + a[i - 1] + ']').compareDocumentPosition(form.querySelector('[name=' + n + ']')) & 4), 'order');
+  ok('add form: fields in the brief order', ['title', 'author', 'photo', 'format', 'totalPages'].every((n, i, a) => !i || form.querySelector('[name=' + a[i - 1] + ']').compareDocumentPosition(form.querySelector('[name=' + n + ']')) & 4), 'order');
   ok('add form: More options folded and names its fields', $('details.more') && !$('details.more').open && $('details.more summary').textContent.includes('Genre') && $('details.more summary').textContent.includes('Series') && $('details.more summary').textContent.includes('Source'));
   ok('add form: inputs are 16px or larger', [...form.querySelectorAll('input:not([type=radio]):not([type=file]), select')].every((i) => parseFloat(W().getComputedStyle(i).fontSize) >= 16), [...form.querySelectorAll('input, select')].map((i) => i.name + ':' + W().getComputedStyle(i).fontSize));
   ok('add form: format default paperback, pages shown, duration hidden', form.querySelector('[name=format]:checked').value === 'paper' && !form.elements.totalPages.closest('.pg').hidden && form.querySelector('.tm').hidden && W().getComputedStyle(form.querySelector('.tm')).display === 'none');

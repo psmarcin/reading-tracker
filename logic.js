@@ -355,7 +355,7 @@ export const rateStep = (rating, n, q = 0) => {
   return next === rating ? (whole || null) : next;
 };
 
-// Started: their override, else the first logged day
+// Started: the reader's override, else the first logged day
 export const startedOf = (data, book) => book.startedOn ?? entriesOf(data, book.id)[0]?.date ?? null;
 
 // error text, or null; an empty value clears the override

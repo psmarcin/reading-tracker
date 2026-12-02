@@ -75,7 +75,7 @@ test('saving twice for the same book and date merges: latest page, minutes added
   assert.equal(L.editEntry(d, 'a', T, 335, 8).entries[0].minutes, 8);
 });
 
-// --- their test scenarios ---
+// --- the brief's test scenarios ---
 
 test('scenario: edit a middle entry', () => {
   const d = mk([book()], [['a', '2026-12-07', 100], ['a', '2026-12-08', 120], ['a', '2026-12-09', 130]]);
