@@ -22,7 +22,7 @@ developing, reload twice to see a change, or tick "Bypass for network" in the br
 ## Test
 
 ```sh
-node --test                  # logic.js: pages, streaks, totals, estimates, milestones, import
+node --test logic.test.js    # logic.js: pages, streaks, totals, estimates, milestones, import
 node test/run.mjs --update   # browser checks in WebKit, plus the update prompt
 ```
 

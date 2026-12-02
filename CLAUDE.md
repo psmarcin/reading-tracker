@@ -25,7 +25,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 
 ## Commands
 
-- `node --test` unit tests for `logic.js`.
+- `node --test logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update]` browser checks in WebKit. One-time setup: `brew install miniserve`,
   `cd test && npm install && npx playwright install webkit`. `--update` also checks the update prompt.
 - `miniserve --index index.html -p 8000 .` to try it locally.
@@ -35,7 +35,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - Every change goes through OpenSpec: a change under `openspec/changes/`, reviewed before `apply`.
 - One change per session, on branch `feature/<change>`, ideally in its own worktree. Do not merge to
   `main` yourself unless asked: the coordinating session orders merges, because a merge deploys.
-- Before handing back: `node --test` and `node test/run.mjs --update` pass, new behaviour has a check
+- Before handing back: `node --test logic.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
   in `test/smoke.html`, and screenshots at 390px in light and dark look right.
 
 ## iPhone gotchas found so far
