@@ -397,6 +397,16 @@ test('statuses: setStatus keeps a log, returnPaused brings books back', () => {
   assert.equal(L.setStatus(L.setStatus(d, 'a', 'finished', T), 'a', 'reading', T).books[0].finishedOn, null);
 });
 
+test('pause until a date: tomorrow or later, returns on that day', () => {
+  assert.equal(L.validatePauseDate(L.addDays(T, 1), T), null);
+  assert.equal(L.validatePauseDate(L.addDays(T, 30), T), null);
+  for (const bad of [T, L.addDays(T, -1), '', 'soon', null]) assert.match(L.validatePauseDate(bad, T), /tomorrow/);
+  const e = L.setStatus(mk([book()], []), 'a', 'paused', T, L.addDays(T, 18));
+  assert.equal(e.books[0].pausedUntil, L.addDays(T, 18));
+  assert.deepEqual(L.returnPaused(e, L.addDays(T, 17)).returned, []);
+  assert.deepEqual(L.returnPaused(e, L.addDays(T, 18)).returned, ['a']);
+});
+
 test('finish stats for the recap', () => {
   const b = book({ id: 'w', totalPages: 662 });
   const finish = '2026-11-30', first = L.addDays(finish, -18); // 19 days

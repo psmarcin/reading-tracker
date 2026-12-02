@@ -86,7 +86,9 @@ export function pauseSheet(b) {
     <button type="button" class="opt" data-act="pause-do" data-id="${b.id}" data-kind="week"><b>1 week</b><small>back on ${d(L.pauseEnd(t, 'week'))}</small></button>
     <button type="button" class="opt" data-act="pause-do" data-id="${b.id}" data-kind="month"><b>1 month</b><small>back on ${d(L.pauseEnd(t, 'month'))}</small></button>
     <button type="button" class="opt" data-act="pause-do" data-id="${b.id}" data-kind="indef"><b>Indefinitely</b><small>until you resume it</small></button>
+    <label class="opt until"><b>Until a date</b><small>pick a day</small><input type="date" data-act="pause-date" data-id="${b.id}" min="${L.addDays(t, 1)}" aria-label="Pause until a date"></label>
     <button type="button" class="opt quit" data-act="pause-do" data-id="${b.id}" data-kind="quit"><b>Quit reading</b><small>marks it DNF</small></button>
+    <p class="msg" role="alert"></p>
     <button type="button" class="quiet" data-act="pause-close">Cancel</button></form>`;
 }
 

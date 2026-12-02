@@ -303,6 +303,9 @@ td .x { background: none; }
 .pausenote { margin: -.6rem 0 1rem; font-weight: 600; color: var(--today); }
 .pausesheet .opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .6rem; min-height: 3.6rem; padding: .5rem 1rem; justify-content: stretch; background: var(--card2); color: var(--text); font-weight: 400; text-align: left; border-radius: 1.2rem; }
 .pausesheet .opt b { font-weight: 700; }
+/* ponytail: transparent native date input over the row, so iOS opens its own picker */
+.pausesheet .until { position: relative; cursor: pointer; }
+.pausesheet .until input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; min-height: 0; border: 0; padding: 0; }
 .pausesheet .opt small { color: var(--muted); text-align: right; }
 .pausesheet .opt.quit b { color: var(--bad); }
 .pausesheet h2 { overflow-wrap: anywhere; }

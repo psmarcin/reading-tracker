@@ -57,6 +57,14 @@ const submit = {
   edit: saveBook,
 };
 
+function pauseBook(next) {
+  setData(next);
+  save();
+  dlgPause.close();
+  location.hash = '#/';
+  render(); // the hash may already be '#/'
+}
+
 const click = {
   'shelf-view'(el) { setShelfView(el.dataset.view); render(); },
   ...logClick,
@@ -115,11 +123,7 @@ const click = {
   'pause-close'() { dlgPause.close(); },
   'pause-do'(el, book) {
     const t = today(), kind = el.dataset.kind;
-    setData(kind === 'quit' ? L.setStatus(data, book.id, 'dnf', t) : L.setStatus(data, book.id, 'paused', t, kind === 'indef' ? null : L.pauseEnd(t, kind)));
-    save();
-    dlgPause.close();
-    location.hash = '#/';
-    render(); // the hash may already be '#/'
+    pauseBook(kind === 'quit' ? L.setStatus(data, book.id, 'dnf', t) : L.setStatus(data, book.id, 'paused', t, kind === 'indef' ? null : L.pauseEnd(t, kind)));
   },
   'back-close'() { dlgBack.close(); },
   resume(el, book) { setData(L.setStatus(data, book.id, 'reading', today())); save(); location.hash = '#/'; },
@@ -201,6 +205,12 @@ document.addEventListener('change', (e) => {
     if (e.target.value) b.target = e.target.value; else delete b.target;
     save();
     render();
+  }
+  if (e.target.dataset.act === 'pause-date') { // pause-until-date
+    const b = find(e.target.dataset.id), on = e.target.value, err = on ? L.validatePauseDate(on, today()) : 'Pick a date.';
+    if (!b) return;
+    if (err) return setMsg(dlgPause, err);
+    pauseBook(L.setStatus(data, b.id, 'paused', today(), on));
   }
   if (e.target.dataset.act === 'import') importFile(e.target);
   if (e.target.dataset.act === 'theme') setTheme(e.target.value);
