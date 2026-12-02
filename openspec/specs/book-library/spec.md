@@ -7,11 +7,11 @@ Manages the books the reader tracks: adding them, finishing or abandoning them, 
 ## Requirements
 
 ### Requirement: Add a book manually
-The reader SHALL be able to add a book with a title (required), total pages (required, whole number greater than 0) and current page (optional, default 0, at most total pages). The current page SHALL become the book's start page; pages before it SHALL never count as read. A new book has status reading.
+The reader SHALL be able to add a book with Title, Author, Format (Paperback, E-book, Audiobook) and Total pages, or Total duration in hours and minutes for audiobooks, all required, plus an optional current position that becomes the start; positions before it never count as read. A new book is Currently Reading.
 
 #### Scenario: New unread book
-- **WHEN** the reader adds "Dune" with 612 total pages
-- **THEN** a reading book appears on the log screen at page 0 of 612
+- **WHEN** the reader adds "Dune" by Frank Herbert, Paperback, 612 pages
+- **THEN** Dune appears in Currently Reading at page 0 of 612
 
 #### Scenario: Book already in progress
 - **WHEN** the reader adds a book with current page 120
@@ -20,6 +20,10 @@ The reader SHALL be able to add a book with a title (required), total pages (req
 #### Scenario: Missing total pages
 - **WHEN** the reader submits the form without total pages
 - **THEN** the book is not added and the field is flagged
+
+#### Scenario: Audiobook
+- **WHEN** the reader adds an audiobook of 16 h 10 min
+- **THEN** it appears with a duration of 16 h 10 min and position 0 h 0 min
 
 ### Requirement: Finish a book
 When a saved page equals total pages, or the reader marks a book finished, the system SHALL show a three-card recap: the cover with "Finished" and a "Not finished yet" way out; the numbers (days taken, pages, pages per day, best day, reading days, which book of the year it is); and an optional rating with the finish date and "Add to shelf". Only "Add to shelf" finishes the book. The finish date defaults to the entry date, or to the last entry date when finished manually, and is editable.
@@ -51,17 +55,6 @@ The finish recap SHALL offer an optional rating of 1 to 5 stars. The rating SHAL
 - **WHEN** the reader adds the book to the shelf without stars
 - **THEN** the shelf shows the book without a rating
 
-### Requirement: Abandon and resume
-The reader SHALL be able to abandon a reading book, which removes it from the log screen without marking it finished, and to resume an abandoned book, which returns it to the log screen with its entries intact.
-
-#### Scenario: Abandon
-- **WHEN** the reader abandons a book
-- **THEN** it disappears from the log screen and is listed under Abandoned
-
-#### Scenario: Resume
-- **WHEN** the reader resumes an abandoned book
-- **THEN** it is back on the log screen at its last logged page
-
 ### Requirement: Shelf
 The shelf SHALL lead with the number of books finished this year, their total pages and average rating, then show books in progress as covers with their percent read, each opening the book's page, then finished books newest first as covers with rating and finish date, grouped by year, with abandoned books in a separate section below. Books in progress SHALL NOT count in the summary.
 
@@ -89,11 +82,11 @@ Tapping a book's title SHALL open its detail, where the reader can edit title an
 - **THEN** the book and its entries are removed and no longer count in stats or streak
 
 ### Requirement: Generated covers
-Every book SHALL have a cover drawn by the app from its title: a colour chosen deterministically from the title, with the title on it. The same book SHALL get the same cover everywhere.
+Every book without a cover photo SHALL have a cover drawn by the app from its title: a colour chosen deterministically from the title, with the title on it. The same book SHALL get the same cover everywhere.
 
 #### Scenario: Stable colour
-- **GIVEN** a book titled "Piranesi"
-- **THEN** its cover has the same colour on home, in the sheet, in the recap and on the shelf, on every app start
+- **GIVEN** a book titled "Piranesi" without a photo
+- **THEN** its cover has the same colour on home, in the log window, in the recap and on the shelf, on every app start
 
 ### Requirement: First run
 With no books, the home screen SHALL show the empty 7-day card and one invitation to add the book the reader is reading now.
@@ -102,3 +95,66 @@ With no books, the home screen SHALL show the empty 7-day card and one invitatio
 - **GIVEN** no books
 - **WHEN** the reader opens the app
 - **THEN** the reader sees the empty week and an "Add a book" button
+
+### Requirement: Pause, quit and resume
+A reading book's page SHALL offer Pause with: 1 week, 1 month, Indefinitely, and Quit reading. The first three set the status Paused (with a return date for the first two); Quit reading sets DNF. Paused and DNF books SHALL NOT appear in Currently Reading; their page SHALL offer Resume, which makes them reading again with their entries intact. Logging a past day SHALL work whatever the book's status.
+
+#### Scenario: Pause for a week
+- **WHEN** the reader pauses a book for 1 week on 2 Dec
+- **THEN** it leaves Currently Reading and its page says it returns on 9 Dec
+
+#### Scenario: Quit
+- **WHEN** the reader chooses Quit reading
+- **THEN** the book is DNF and leaves Currently Reading
+
+#### Scenario: Resume
+- **WHEN** the reader resumes a paused or DNF book
+- **THEN** it is back in Currently Reading at its last logged page
+
+### Requirement: Paused books return
+On opening the app, or returning to it, every paused book whose return date has come SHALL become reading again, and the app SHALL show one message naming the returned books. Indefinitely paused books never return by themselves.
+
+#### Scenario: One book back
+- **GIVEN** a book paused for 1 week on 2 Dec
+- **WHEN** the reader opens the app on 9 Dec
+- **THEN** the book is in Currently Reading and a message says it is back
+
+#### Scenario: Several at once
+- **GIVEN** two books whose pauses ended
+- **WHEN** the reader opens the app
+- **THEN** one message names both books
+
+#### Scenario: Indefinite pause
+- **GIVEN** a book paused indefinitely 3 months ago
+- **WHEN** the reader opens the app
+- **THEN** it is still paused
+
+### Requirement: Cover photo
+The add and edit form SHALL let the reader pick a cover photo from the phone. The app SHALL shrink it on the device before storing it, and show it wherever the book's cover appears. Removing the photo brings back the generated cover.
+
+#### Scenario: Pick a photo
+- **WHEN** the reader picks a photo of the cover
+- **THEN** the book shows that photo on home, the shelf and its page
+
+#### Scenario: Remove it
+- **WHEN** the reader removes the photo
+- **THEN** the generated cover is back
+
+### Requirement: More options
+Genre, Series (name and volume number) and Source SHALL sit under a "More options" section that starts folded on both add and edit. Genre and Source SHALL be chosen from lists.
+
+#### Scenario: Folded by default
+- **WHEN** the reader opens Add book
+- **THEN** More options is folded and shows which fields it holds
+
+### Requirement: Edit book details
+A book's page SHALL offer Edit book, opening the same form filled in. Total pages or duration SHALL NOT go below the highest logged position.
+
+#### Scenario: Fix the author
+- **WHEN** the reader corrects the author and saves
+- **THEN** the book shows the new author everywhere
+
+#### Scenario: Too few pages
+- **GIVEN** a book logged up to page 340
+- **WHEN** the reader sets total pages to 300
+- **THEN** the form refuses with the allowed minimum
