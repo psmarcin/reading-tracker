@@ -240,3 +240,17 @@ td .x { background: none; }
   #toast:not([hidden]) { animation: up .25s ease-out; }
   @keyframes up { from { opacity: 0; transform: translate(-50%, .5rem); } }
 }
+
+/* --- pause-and-statuses: pause options sheet, "paused books are back" message, paused note --- */
+.pausenote { margin: -.6rem 0 1rem; font-weight: 600; color: var(--today); }
+.pausesheet .opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .6rem; min-height: 3.6rem; padding: .5rem 1rem; justify-content: stretch; background: var(--card2); color: var(--text); font-weight: 400; text-align: left; border-radius: 1.2rem; }
+.pausesheet .opt b { font-weight: 700; }
+.pausesheet .opt small { color: var(--muted); text-align: right; }
+.pausesheet .opt.quit b { color: var(--bad); }
+.pausesheet h2 { overflow-wrap: anywhere; }
+.pausesheet p { margin: 0; }
+#back { width: min(24rem, calc(100% - 2rem)); border-radius: 1.6rem; }
+#back .backmsg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.2rem; }
+#back .backlist { display: grid; gap: .7rem; }
+#back .backlist div { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+#back .backlist b { min-width: 0; overflow-wrap: anywhere; }

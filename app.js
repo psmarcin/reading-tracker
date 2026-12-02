@@ -5,11 +5,12 @@ import { home } from './home.js';
 import { addBook } from './add.js';
 import { shelfScreen } from './shelf.js';
 import { statsMonth, setStatsMonth, stats } from './stats.js';
-import { setEditDay, detail } from './detail.js';
+import { setEditDay, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
 
 const app = document.getElementById('app');
+const dlgPause = document.getElementById('pause'), dlgBack = document.getElementById('back');
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
@@ -96,7 +97,17 @@ const click = {
   },
   rate(el, book) { const n = Number(el.dataset.n); book.rating = book.rating === n ? null : n; save(); render(); },
   finish(el, book) { openRecap(book, L.entriesOf(data, book.id).at(-1)?.date ?? today()); },
-  dnf(el, book) { setData(L.setStatus(data, book.id, 'dnf', today())); save(); location.hash = '#/'; },
+  pause(el, book) { dlgPause.innerHTML = pauseSheet(book); dlgPause.showModal(); },
+  'pause-close'() { dlgPause.close(); },
+  'pause-do'(el, book) {
+    const t = today(), kind = el.dataset.kind;
+    setData(kind === 'quit' ? L.setStatus(data, book.id, 'dnf', t) : L.setStatus(data, book.id, 'paused', t, kind === 'indef' ? null : L.pauseEnd(t, kind)));
+    save();
+    dlgPause.close();
+    location.hash = '#/';
+    render(); // the hash may already be '#/'
+  },
+  'back-close'() { dlgBack.close(); },
   resume(el, book) { setData(L.setStatus(data, book.id, 'reading', today())); save(); location.hash = '#/'; },
   'del-entry'(el, book) {
     data.entries = data.entries.filter((e) => !(e.bookId === book.id && e.date === el.dataset.date));
@@ -167,7 +178,7 @@ dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(
 addEventListener('hashchange', () => {
   setStatsMonth(null);
   setEditDay(null);
-  for (const dlg of [dlgLog, dlgRecap, dlgMile]) if (dlg.open) dlg.close();
+  for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause]) if (dlg.open) dlg.close();
   render();
   scrollTo(0, 0);
 });
@@ -177,8 +188,22 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   if (Date.now() - hiddenAt < 5 * 60 * 1000 || dlgLog.open || dlgRecap.open) return;
   if (!location.hash.startsWith('#/add')) render();
+  returnPaused();
 });
 
+// Paused books whose date has come are reading again: save first, then one message naming them.
+function returnPaused() {
+  const r = L.returnPaused(data, today());
+  if (!r.returned.length) return;
+  setData(r.data);
+  save();
+  render();
+  if (dlgBack.open) return;
+  dlgBack.innerHTML = backMessage(r.returned.map(find));
+  dlgBack.showModal();
+}
+
+returnPaused();
 render();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');

@@ -160,12 +160,47 @@ try {
   await imp(snap);
   ok('import round trip', localStorage.getItem('reading-tracker') === JSON.stringify(JSON.parse(snap)));
 
-  await go('#/book/' + klara.id); await click('[data-act=dnf]');
-  ok('DNF', !$$('button.book').length && store().books[1].status === 'dnf' && store().books[1].statusLog.at(-1).status === 'dnf');
+  // --- pause, quit, resume ---
+  const dlg = (id) => D().getElementById(id);
+  await go('#/book/' + klara.id);
+  ok('Pause button, no DNF button on a reading book', !!$('[data-act=pause]') && !$('[data-act=dnf]'));
+  await click('[data-act=pause]');
+  ok('Pause options: 1 week, 1 month, Indefinitely, Quit reading', dlg('pause').open && [...dlg('pause').querySelectorAll('.opt b')].map((b) => b.textContent).join() === '1 week,1 month,Indefinitely,Quit reading');
+  ok('each option shows its return date', dlg('pause').textContent.includes(L.pauseEnd(today, 'week').slice(8).replace(/^0/, '')) && dlg('pause').querySelectorAll('.opt small').length === 4);
+  await click('[data-kind=week]');
+  ok('Pause for a week: leaves Home, returns in 7 days', !dlg('pause').open && !$$('button.book').length && store().books[1].status === 'paused' && store().books[1].pausedUntil === L.addDays(today, 7) && store().books[1].statusLog.at(-1).until === L.addDays(today, 7));
+  await go('#/book/' + klara.id);
+  ok('paused page says when it returns', $('.pausenote').textContent.startsWith('Returns on ') && !!$('[data-act=resume]'));
+  await go('#/shelf');
+  ok('shelf lists the paused book with its page', $$('h2.year').some((x) => x.textContent === 'Paused') && !!$('.plain a[href="#/book/' + klara.id + '"]'));
+  await click('[data-act=resume]');
+  ok('Resume a paused book', $$('button.book').length === 1 && store().books[1].status === 'reading' && store().books[1].pausedUntil === null);
+  await go('#/book/' + klara.id); await click('[data-act=pause]'); await click('[data-kind=quit]');
+  ok('Quit: DNF, leaves Home', !$$('button.book').length && store().books[1].status === 'dnf' && store().books[1].statusLog.at(-1).status === 'dnf');
   await go('#/shelf');
   ok('shelf shows DNF', $$('h2.year').some((x) => x.textContent === 'DNF'));
   await click('[data-act=resume]');
-  ok('resume', $$('button.book').length === 1 && store().books[1].status === 'reading');
+  ok('Resume a DNF book', $$('button.book').length === 1 && store().books[1].status === 'reading');
+  await go('#/book/' + klara.id); await click('[data-act=pause]'); await click('[data-kind=indef]');
+  ok('Indefinite pause stores no return date', store().books[1].status === 'paused' && store().books[1].pausedUntil === null);
+  await go('#/book/' + klara.id);
+  ok('indefinite page says so', $('.pausenote').textContent.includes('until you resume'));
+
+  // --- paused books return ---
+  const paused = (specs) => { let d = v2(specs.map(([id, title]) => ({ id, title, totalPages: 200, createdOn: L.addDays(today, -30) })), []); for (const [id, , until] of specs) d = L.setStatus(d, id, 'paused', L.addDays(today, -7), until); return d; };
+  localStorage.setItem('reading-tracker', JSON.stringify(paused([['p1', 'Back One', today], ['p2', 'Still Away', L.addDays(today, 1)]]))); await open('#/');
+  ok('One book back: reading again, one message names it', dlg('back').open && dlg('back').textContent.includes('Back One') && !dlg('back').textContent.includes('Still Away') && dlg('back').textContent.includes('is back') && store().books[0].status === 'reading' && store().books[1].status === 'paused', dlg('back').textContent);
+  ok('One book back: saved with the status log', store().books[0].statusLog.at(-1).status === 'reading' && $$('button.book').length === 1);
+  await click('[data-act=back-close]');
+  ok('message closes with OK', !dlg('back').open);
+  localStorage.setItem('reading-tracker', JSON.stringify(paused([['p1', 'Back One', L.addDays(today, -1)], ['p2', 'Back Two', today], ['p3', 'Away', L.addDays(today, 3)]]))); await open('#/');
+  ok('Several at once: one message names both', dlg('back').open && dlg('back').querySelectorAll('.backlist div').length === 2 && dlg('back').textContent.includes('2 paused books are back') && dlg('back').textContent.includes('Back One') && dlg('back').textContent.includes('Back Two') && $$('button.book').length === 2, dlg('back').textContent);
+  await click('[data-act=back-close]');
+  await go('#/stats'); await go('#/');
+  ok('no message when nothing returned', !dlg('back').open);
+  localStorage.setItem('reading-tracker', JSON.stringify(paused([['p1', 'Forever', null]]))); await open('#/');
+  const old = JSON.parse(localStorage.getItem('reading-tracker')); old.books[0].statusLog[0].on = L.addDays(today, -90); localStorage.setItem('reading-tracker', JSON.stringify(old)); await open('#/');
+  ok('Indefinite pause: still paused months later, no message', !dlg('back').open && store().books[0].status === 'paused' && !$$('button.book').length);
   // --- backup reminder ---
   localStorage.removeItem('reading-tracker-exported');
   // 10 pages a day: each day meets the 10-page goal

@@ -6,9 +6,9 @@
 
 ## 2. Screens
 
-- [ ] 2.1 Pause button and options sheet on a reading book's page; Resume on paused and DNF books; verify browser checks for "Pause for a week", "Quit", "Resume"
-- [ ] 2.2 Return paused books on open and on coming back, with one message naming them; verify browser checks for "One book back", "Several at once", "Indefinite pause"
-- [ ] 2.3 Shelf lists Paused and DNF books with their page reachable; verify a browser check
+- [x] 2.1 Pause button and options sheet on a reading book's page; Resume on paused and DNF books; verify browser checks for "Pause for a week", "Quit", "Resume"
+- [x] 2.2 Return paused books on open and on coming back, with one message naming them; verify browser checks for "One book back", "Several at once", "Indefinite pause"
+- [x] 2.3 Shelf lists Paused and DNF books with their page reachable; verify a browser check
 
 ## 3. Ship
 
