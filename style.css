@@ -143,7 +143,7 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 .pick small { font-size: .8rem; }
 .logged { margin: 0; padding: .6rem .8rem; border-radius: .9rem; background: var(--card2); color: var(--text); font-size: .9rem; }
 .field { display: grid; gap: .3rem; min-width: 0; }
-.sheet .pos { font: 800 1.6rem var(--num); min-height: 3.3rem; }
+.sheet .pagein { font: 800 1.6rem var(--num); min-height: 3.3rem; }
 .hm { display: flex; align-items: center; gap: .5rem; }
 .hm input { flex: 1; font: 800 1.6rem var(--num); min-height: 3.3rem; }
 .hm span { color: var(--muted); font-weight: 600; }

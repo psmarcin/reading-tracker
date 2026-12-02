@@ -77,7 +77,7 @@ function renderSheet() {
       ${audio
         ? `<div class="hm" role="group" aria-labelledby="pos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" placeholder="${Math.floor(base / 60)}" value="${esc(sheet.h)}"><span>h</span>
           <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" placeholder="${String(base % 60).padStart(2, '0')}" value="${esc(sheet.m)}"><span>min</span></div>`
-        : `<input name="page" class="pos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${esc(sheet.pos)}">`}
+        : `<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${esc(sheet.pos)}">`}
     </div>
     <div class="shorts">${steps.map((n) => `<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`).join('')}</div>
     <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${esc(minutesText(b))}"></label>
