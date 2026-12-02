@@ -15,4 +15,4 @@
 
 ## 4. Ship
 
-- [ ] 4.1 `node --test logic.test.js`, `node test/run.mjs --update`, `openspec validate --specs --strict` and `openspec validate theme-and-colours --strict` pass; screenshots at 390px light and dark of Home and Settings look right
+- [x] 4.1 `node --test logic.test.js`, `node test/run.mjs --update`, `openspec validate --specs --strict` and `openspec validate theme-and-colours --strict` pass; screenshots at 390px light and dark of Home and Settings look right

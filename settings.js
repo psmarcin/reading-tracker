@@ -41,7 +41,7 @@ export function settings() {
       ${field('goal-pages', GOALS[0][1], g.pages)}${field('goal-minutes', GOALS[1][1], g.minutes)}</section>
     <section class="panel"><h2>Theme</h2>
       <p class="muted">System follows the phone's light or dark appearance.</p>
-      <div class="seg" role="radiogroup" aria-label="Theme">${L.THEMES.map((t) => `<label><input type="radio" name="theme" value="${t}" data-act="theme"${t === L.themeOf(data.settings) ? ' checked' : ''}><span>${THEME_NAMES[t]}</span></label>`).join('')}</div></section>
+      <div class="seg three" role="radiogroup" aria-label="Theme">${L.THEMES.map((t) => `<label><input type="radio" name="theme" value="${t}" data-act="theme"${t === L.themeOf(data.settings) ? ' checked' : ''}><span>${THEME_NAMES[t]}</span></label>`).join('')}</div></section>
     <section class="panel"><h2>Log shortcuts</h2>
       <p class="muted">The two quick buttons in the log window.</p>
       ${SHORTS.map(([k, name, unit]) => `<div class="pair"><span class="label">${name} (${unit})</span><div class="two">${field(k + '-0', 'First', sh[k][0], 'First ' + name.toLowerCase() + ' shortcut')}${field(k + '-1', 'Second', sh[k][1], 'Second ' + name.toLowerCase() + ' shortcut')}</div></div>`).join('')}

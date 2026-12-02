@@ -382,3 +382,6 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 
 /* keyboard-save: Finished / Save stay pinned to the bottom of the log sheet, above the iOS keyboard */
 .sheet .actions { position: sticky; bottom: 0; z-index: 1; background: var(--card); padding: .6rem 0 .2rem; margin-bottom: -.2rem; box-shadow: 0 -.8rem 1rem -.6rem var(--card); }
+
+/* theme-and-colours: the Theme choice is a three-way .seg (later .seg rules make it flex, so the grid is restated) */
+.seg.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
