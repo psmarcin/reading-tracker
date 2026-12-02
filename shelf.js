@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, esc, fmt, plural, pct, cover, starLine } from './ui.js';
+import { today, esc, fmt, plural, pct, cover, starDisplay } from './ui.js';
 
 // Year / Month switch and the search text live in memory for the session (not stored).
 let view = 'year', query = '';
@@ -12,9 +12,8 @@ export const normalize = (s) => String(s).toLowerCase().normalize('NFD').replace
 const key = (b) => esc(normalize([b.title, b.author, b.series?.name].filter(Boolean).join(' ')));
 
 const caption = (b) => `<span class="cap"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`;
-// ponytail: whole stars until book-page-v2 merges; then switch starLine to its starDisplay(rating)
 const card = ({ book }) =>
-  `<a href="#/book/${book.id}" data-q="${key(book)}" aria-label="${esc(book.title)}">${cover(book)}${caption(book)}<span class="meta">${starLine(book.rating)}<span>${fmt(book.finishedOn, { day: 'numeric', month: 'short' })}</span></span></a>`;
+  `<a href="#/book/${book.id}" data-q="${key(book)}" aria-label="${esc(book.title)}">${cover(book)}${caption(book)}<span class="meta">${starDisplay(book.rating)}<span>${fmt(book.finishedOn, { day: 'numeric', month: 'short' })}</span></span></a>`;
 
 // L.shelf groups by year; Month regroups the same books by finishedOn.slice(0, 7)
 function readGroups() {

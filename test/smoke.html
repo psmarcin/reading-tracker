@@ -669,6 +669,7 @@ try {
     ok('shelf: clearing shows everything and folds again', shown().length === 9 && $$('details.fold').every((d) => !d.open && !d.hidden) && $('.nomatch').hidden && $$('.sec').every((s) => !s.hidden));
     await q('sapkow'); await click($$('.seg button').find((b) => b.textContent === 'Month'));
     ok('shelf: search survives the Month switch', field().value === 'sapkow' && shown().length === 2);
+  }
   // --- reading-log-view ---
   {
     const seed = (books, entries) => { localStorage.setItem('reading-tracker', JSON.stringify(v2(books, entries))); };
