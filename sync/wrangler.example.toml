@@ -1,0 +1,10 @@
+# Copy to wrangler.toml (gitignored) and fill in. Deploy from this folder with: npx wrangler deploy
+# Then set the allowed web origin once: printf 'https://<you>.github.io' | npx wrangler secret put ALLOWED_ORIGINS
+name = "reading-sync"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "SYNC"
+id = "<kv namespace id from: npx wrangler kv namespace create SYNC>"
