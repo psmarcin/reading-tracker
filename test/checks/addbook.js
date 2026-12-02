@@ -21,10 +21,10 @@ export default async function () {
   fill(form, { totalPages: '300' }); await click('[name=format][value=audio]');
   ok('add: switching to audiobook clears the total and swaps the fields', form.elements.totalPages.value === '' && !form.querySelector('.tm').hidden && form.elements.totalPages.closest('.pg').hidden);
   fill(form, { title: 'Project', author: 'Andy Weir', totalh: '16', totalm: '10' }); await click('details.more summary');
-  fill(form, { genre: 'Science fiction', seriesName: 'Hail', seriesNo: '2', source: 'Library' }); form.requestSubmit(); await tick();
+  fill(form, { genre: 'Science Fiction', seriesName: 'Hail', seriesNo: '2', source: 'Library' }); form.requestSubmit(); await tick();
   const audio = store().books[2];
   ok('add: audiobook 16 h 10 min stored as minutes, position 0', audio.format === 'audio' && audio.totalPages === 970 && audio.startPage === 0, JSON.stringify(audio));
-  ok('add: More options saved', audio.genre === 'Science fiction' && audio.series.name === 'Hail' && audio.series.no === 2 && audio.source === 'Library');
+  ok('add: More options saved', audio.genre === 'Science Fiction' && audio.series.name === 'Hail' && audio.series.no === 2 && audio.source === 'Library');
   ok('add: the blob stays valid', !L.validateBlob(store()));
   await go('#/add'); form = $('form[data-act=add]'); fill(form, { title: 'Bad', author: 'X', totalPages: '100' }); await click('[name=format][value=audio]');
   fill(form, { totalh: '1', totalm: '75' }); form.requestSubmit(); await tick();
