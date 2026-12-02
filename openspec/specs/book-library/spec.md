@@ -45,18 +45,18 @@ When a saved page equals total pages, or the reader marks a book finished, the s
 - **THEN** the recap shows 19 days, 662 pages, about 35 a day and 17 reading days
 
 ### Requirement: Rate a finished book
-The finish recap SHALL offer an optional rating of 1 to 5 stars. The rating SHALL be changeable later from the shelf or the book detail.
+The finish recap and the page of a read book SHALL offer an optional rating from 0.25 to 5 stars in steps of a quarter: tapping a star sets that whole number, then +¼, +½ or +¾ refine it. The rating SHALL be changeable later on the book page, and the shelf SHALL show it as partial stars.
 
 #### Scenario: Rating at finish
-- **WHEN** the reader picks 4 stars and adds the book to the shelf
-- **THEN** the shelf shows the book with 4 stars
+- **WHEN** the reader picks 4 stars and adds +¼ in the recap
+- **THEN** the book is rated 4.25 and the shelf shows four and a quarter stars
 
 #### Scenario: Skipping the rating
-- **WHEN** the reader adds the book to the shelf without stars
+- **WHEN** the reader finishes without a rating
 - **THEN** the shelf shows the book without a rating
 
 ### Requirement: Shelf
-The shelf SHALL lead with the number of books finished this year, their total pages and average rating, then show books in progress as covers with their percent read, each opening the book's page, then finished books newest first as covers with rating and finish date, grouped by year, with abandoned books in a separate section below. Books in progress SHALL NOT count in the summary.
+The shelf SHALL lead with the number of books finished this year, their total pages and average rating; then Currently Reading; then Read, newest finish first, grouped by year or, with the switch, by month; then Paused and DNF, each folded with its count. Every cover opens the book's page. Books in progress SHALL NOT count in the summary.
 
 #### Scenario: Summary
 - **GIVEN** two books finished this year with 4 and 5 stars and 900 pages in total
@@ -68,10 +68,19 @@ The shelf SHALL lead with the number of books finished this year, their total pa
 
 #### Scenario: Books in progress
 - **GIVEN** two books in progress and one finished this year
-- **THEN** the shelf shows "Reading now" with the two covers and their percent, the summary still says 1 book, and tapping a cover opens that book's page
+- **THEN** the shelf shows Currently Reading with the two covers and their percent, the summary still says 1 book, and tapping a cover opens that book's page
+
+#### Scenario: By month
+- **GIVEN** books finished in November and December 2026
+- **WHEN** the reader switches to Month
+- **THEN** Read shows December 2026 above November 2026
+
+#### Scenario: Folded statuses
+- **GIVEN** two paused books and one DNF
+- **THEN** Paused (2) and DNF (1) are folded until tapped
 
 ### Requirement: Book detail
-Tapping a book's title SHALL open its detail, where the reader can edit title and total pages, see its entries (date, page, pages read), delete a single entry, and delete the book with all its entries after confirmation. Total pages SHALL NOT be set below the highest logged page.
+Tapping a book SHALL open its page with cover, title, author, format, status and progress; then its details (format, total, genre, series, source) with Edit book; then Started and Finished dates; then the log, folded, with pages read per day, edit and delete per entry; and Delete book with confirmation. Actions depend on status: Finish, Pause and Log a day while reading; Resume and Log a day when paused or DNF; Log a day when read.
 
 #### Scenario: Delete an entry
 - **WHEN** the reader deletes one entry
@@ -80,6 +89,11 @@ Tapping a book's title SHALL open its detail, where the reader can edit title an
 #### Scenario: Delete a book
 - **WHEN** the reader deletes a book and confirms
 - **THEN** the book and its entries are removed and no longer count in stats or streak
+
+#### Scenario: Details above the log
+- **GIVEN** a book with genre Fantasy and source Library
+- **WHEN** the reader opens its page
+- **THEN** the details show Fantasy and Library above a folded log
 
 ### Requirement: Generated covers
 Every book without a cover photo SHALL have a cover drawn by the app from its title: a colour chosen deterministically from the title, with the title on it. The same book SHALL get the same cover everywhere.
@@ -158,3 +172,36 @@ A book's page SHALL offer Edit book, opening the same form filled in. Total page
 - **GIVEN** a book logged up to page 340
 - **WHEN** the reader sets total pages to 300
 - **THEN** the form refuses with the allowed minimum
+
+### Requirement: Start and finish dates
+A book's page SHALL show Started, taken from its first logged day unless changed, and Finished for read books. Either date SHALL be changeable with the native date picker; Started cannot be after the first logged day nor after Finished.
+
+#### Scenario: Automatic start
+- **GIVEN** a book first logged on 28 Oct
+- **THEN** its page shows Started 28 Oct
+
+#### Scenario: Change the finish date
+- **WHEN** the reader changes Finished to 1 Dec
+- **THEN** the shelf files the book under 1 Dec
+
+### Requirement: Note
+A read book SHALL have one optional note, offered after finishing and editable later on its page.
+
+#### Scenario: Write a note
+- **WHEN** the reader writes "The well chapter stayed with me" on a read book
+- **THEN** the page shows the note under the rating
+
+### Requirement: Search the shelf
+A search field SHALL filter all shelf sections by title, author or series name, ignoring case and Polish diacritics, as the reader types; sections with no match hide, and clearing the field shows everything.
+
+#### Scenario: By author
+- **WHEN** the reader types "sapkow"
+- **THEN** only books by Andrzej Sapkowski remain
+
+#### Scenario: Diacritics
+- **WHEN** the reader types "zyczenie"
+- **THEN** "Ostatnie życzenie" is found
+
+#### Scenario: By series
+- **WHEN** the reader types "wiedzmin"
+- **THEN** books of the Wiedźmin series are found
