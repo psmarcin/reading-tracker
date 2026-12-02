@@ -1,6 +1,6 @@
 import * as L from './logic.js';
-import { data, lastExport } from './store.js';
-import { today, esc, fmt, plural, daysAgo } from './ui.js';
+import { data } from './store.js';
+import { today, esc, fmt, plural } from './ui.js';
 
 export let statsMonth = null; // month shown in the stats calendar; null = this month, reset when leaving Stats
 export const setStatsMonth = (m) => { statsMonth = m; };
@@ -31,13 +31,5 @@ export function stats() {
       return `<div><span>${esc(b.title)}</span><span>${e ? 'done ~' + fmt(e.date, { day: 'numeric', month: 'short' }) : 'no recent reading'}</span></div>`; }).join('')}</section>` : ''}
     <section class="panel lines">${[['Pages this week', tot.week], ['This month', tot.month], ['This year', tot.year], ['All time', tot.all],
       ['Current streak', plural(L.currentStreak(goal, t).count, 'day')], ['Longest streak', plural(L.longestStreak(goal), 'day')], ['Days read this year', L.daysReadInYear(goal, t)]]
-      .map(([l, v]) => `<div><span>${l}</span><span>${typeof v === 'number' ? v.toLocaleString('en-GB') : v}</span></div>`).join('')}</section>
-    <h2 class="year">Backup</h2>
-    <p class="muted">Your data lives only on this phone. Export it now and then and keep the file somewhere safe.
-      <br>Last backup ${lastExport() ? daysAgo(L.diffDays(lastExport(), today())) : 'never'}.</p>
-    <div class="row">
-      <button type="button" class="quiet" data-act="export">Export</button>
-      <label class="btn quiet">Import<input type="file" accept="application/json,.json" data-act="import" hidden></label>
-    </div>
-    <p class="msg" id="backup-msg" role="alert"></p>`;
+      .map(([l, v]) => `<div><span>${l}</span><span>${typeof v === 'number' ? v.toLocaleString('en-GB') : v}</span></div>`).join('')}</section>`;
 }

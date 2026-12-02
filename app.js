@@ -5,6 +5,7 @@ import { home } from './home.js';
 import { addBook } from './add.js';
 import { shelfScreen } from './shelf.js';
 import { statsMonth, setStatsMonth, stats } from './stats.js';
+import { settings, setField, fieldValue } from './settings.js';
 import { setEditDay, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
@@ -14,9 +15,9 @@ const dlgPause = document.getElementById('pause'), dlgBack = document.getElement
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
-  const screen = { '': home, add: addBook, shelf: shelfScreen, stats, book: () => detail(id) }[route] || home;
+  const screen = { '': home, add: addBook, shelf: shelfScreen, stats, settings, book: () => detail(id) }[route] || home;
   app.innerHTML = screen();
-  const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats' }[route];
+  const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats', settings: '#/settings' }[route];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
 }
 
@@ -62,6 +63,9 @@ const click = {
   'log-book'(el) { openSheet({ id: el.dataset.id }); },
   'log-pick'(el) { pickBook(el.dataset.id); },
   'log-day'(el) { openSheet({ date: el.dataset.date, fromBar: true }); },
+  step(el) { // settings steppers
+    applySetting(el.dataset.field, String(Math.max(1, fieldValue(el.dataset.field) + Number(el.dataset.d))));
+  },
   'sheet-close'() { dlgLog.close(); },
   date(el) { setDate(el.dataset.date); },
   short: shortcut,
@@ -168,7 +172,14 @@ document.addEventListener('click', (e) => {
   if (el.dataset.act === 'pick') { try { el.showPicker(); } catch { /* iOS opens it natively */ } return; }
   click[el.dataset.act]?.(el, find(el.dataset.id));
 });
+function applySetting(name, raw) {
+  const err = setField(name, raw);
+  if (!err) { render(); return; }
+  const m = document.getElementById('set-msg');
+  m.className = 'msg'; m.textContent = err;
+}
 document.addEventListener('change', (e) => {
+  if (e.target.dataset.act === 'set') applySetting(e.target.name, e.target.value);
   if (e.target.dataset.act === 'import') importFile(e.target);
   if (e.target.dataset.act === 'pick') {
     setDate(e.target.value);

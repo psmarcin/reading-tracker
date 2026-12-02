@@ -45,6 +45,16 @@ test('pages read: delta from previous entry, from start page, and after backfill
   ]);
 });
 
+test('Audiobooks are not pages: page totals skip them, countedOn splits them', () => {
+  const d = mk([book(), book({ id: 'u', format: 'audio', totalPages: 600 })], [['a', T, 20], ['u', T, 30]]);
+  assert.equal(L.pagesByDay(d)[T], 20);
+  assert.deepEqual(L.countedOn(d, T), { pages: 20, audioMinutes: 30 });
+  assert.deepEqual(L.countedOn(d, '2026-01-01'), { pages: 0, audioMinutes: 0 });
+  d.entries.find((e) => e.bookId === 'u').minutes = 20; // time spent wins over the position change
+  assert.equal(L.countedOn(d, T).audioMinutes, 20);
+  assert.equal(L.totals(L.pagesByDay(d), T).all, 20);
+});
+
 test('pages per day sum across books, whatever their status', () => {
   const d = mk([book(), book({ id: 'b', status: 'dnf' })], [['a', T, 10], ['b', T, 14]]);
   assert.equal(L.pagesByDay(d)[T], 24);
