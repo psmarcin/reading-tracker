@@ -429,7 +429,7 @@ try {
   ok('cover: shown in the log window', !!sh().querySelector('header .cover img') || !!sh().querySelector('.cover img'));
   sh().close();
   ok('cover: the export still imports', !L.validateBlob(store()));
-  await go('#/stats'); await imp(JSON.stringify(store()));
+  await go('#/settings'); await imp(JSON.stringify(store()));
   ok('cover: import keeps the photo', $('#backup-msg').textContent === 'Imported.' && store().books[0].cover === cv, $('#backup-msg').textContent);
   await go('#/edit/x'); await click('[data-act=cover-remove]');
   ok('cover: remove brings the generated cover back in the form', !$('#cover-prev img') && $('[data-act=cover-remove]').hidden);

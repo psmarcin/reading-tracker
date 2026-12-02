@@ -5,10 +5,14 @@ import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, appendFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:net';
 import { webkit } from 'playwright';
 
 const root = new URL('..', import.meta.url).pathname;
 const APP_FILES = ['index.html', 'app.js', 'store.js', 'ui.js', 'home.js', 'shelf.js', 'stats.js', 'settings.js', 'detail.js', 'add.js', 'lists.js', 'sheet.js', 'recap.js', 'logic.js', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons'];
+
+// a free port each run, so checks from parallel sessions do not hit each other's server
+const freePort = () => new Promise((res, rej) => { const s = createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
 
 async function serve(dir, port) {
   const proc = spawn('miniserve', ['--index', 'index.html', '-p', String(port), '-i', '127.0.0.1', dir], { stdio: 'ignore' });
@@ -24,7 +28,7 @@ async function smoke(browser) {
   const page = await browser.newPage();
   page.on('dialog', (d) => { console.log('dialog:', d.message()); d.dismiss(); });
   page.on('pageerror', (e) => console.log('page error:', e.message));
-  await page.goto('http://127.0.0.1:8799/test/smoke.html');
+  await page.goto(`http://127.0.0.1:${MAIN_PORT}/test/smoke.html`);
   await page.waitForFunction(() => document.getElementById('out').textContent.includes('DONE'), null, { timeout: 120000 }).catch(() => {});
   const lines = (await page.textContent('#out')).split('\n');
   await page.close();
@@ -35,12 +39,12 @@ async function smoke(browser) {
 async function update(browser) {
   const dir = mkdtempSync(join(tmpdir(), 'rt-update-'));
   for (const f of APP_FILES) cpSync(join(root, f), join(dir, f), { recursive: true });
-  const server = await serve(dir, 8798), out = [];
+  const port = await freePort(), server = await serve(dir, port), out = [];
   const ok = (n, c) => out.push((c ? 'PASS ' : 'FAIL ') + 'update: ' + n);
   const page = await (await browser.newContext()).newPage();
   const shown = () => page.evaluate(() => !document.getElementById('update').hidden);
   try {
-    await page.goto('http://127.0.0.1:8798/');
+    await page.goto(`http://127.0.0.1:${port}/`);
     await page.evaluate(() => navigator.serviceWorker.ready);
     if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) await page.reload();
     ok('controlled by the service worker', await page.evaluate(() => !!navigator.serviceWorker.controller));
@@ -59,7 +63,8 @@ async function update(browser) {
   return out;
 }
 
-const server = await serve(root, 8799);
+const MAIN_PORT = await freePort();
+const server = await serve(root, MAIN_PORT);
 const browser = await webkit.launch();
 let lines = [];
 try {
