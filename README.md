@@ -30,11 +30,11 @@ node test/run.mjs --update   # browser checks in WebKit, plus the update prompt
 One-time setup for the browser checks: `cd test && npm install && npx playwright install webkit`
 (the runner serves the app itself; miniserve is only for trying the app by hand). The checks live in
 `test/checks/`, one module per area, run by `test/smoke.html`. They clear the app storage, so
-`smoke.html` refuses to run anywhere but localhost. GitHub Actions runs all three commands on every push and pull request.
+`smoke.html` refuses to run anywhere but localhost. GitHub Actions runs all three commands on every push and pull request. The browser checks include an axe-core accessibility pass over each main screen, in light and dark.
 
 ## Deploy
 
-GitHub Pages serves the `main` branch root. Push to `main`; the next time the app is opened
+A push to `main` runs the checks and, only if they pass, GitHub Actions publishes the app files (not tests, docs or the Worker) to GitHub Pages (repository setting: Pages source "GitHub Actions"). Pull requests and other branches only run the checks. The next time the app is opened
 online, the service worker downloads the new files and the app shows "New version ready" with a
 Reload button. Without tapping it, the new version starts on the next cold start.
 

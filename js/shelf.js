@@ -13,7 +13,7 @@ const key = (b) => esc(normalize([b.title, b.author, b.series?.name].filter(Bool
 
 const caption = (b) => `<span class="cap"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`;
 const card = ({ book }) =>
-  `<a href="#/book/${esc(book.id)}" data-q="${esc(key(book))}" aria-label="${esc(book.title)}">${cover(book)}${caption(book)}<span class="meta">${starDisplay(book.rating)}<span>${fmt(book.finishedOn, { day: 'numeric', month: 'short' })}</span></span></a>`;
+  `<a href="#/book/${esc(book.id)}" data-q="${esc(key(book))}">${cover(book)}${caption(book)}<span class="meta">${starDisplay(book.rating)}<span>${fmt(book.finishedOn, { day: 'numeric', month: 'short' })}</span></span></a>`;
 
 // L.shelf groups by year; Month regroups the same books by finishedOn.slice(0, 7)
 function readGroups() {
@@ -45,7 +45,7 @@ export function shelfScreen() {
     <div class="lead"><b>${sum.count}</b><span>${sum.count === 1 ? 'book' : 'books'} this year<br>${sum.pages.toLocaleString('en-GB')} pages${sum.rating ? ' · average ★ ' + sum.rating : ''}</span></div>
     <input type="search" id="shelf-q" class="search" data-act="shelf-search" placeholder="Search title, author or series" aria-label="Search the shelf" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(query)}">
     ${reading.length ? `<section class="sec"><h2 class="year">Currently Reading</h2><div class="grid">${reading.map((b) =>
-      `<a href="#/book/${esc(b.id)}" data-q="${esc(key(b))}" aria-label="${esc(b.title)}, ${pct(b)}% read">${cover(b)}${caption(b)}<span class="meta"><span class="meter" style="flex: 1; margin: 0 .5rem 0 0"><i style="width: ${pct(b)}%"></i></span><span>${pct(b)}%</span></span></a>`).join('')}</div></section>` : ''}
+      `<a href="#/book/${esc(b.id)}" data-q="${esc(key(b))}">${cover(b)}${caption(b)}<span class="meta"><span class="meter" style="flex: 1; margin: 0 .5rem 0 0"><i style="width: ${pct(b)}%"></i></span><span>${pct(b)}%</span></span></a>`).join('')}</div></section>` : ''}
     ${groups.length ? `<section class="sec"><div class="readhead"><h2 class="year">Read</h2><div class="seg" role="group" aria-label="Group Read by">${seg('year', 'Year')}${seg('month', 'Month')}</div></div>
       ${groups.map((g) => `<div class="grp"><h2 class="year">${g.label} · ${plural(g.books.length, 'book')}</h2><div class="grid">${g.books.map(card).join('')}</div></div>`).join('')}</section>` : '<p class="empty">Finished books land here.</p>'}
     ${folded('Paused', paused, (b) => b.status === 'toread' ? 'not started' : b.pausedUntil ? 'back on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'paused until you resume')}

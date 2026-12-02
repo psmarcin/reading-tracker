@@ -39,7 +39,8 @@ export default async function () {
   ok('finish: before the last logged day refused', $('form[data-act=date-save] .msg').textContent === 'Finished cannot be before the last logged day.' && store().books[1].finishedOn === yest);
   df = $('form[data-act=date-save]'); df.on.value = today; df.requestSubmit(); await tick();
   ok('finish: changed, the shelf files the book under it', store().books[1].finishedOn === today);
-  await go('#/shelf'); ok('finish: shelf shows the new date', $('.grid a[aria-label=Readone] .meta').textContent.includes(new Date(today + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })), $('.grid a[aria-label=Readone] .meta').textContent);
+  await go('#/shelf'); const readone = $$('.grid a').find((a) => a.querySelector('.cap b')?.textContent === 'Readone');
+  ok('finish: shelf shows the new date', readone.querySelector('.meta').textContent.includes(new Date(today + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })), readone.querySelector('.meta').textContent);
   // quarter stars on the page
   await go('#/book/r');
   ok('rating control: five stars and three quarter buttons, 44px targets', $$('.myrating [data-n]').length === 5 && $$('.myrating [data-q]').length === 3 && $$('.myrating button').every((e) => e.getBoundingClientRect().height >= 44 && e.getBoundingClientRect().width >= 44 && W().getComputedStyle(e).touchAction === 'manipulation'));

@@ -1,5 +1,7 @@
 name: checks
 on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -13,3 +15,32 @@ jobs:
       - name: Install Playwright WebKit
         run: cd test && npm ci && npx playwright install --with-deps webkit
       - run: node test/run.mjs --update
+
+  # Only a push to main deploys, and only after the checks above passed.
+  # Pages source must be set to "GitHub Actions" in the repository settings.
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the app files only
+        run: |
+          mkdir _site
+          cp -r index.html js sw.js style.css manifest.webmanifest icons .nojekyll _site/
+          rm _site/js/logic.test.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

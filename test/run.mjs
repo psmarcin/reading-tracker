@@ -8,6 +8,7 @@ import { createServer } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { webkit } from 'playwright';
+import { a11y } from './a11y.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const APP_FILES = ['index.html', 'js', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons'];
@@ -82,6 +83,7 @@ try {
   lines = await smoke(browser);
   lines.push(...(await smoke(browser, '?themes', 'dark')).filter((l) => l !== 'DONE')); // the theme checks again, in a phone set to dark
   lines.push(...(await smoke(browser, '?motion', 'light', 'no-preference')).filter((l) => l !== 'DONE')); // the screen slide, with motion allowed
+  lines.push(...(await a11y(browser, MAIN_PORT))); // axe-core on each main screen, light and dark
   if (process.argv.includes('--update')) lines.push(...(await update(browser)));
 } finally { await browser.close(); server.kill(); }
 const bad = lines.filter((l) => l.startsWith('FAIL') || l.startsWith('ERROR'));

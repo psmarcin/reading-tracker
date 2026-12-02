@@ -16,7 +16,7 @@ const dayLabel = (d) => (d === today() ? 'Today' : d === yesterday() ? 'Yesterda
 function entryRow(b, r) {
   const read = isAudio(b) ? '+' + r.read + ' min listened' : '+' + plural(r.read, 'page');
   const spent = r.minutes == null ? '' : r.minutes + ' min';
-  return `<button type="button" class="entry" data-act="entry-edit" data-id="${esc(b.id)}" data-date="${esc(r.date)}" aria-label="Edit ${esc(b.title)}, ${fmt(r.date)}">${cover(b, 's')}
+  return `<button type="button" class="entry" data-act="entry-edit" data-id="${esc(b.id)}" data-date="${esc(r.date)}">${cover(b, 's')}
     <span class="info"><b>${esc(b.title)}</b><small>${read}</small></span>${spent ? `<span class="spent">${spent}</span>` : ''}</button>`;
 }
 
