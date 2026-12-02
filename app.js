@@ -224,14 +224,24 @@ edge.addEventListener('pointerup', (e) => {
   if (dx > 60 && Math.abs(dy) < dx) app.querySelector('.back')?.click();
 });
 edge.addEventListener('pointercancel', () => { edgeFrom = null; });
-addEventListener('hashchange', () => {
+// Screens slide only when opening or leaving the book page or Reading log. Everything else renders synchronously:
+// the view transition callback runs later, and other code sets location.hash and reads the DOM next.
+const routeOf = (url) => (url.split('#')[1] || '').split('/')[1] ?? '';
+const pushed = (route) => route === 'book' || route === 'log';
+addEventListener('hashchange', (e) => {
+  const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open);
+  const from = routeOf(e.oldURL), to = routeOf(e.newURL);
   resetStats();
   setEditDay(null);
   setEditDate(null);
   resetLog();
   for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry]) if (dlg.open) dlg.close();
-  render();
-  scrollTo(0, 0);
+  const swap = () => { render(); scrollTo(0, 0); };
+  const slide = pushed(from) !== pushed(to) && !anyOpen && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!slide) { swap(); return; }
+  const root = document.documentElement, done = () => root.classList.remove('push', 'pop');
+  root.classList.add(pushed(to) ? 'push' : 'pop');
+  document.startViewTransition(swap).finished.then(done, done);
 });
 // Reopening after a while (next morning): refresh "today" on screen.
 let hiddenAt = 0;

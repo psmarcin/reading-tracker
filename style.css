@@ -115,6 +115,21 @@ button.card { flex: 0 0 9.4rem; scroll-snap-align: start; flex-direction: column
 .btn.add { padding: 0 1.6rem; }
 /* end home */
 
+/* screen slide (app.js hashchange): the tab bar and update bar keep still; the new page slides in on open, the old one out on Back */
+nav { view-transition-name: nav; }
+#update { view-transition-name: update; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) { animation-duration: .3s; }
+  html.push::view-transition-old(root) { animation: .3s ease-out both vt-under; }
+  html.push::view-transition-new(root) { animation: .3s ease-out both vt-in; }
+  html.pop::view-transition-old(root) { animation: .3s ease-in both vt-out; z-index: 2; }
+  html.pop::view-transition-new(root) { animation: .3s ease-out both vt-back; }
+}
+@keyframes vt-in { from { transform: translateX(100%); } }
+@keyframes vt-out { to { transform: translateX(100%); } }
+@keyframes vt-under { to { transform: translateX(-25%); } }
+@keyframes vt-back { from { transform: translateX(-25%); } }
+
 /* edge swipe back: a thin strip at the left edge; pan-y keeps Safari from cancelling the pointer */
 #edge { position: fixed; left: 0; top: 0; bottom: 0; width: 1.2rem; z-index: 3; touch-action: pan-y; }
 #edge[hidden] { display: none; }
