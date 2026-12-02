@@ -1,9 +1,9 @@
 # Tasks
 
-## 1. Data v2 and upgrade
+## 1. Data v2
 
-- [ ] 1.1 Add `migrate` (v1 → v2 defaults, abandoned → dnf, statusLog seeded) and update `validateBlob` for v2; verify `node --test` cases: v1 blob upgrades with nothing lost, migrate is idempotent on v2, invalid v2 fields are rejected
-- [ ] 1.2 Load migrates before use and saves the upgraded blob; import migrates v1 files; export writes v2; verify browser checks "first open after the update" (seed a v1 blob) and "old export" import
+- [ ] 1.1 Update `validateBlob` for version 2 only, with the new book, entry and settings fields; verify `node --test logic.test.js` cases: a valid v2 blob passes, a v1 blob is rejected, invalid v2 fields are rejected
+- [ ] 1.2 Load and import accept version 2 only; export writes v2; verify browser checks: old data in storage → the app starts empty and keeps it aside under `reading-tracker-unreadable-*`; an old export file → rejected with the wrong-version message
 
 ## 2. Goal logic
 
@@ -19,8 +19,9 @@
 ## 4. Keep the app working
 
 - [ ] 4.1 Wire home tiles, milestones and backup reminder to goal days; show "DNF" for dnf books; update `test/smoke.html` seeds and streak checks for the 10-page goal; verify `node test/run.mjs --update` passes
-- [ ] 4.2 Document the v2 shape and the kept field names in `CLAUDE.md`; verify the doc matches `migrate`
+- [ ] 4.2 Document the v2 shape and the kept field names in `CLAUDE.md`; verify the doc matches `validateBlob`
+- [ ] 4.3 Add `test/make-demo.mjs` and generate `docs/demo/reading-tracker-demo.json` (all three formats, every status, minutes, one goal change, streak one day short of 30, 10th book one finish away); verify it passes `validateBlob` and imports in WebKit
 
 ## 5. Ship
 
-- [ ] 5.1 Import their demo file and a v1 export in WebKit and compare books, entries and positions before and after; merge to `main` (by the coordinating session) and confirm Pages serves it
+- [ ] 5.1 Import the example data in WebKit and walk the showcase (log today → 30-day card, finish the near-done book → 10th book card, paused book returns); merge to `main` (by the coordinating session) and confirm Pages serves it

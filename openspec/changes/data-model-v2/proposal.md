@@ -11,9 +11,10 @@ session, before the parallel work starts.
 
 ## What Changes
 
-- Stored data moves to format version 2. Existing data on their phone upgrades itself on first open,
-  and version 1 export files still import. **BREAKING** for anything reading the blob directly
-  (only this app).
+- Stored data moves to format version 2. Data in the old format is not converted: on first open
+  the app starts empty and keeps the old data aside, untouched, and old export files are rejected.
+  **BREAKING**: their current history does not carry over.
+- An example data file in the new format, to showcase the new version.
 - Books gain: author, format, details (genre, series, source, cover reference), rating in quarter
   stars, a note, an optional start date, status history, and pause fields. Status "abandoned" becomes
   "DNF"; a new "paused" status exists in the data (its screens come with the pause change).
@@ -41,13 +42,14 @@ settings screen, add/edit book form, pause screens, book page, shelf and reading
 
 - `streak`: counting days become goal-met days; days read this year follows.
 - `reading-log`: entries carry minutes; same book and day merge.
-- `data-backup`: export includes settings and new fields; import accepts version 1 and 2.
-- `offline-app`: stored data upgrades in place without loss.
+- `data-backup`: export includes settings and new fields; import accepts the new format only.
+- `offline-app`: data in the old format is set aside and the app starts empty.
 
 ## Impact
 
-- `logic.js` (migration, validation, goal and streak functions) and `logic.test.js`: most of the work.
-- `store.js` / `app.js` (after the module split): load runs the upgrade; the rest of the UI keeps
-  working with the new fields and shows "DNF" instead of "Abandoned".
+- `logic.js` (validation, goal and streak functions) and `logic.test.js`: most of the work.
+- `store.js` / `app.js`: load and import accept version 2 only; the rest of the UI keeps working with
+  the new fields and shows "DNF" instead of "Abandoned".
+- `test/make-demo.mjs` and `docs/demo/reading-tracker-demo.json`: example data.
 - `test/smoke.html`: seeds and streak checks updated for goal-based days.
 - `CLAUDE.md`: data shape notes.

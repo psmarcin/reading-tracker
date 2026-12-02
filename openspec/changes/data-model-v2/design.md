@@ -14,8 +14,8 @@ per day, latest position, minutes add up; audiobook minutes are the change in po
 
 ## Goals / Non-Goals
 
-**Goals:** version 2 data with in-place upgrade and v1 import; goal-based day counting; logic for
-statuses and pause return ready for the screens that follow; tests for their scenarios.
+**Goals:** version 2 data; goal-based day counting; logic for statuses and pause return ready for
+the screens that follow; tests for their scenarios; example data to showcase the new version.
 
 **Non-Goals:** any new screen or form (log window, settings, add/edit book, pause, book page, shelf,
 reading log); covers storage (add-book change); minutes prefill UI (log-window change).
@@ -39,10 +39,14 @@ reading log); covers storage (add-book change); minutes prefill UI (log-window c
   - Status `finished` keeps its name and is shown as "Read"; `abandoned` becomes `dnf`.
   - `goals`: ordered by `from`; the first has `from: null` and covers all earlier days. Changing the
     goal appends `{ from: today }` (replacing an entry already dated today).
-- **Upgrade** `migrate(blob)`: v1 → v2 fills defaults (format paper, author '', minutes null, settings
-  default, statusLog from the current status dated `createdOn`/`finishedOn`), `abandoned` → `dnf`.
-  Pure, idempotent on v2, used by load and by import. `validateBlob` validates v2 only; import
-  migrates first.
+- **No upgrade** (decided in review): load and import accept version 2 only; `validateBlob` checks v2.
+  Old data in storage goes through the existing set-aside path in `store.js` (kept under
+  `reading-tracker-unreadable-<time>`, one alert, start empty); it is never deleted. An old export file
+  gets "Not a Reading Tracker export (wrong version)" and nothing changes.
+- **Example data**: `test/make-demo.mjs <today> <out>` writes `docs/demo/reading-tracker-demo.json` for a
+  chosen day: paperback, e-book and audiobook books; Reading, Read, a paused book due back and a DNF
+  book; minutes on entries; one goal change; a goal streak one day short of the 30-day milestone and
+  the 10th book of the year one finish away. It validates its output with `validateBlob`.
 - **Goal logic** (`daily-goal` spec): `goalOn(settings, date)`; `entryProgress(entry, read, book, goal)`
   = `max(read / goal.pages, minutes / goal.minutes)`, audiobooks `minutes ?? read` over `goal.minutes`
   only; `dayProgress(data)` → `{date: fraction}`; counting days = progress >= 1. `currentStreak`,
@@ -56,15 +60,14 @@ reading log); covers storage (add-book change); minutes prefill UI (log-window c
 - **Statuses**: `setStatus(data, bookId, status, today, until)` appends to `statusLog`;
   `returnPaused(data, today)` → `{ data, returned: [bookIds] }` for books whose `pausedUntil <= today`.
   Called on load by the pause change; here only built and tested.
-- **UI in this change**: load migrates and saves; home tiles and milestones use goal days; the shelf
+- **UI in this change**: load and import accept version 2 only; home tiles and milestones use goal days; the shelf
   shows "DNF"; nothing else changes on screen.
 
 ## Risks / Trade-offs
 
 - Their streak may drop after the update (days under 10 pages, no minutes yet) → this is their rule; say
   so in the release note to their. Minutes input arrives with the log-window change.
-- Upgrade bugs could lose data → migration is pure and tested on their demo file and a v1 export;
-  load keeps the unreadable-data safety (parks the raw blob) and never overwrites before a successful
-  migration.
+- Their current history is lost on update → the reader exports once before updating, as an archive (it cannot
+  be imported back); the old data also stays aside in storage, untouched.
 - Keeping `totalPages`/`page` names for minutes may confuse later sessions → documented in
   `CLAUDE.md` and next to the fields.

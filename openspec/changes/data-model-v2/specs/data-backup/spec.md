@@ -10,7 +10,7 @@ The reader SHALL be able to export all books, entries and settings (daily goal h
 - **THEN** the reader receives a JSON file containing every book, entry and setting
 
 ### Requirement: Import replaces all data
-The reader SHALL be able to import a previously exported file, from the current or the previous format. The system SHALL validate the file before changing anything, upgrade a previous-format file, ask for confirmation, and then replace all existing data with the file's contents.
+The reader SHALL be able to import a previously exported file in the current format. The system SHALL validate the file before changing anything, ask for confirmation, and then replace all existing data with the file's contents.
 
 #### Scenario: Round trip
 - **GIVEN** an export taken earlier
@@ -27,5 +27,5 @@ The reader SHALL be able to import a previously exported file, from the current 
 
 #### Scenario: Old export
 - **GIVEN** an export file from before this change
-- **WHEN** the reader imports it and confirms
-- **THEN** every book and entry is there, books are paperbacks without an author, abandoned books are DNF, and the goal is the default
+- **WHEN** the reader imports it
+- **THEN** an error says it is not a Reading Tracker export and existing data is unchanged

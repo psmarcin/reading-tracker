@@ -2,10 +2,10 @@
 
 ## ADDED Requirements
 
-### Requirement: Data upgrades in place
-When the app finds data stored in the previous format, it SHALL upgrade it on load without losing any book or entry, and keep working offline.
+### Requirement: Old data set aside
+When stored data is not in the current format, the app SHALL start empty, keep the old data aside untouched, and say so once.
 
 #### Scenario: First open after the update
-- **GIVEN** their existing books and entries in the previous format
+- **GIVEN** books and entries stored in the previous format
 - **WHEN** the reader opens the updated app
-- **THEN** all books and entries are there and the stored data is in the new format
+- **THEN** the app starts empty, says once that the old data was kept aside, and the old data is still in storage
