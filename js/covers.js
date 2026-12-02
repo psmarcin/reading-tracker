@@ -6,7 +6,8 @@ import * as L from './logic.js';
 const DB = 'reading-tracker-covers', STORE = 'covers', LIMIT = 3000; // ms to wait for IndexedDB before starting without it
 
 export const map = new Map();
-let db = null;
+// io.db is null until IndexedDB opened; exported so the browser checks can simulate a failure
+export const io = { db: null };
 
 const wait = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const finished = (tx) => new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = tx.onabort = () => no(tx.error || new Error('aborted')); });
@@ -20,18 +21,22 @@ const open = () => new Promise((ok, no) => {
 
 // write one photo; resolves only after the transaction completed, so the caller may then trust it. Throws on any failure.
 export async function put(id, url) {
-  if (!db) throw new Error('no cover storage');
-  const tx = db.transaction(STORE, 'readwrite');
+  if (!io.db) throw new Error('no cover storage');
+  const tx = io.db.transaction(STORE, 'readwrite');
   tx.objectStore(STORE).put(url, id);
   await finished(tx);
   map.set(id, url);
 }
 
+// true when photos are in the blob as markers but IndexedDB could not be read this session: the map is empty because of the failure,
+// not because the photos are gone, so an upload or export now would silently drop them. (A missing entry with a working IndexedDB is not this.)
+export const unreadable = (books) => !io.db && books.some((b) => b.cover === L.COVER_MARK);
+
 // delete photos, best effort: a leftover entry is harmless
 export async function remove(...ids) {
   for (const id of ids) map.delete(id);
   try {
-    const tx = db.transaction(STORE, 'readwrite');
+    const tx = io.db.transaction(STORE, 'readwrite');
     for (const id of ids) tx.objectStore(STORE).delete(id);
     await finished(tx);
   } catch { /* ponytail: an orphan entry costs a few KB */ }
@@ -65,7 +70,7 @@ export async function init(books) {
       return { d, keys, values };
     })();
     const got = await Promise.race([load, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), LIMIT))]);
-    db = got.d;
+    io.db = got.d;
     got.keys.forEach((k, i) => map.set(k, got.values[i]));
   } catch { return false; }
   return move(books);

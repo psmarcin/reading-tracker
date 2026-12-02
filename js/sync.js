@@ -1,6 +1,7 @@
 import * as L from './logic.js';
 import { data, KEY, hooks } from './store.js';
-import { map as covers } from './covers.js';
+import * as Covers from './covers.js';
+const covers = Covers.map;
 
 // Encrypted sync client. The sync key (server address and code) lives in its own local key, never in the data blob
 // or an export: { server, code, lastOk: null|ISO, dirty: bool, error: null|string }. Sync never blocks a save:
@@ -23,6 +24,7 @@ export const onChange = (fn) => { tell = fn; };
 let timer = null, busy = false, again = false, rev = 0;
 
 const reason = (e, status) => {
+  if (e?.message === 'photos') return 'Photos could not be read on this phone. Sync waits so the server keeps them.';
   if (status === 403) return 'The server refused the upload: this code belongs to another copy.';
   if (status === 429) return 'Too many uploads. It will retry later.';
   if (status === 413) return 'The data is too big for the server.';
@@ -42,6 +44,7 @@ export async function upload() {
   let status = 0;
   try {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
+    if (Covers.unreadable(data.books)) throw new Error('photos'); // never send cover: null over the server copy because IndexedDB failed
     const k = await L.deriveSync(s.code);
     const body = await L.encryptText(k.key, JSON.stringify(L.withInlineCovers(data, covers))); // photos go up inline, as in an export
     const r = await fetch(s.server + '/v/' + k.id, { method: 'PUT', headers: { Authorization: 'Bearer ' + k.token }, body, signal: AbortSignal.timeout(TIMEOUT) }); // a hung request must not keep busy set for ever

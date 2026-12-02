@@ -26,4 +26,4 @@
 
 - [x] 6.1 Browser checks: new cover to IndexedDB with marker only; old inline blob migrates and still shows; export has the data URL; import shows covers; delete book removes the entry; IndexedDB failure keeps the cover inline
 - [x] 6.2 CLAUDE.md data shape documents the marker
-- [ ] 6.3 Screenshots at 390px light and dark: Shelf and a book page with photo covers after migration
+- [x] 6.3 Screenshots at 390px light and dark: Shelf and a book page with photo covers after migration

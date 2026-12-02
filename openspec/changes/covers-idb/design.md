@@ -35,7 +35,9 @@ rewritten whole on every save. IndexedDB has far more room and stores strings na
 
 - Safari may evict IndexedDB for a site not used for a week in the browser; an installed home-screen app is exempt, and
   sync and export hold the covers inline as a second copy.
-- If IndexedDB is unavailable for a whole session, a marker book shows the generated cover, and an export or sync made in that
-  session has `cover: null` for it. The marker and IndexedDB entry stay on the phone for the next session.
+- If IndexedDB is unavailable for a whole session (open failed or timed out) while the blob has markers, sync skips the upload,
+  stays dirty and says "Photos could not be read on this phone. Sync waits so the server keeps them.", and Export asks
+  "Photos could not be read. Export without photos?" first. A marker whose entry is missing while IndexedDB works is
+  genuinely missing and goes out as null.
 - The 5 MB limit is stated in `encrypted-sync`'s "Sync server storage", not yet archived, so this change adds an "Upload size limit"
   requirement and edits that sentence to 20 MB in place; `encrypted-sync` should be archived before this change.

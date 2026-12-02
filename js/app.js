@@ -179,6 +179,7 @@ const click = {
     location.hash = book.status === 'reading' ? '#/' : '#/shelf';
   },
   async export() {
+    if (Covers.unreadable(data.books) && !confirm('Photos could not be read. Export without photos?')) return;
     const name = 'reading-tracker-' + today() + '.json';
     const file = new File([JSON.stringify(L.withInlineCovers(data, Covers.map), null, 2)], name, { type: 'application/json' });
     // iOS home-screen apps handle the share sheet (Save to Files) better than a download link.

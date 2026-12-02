@@ -69,5 +69,34 @@ export default async function () {
   proto.put = put;
   ok('covers: when the cover store fails on load the inline cover is kept', moved === false && books[0].cover === red && !('f1' in (await idbAll())));
   await tick();
+
+  // IndexedDB unreadable this session (simulated in the running app): export asks first, sync waits and keeps the server copy
+  await idbClear(); await Covers.init([]); await Covers.put('c1', red);
+  localStorage.setItem('reading-tracker', JSON.stringify(v2([mk('c1', 'Photo One', 'idb')], [])));
+  const code = L.makeCode();
+  localStorage.setItem('reading-tracker-sync', JSON.stringify({ server: 'https://sync.example', code, lastOk: null, dirty: true, error: null }));
+  await open('#/settings');
+  const w = W(), cov = await w.eval("import('/js/covers.js')"), syn = await w.eval("import('/js/sync.js')");
+  const good = cov.io.db;
+  const fetched = []; w.fetch = async (url) => { fetched.push(url); return { ok: true, status: 200 }; };
+  const kept = [...cov.map]; cov.map.clear(); cov.io.db = null; // IndexedDB failed this session: nothing was loaded
+  let asked = null, made = false;
+  w.confirm = (m) => { asked = m; return false; };
+  w.URL.createObjectURL = () => { made = true; return 'blob:x'; };
+  Object.defineProperty(w.navigator, 'canShare', { value: () => false, configurable: true });
+  $('[data-act=export]').click(); await tick(150);
+  ok('covers: export with unreadable photos asks first and exports nothing when declined', asked === 'Photos could not be read. Export without photos?' && !made, asked + ' ' + made);
+  w.confirm = () => true;
+  const exp2 = JSON.parse(await exported());
+  ok('covers: export without photos goes ahead once confirmed', exp2.books[0].cover === null);
+  await syn.upload();
+  const st = JSON.parse(localStorage.getItem('reading-tracker-sync'));
+  ok('covers: sync with unreadable photos does not upload, stays dirty, says why', fetched.length === 0 && st.dirty === true && st.error === 'Photos could not be read on this phone. Sync waits so the server keeps them.', JSON.stringify(st) + fetched.length);
+  cov.io.db = good; for (const [k, v] of kept) cov.map.set(k, v); // IndexedDB works again: the photo is read and goes up inline
+  await syn.upload();
+  ok('covers: sync uploads once the photos can be read', fetched.length === 1 && JSON.parse(localStorage.getItem('reading-tracker-sync')).dirty === false);
+  // a genuinely missing entry (IndexedDB worked) is not the failure case
+  ok('covers: a missing entry with a working cover store is not "unreadable"', !Covers.unreadable([mk('x', 'X', 'idb')]) && cov.unreadable([mk('x', 'X', 'idb')]) === false);
+  localStorage.removeItem('reading-tracker-sync');
   await idbClear();
 }
