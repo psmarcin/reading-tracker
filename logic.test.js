@@ -203,6 +203,18 @@ test('book validation', () => {
   assert.match(L.validateBook({ title: 'Dune', totalPages: 300 }, 340), /below page 340/);
 });
 
+test('book form validation: author, format, duration', () => {
+  const ok = { title: 'Dune', author: 'Frank Herbert', format: 'paper', totalPages: 612 };
+  assert.equal(L.validateBook(ok, 0, true), null);
+  assert.match(L.validateBook({ ...ok, author: '  ' }, 0, true), /author/);
+  assert.equal(L.validateBook({ ...ok, author: '' }), null); // old data without an author stays valid
+  assert.equal(L.validateBook({ ...ok, format: 'audio', totalPages: 970 }, 0, true), null); // 16 h 10 min
+  assert.match(L.validateBook({ ...ok, format: 'audio', totalPages: 0 }, 0, true), /duration/);
+  assert.match(L.validateBook({ ...ok, format: 'audio', totalPages: 600, startPage: 601 }, 0, true), /position/);
+  assert.match(L.validateBook({ ...ok, format: 'audio', totalPages: 300 }, 340, true), /below 5 h 40 min/);
+  assert.match(L.validateBook({ ...ok, totalPages: 300 }, 340, true), /below page 340/);
+});
+
 test('reading books: most recently logged first', () => {
   const d = mk(
     [book(), book({ id: 'b' }), book({ id: 'c', status: 'finished', finishedOn: T }), book({ id: 'n', createdOn: '2026-12-01' })],

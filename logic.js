@@ -292,11 +292,16 @@ export const lastDays = (days, today, n = 30) =>
 // --- library ---
 
 // null when fine, otherwise a message. minTotal: highest page already logged (when editing).
-export const validateBook = ({ title, totalPages, startPage = 0 }, minTotal = 0) => {
+// strict: the add/edit form, where an author is required (books from older data may have none).
+// For audio, totalPages and startPage are minutes.
+export const validateBook = ({ title, author = '', format = 'paper', totalPages, startPage = 0 }, minTotal = 0, strict = false) => {
+  const audio = format === 'audio';
+  const hmText = (n) => `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, '0')} min`;
   if (typeof title !== 'string' || !title.trim()) return 'Enter a title.';
-  if (!isInt(totalPages) || totalPages <= 0) return 'Enter the total number of pages.';
-  if (!isInt(startPage) || startPage < 0 || startPage > totalPages) return 'Current page must be between 0 and total pages.';
-  if (totalPages < minTotal) return `Total pages cannot be below page ${minTotal}, which is already logged.`;
+  if (strict && (typeof author !== 'string' || !author.trim())) return 'Enter an author.';
+  if (!isInt(totalPages) || totalPages <= 0) return audio ? 'Enter the total duration.' : 'Enter the total number of pages.';
+  if (!isInt(startPage) || startPage < 0 || startPage > totalPages) return audio ? 'Current position must be between 0 and the total duration.' : 'Current page must be between 0 and total pages.';
+  if (totalPages < minTotal) return audio ? `Total duration cannot be below ${hmText(minTotal)}, which is already logged.` : `Total pages cannot be below page ${minTotal}, which is already logged.`;
   return null;
 };
 
