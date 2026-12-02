@@ -7,6 +7,7 @@ import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.j
 import { resetStats, setPeriodKind, stepPeriod, openDay, stats } from './stats.js';
 import { settings, setField, fieldValue, applyTheme, setTheme, showKey, keyIsShown, refreshSyncStatus } from './settings.js';
 import * as Sync from './sync.js';
+import * as Covers from './covers.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet, timerStart, timerDiscard } from './sheet.js';
 import { logScreen, logClick, saveEntry, resetLog, dlgEntry } from './log.js';
@@ -174,12 +175,12 @@ const click = {
     if (!confirm('Delete "' + book.title + '" and everything logged for it?')) return;
     data.books = data.books.filter((b) => b.id !== book.id);
     data.entries = data.entries.filter((e) => e.bookId !== book.id);
-    save();
+    if (save()) Covers.remove(book.id);
     location.hash = book.status === 'reading' ? '#/' : '#/shelf';
   },
   async export() {
     const name = 'reading-tracker-' + today() + '.json';
-    const file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
+    const file = new File([JSON.stringify(L.withInlineCovers(data, Covers.map), null, 2)], name, { type: 'application/json' });
     // iOS home-screen apps handle the share sheet (Save to Files) better than a download link.
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); markExported(); } catch (e) { if (e.name !== 'AbortError') alert('Export failed: ' + e.message); }
@@ -195,10 +196,11 @@ const click = {
 };
 
 // replace everything with a checked blob (an import or a sync restore), after asking
-const replaceAll = (blob, from) => {
+const replaceAll = async (blob, from) => {
   if (!confirm('Replace everything in the app with ' + plural(blob.books.length, 'book') + ' and ' + blob.entries.length + (blob.entries.length === 1 ? ' entry' : ' entries') + ' from ' + from + '?')) return false;
+  await Covers.adopt(blob.books); // photos to IndexedDB first; one that cannot be stored stays inline
   setData({ version: 2, settings: blob.settings, books: blob.books, entries: blob.entries });
-  save();
+  if (save()) Covers.prune(blob.books.map((b) => b.id)); // only a saved import may drop the old photos
   applyTheme(L.themeOf(data.settings));
   return true;
 };
@@ -213,7 +215,7 @@ async function restoreSync() {
   if (!err) try { blob = JSON.parse(got.text); } catch { err = 'The copy is not readable data.'; }
   err ||= L.validateBlob(blob);
   if (err) return syncMsg(err + ' Nothing was changed.');
-  if (!replaceAll(blob, 'the sync copy')) return syncMsg('');
+  if (!(await replaceAll(blob, 'the sync copy'))) return syncMsg('');
   Sync.adopt(key.server, key.code); // after the save, which marked the data as changed: this phone now matches the copy
   showKey(false);
   render();
@@ -229,7 +231,7 @@ async function importFile(input) {
   try { blob = JSON.parse(await file.text()); } catch { err = 'That file is not a Reading Tracker export.'; }
   err ||= L.validateBlob(blob);
   if (err) { msg.className = 'msg'; msg.textContent = err + ' Nothing was changed.'; return; }
-  if (!replaceAll(blob, 'this file')) return;
+  if (!(await replaceAll(blob, 'this file'))) return;
   render();
   const done = document.getElementById('backup-msg'); // render() replaced the old node
   done.className = 'msg ok';
@@ -363,6 +365,8 @@ function textSize() {
 textSize();
 
 applyTheme(L.themeOf(data.settings));
+// covers load before the first render so screens can stay synchronous; migrating inline photos saves once
+if (await Covers.init(data.books)) save();
 returnPaused();
 render();
 Sync.onChange(refreshSyncStatus);

@@ -1,12 +1,13 @@
 import * as L from './logic.js';
 import { data, save } from './store.js';
 import { today, esc, int, find, cover, setMsg } from './ui.js';
+import * as Covers from './covers.js';
 import { GENRES, SOURCES } from './lists.js';
 
 // One form for #/add and #/edit/<id>. The shrunk cover photo is held here until Save.
 const FORMATS = [['paper', 'Paperback'], ['ebook', 'E-book'], ['audio', 'Audiobook']];
 const kind = (format) => (format === 'audio' ? 'time' : 'pages');
-let draftCover = null;
+let draftCover = null, draftEdited = false; // the photo as a data URL; edited: picked or removed since the form opened
 
 const opts = (list, cur) => ['', ...list, ...(cur && !list.includes(cur) ? [cur] : [])]
   .map((v) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${v ? esc(v) : 'None'}</option>`).join('');
@@ -18,7 +19,8 @@ const time = (name, label, mins, hidden) => `<div class="tm field" role="group" 
 export function addBook(id) {
   const b = id ? find(id) : null;
   if (id && !b) return '<p class="empty">Book not found.</p><p class="center"><a class="btn" href="#/">Back</a></p>';
-  draftCover = b?.cover ?? null;
+  draftCover = b ? L.coverSrc(b, Covers.map) : null;
+  draftEdited = false;
   const format = b?.format ?? 'paper', k = kind(format);
   const locked = !!b && L.entriesOf(data, b.id).length > 0; // pages and minutes cannot swap once positions are logged
   const hide = (want) => (k === want ? '' : ' hidden');
@@ -85,13 +87,14 @@ const shrink = (file) => new Promise((done, fail) => {
 export async function pickCover(input) {
   const form = input.form, file = input.files[0];
   if (!file) return;
-  try { draftCover = await shrink(file); } catch { setMsg(form, 'That photo could not be read. The generated cover stays.'); return; } finally { input.value = ''; }
+  try { draftCover = await shrink(file); draftEdited = true; } catch { setMsg(form, 'That photo could not be read. The generated cover stays.'); return; } finally { input.value = ''; }
   setMsg(form, '');
   refreshCover(form);
 }
-export function removeCover(form) { draftCover = null; refreshCover(form); }
+export function removeCover(form) { draftCover = null; draftEdited = true; refreshCover(form); }
 
-export function saveBook(form, book) {
+export async function saveBook(form, book) {
+  if (form.dataset.busy) return; // a second tap while the photo is being stored
   const val = (n) => form.elements[n].value.trim();
   const format = form.querySelector('[name=format]:checked')?.value ?? 'paper';
   const dur = (p) => { const h = int(val(p + 'h') || '0'), m = int(val(p + 'm') || '0'); return Number.isNaN(h) || Number.isNaN(m) || m > 59 ? NaN : h * 60 + m; };
@@ -104,13 +107,24 @@ export function saveBook(form, book) {
   };
   const err = L.validateBook(fields, book ? L.currentPage(data, book) : 0, true) || (no && !name ? 'Enter the series name.' : null);
   if (err) return setMsg(form, err);
-  const more = { genre: val('genre'), series: name ? { name, no: /^[0-9]+$/.test(no) ? Number(no) : no } : null, source: val('source'), cover: draftCover };
+  const id = book?.id ?? crypto.randomUUID();
+  // an untouched cover stays as it is; a new photo goes to IndexedDB first and the blob keeps the marker, inline only if that fails
+  let cv = book?.cover ?? null;
+  if (draftEdited) {
+    cv = draftCover;
+    if (draftCover) {
+      form.dataset.busy = '1';
+      try { await Covers.put(id, draftCover); cv = L.COVER_MARK; } catch { /* stays inline: never lose the photo */ }
+      delete form.dataset.busy;
+    }
+  }
+  const more = { genre: val('genre'), series: name ? { name, no: /^[0-9]+$/.test(no) ? Number(no) : no } : null, source: val('source'), cover: cv };
   if (book) {
     Object.assign(book, fields, more);
-    save();
+    if (save() && draftEdited && !draftCover) Covers.remove(book.id);
     location.hash = '#/book/' + book.id;
   } else {
-    data.books.push(L.newBook({ id: crypto.randomUUID(), ...fields, ...more, createdOn: today() }));
+    data.books.push(L.newBook({ id, ...fields, ...more, createdOn: today() }));
     save();
     location.hash = '#/';
   }

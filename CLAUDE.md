@@ -37,7 +37,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
   books: [{ id, title, author, format: 'paper'|'ebook'|'audio', totalPages, startPage,
             status: 'reading'|'finished'|'paused'|'dnf'|'toread', pausedUntil: null|date,
             statusLog: [{ status, on, until? }], startedOn: null|date, finishedOn: null|date,
-            rating: null|0.25..5 (steps of 0.25), target?: null|'YYYY-MM-DD' (finish by, reading books only), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],
+            rating: null|0.25..5 (steps of 0.25), target?: null|'YYYY-MM-DD' (finish by, reading books only), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],   // cover: null, 'idb' (photo is in IndexedDB), or an inline data URL (older data, or a photo IndexedDB could not store)
   entries: [{ bookId, date, page, minutes: null|int }] }   // one per book per date
 ```
 
@@ -45,6 +45,10 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
   position reached) and `read` (change in position) is minutes of audio. Entry `minutes` is time actually spent
   (it differs from the position change at 1.25x speed). Do not rename the fields; `logic.js` says the same.
 - **Sync side key.** `reading-tracker-sync` holds `{ server, code, lastOk, dirty, error }`: the sync key (`<https address>/#<code>`), outside the blob and never in an export. `sync.js` encrypts the whole blob (HKDF-SHA256 for id, write token and AES-GCM key; helpers in `logic.js`) and uploads it ~10 s after a save (`store.js` `hooks.saved`); the Worker only sees id, token and ciphertext. The Worker address is never in the repo or the site.
+- **Covers live in IndexedDB** (`covers.js`: database `reading-tracker-covers`, store `covers`, key = book id, value = data URL), loaded into
+  an in-memory map before the first render; `cover: 'idb'` in the blob is the marker. Inline data URLs migrate there on load
+  (write, confirm, then marker; on failure they stay inline). Export and sync upload inline the photos back (`L.withInlineCovers`), so
+  files keep the old format; import and restore move them in again.
 - `toread` (shown "To read") is no longer offered: the add form always makes a reading book and the Shelf has no To read section.
   Books already saved as `toread` stay valid (`validateBlob`, no version change) and are listed in the Shelf's Paused fold as
   "not started" with Start. Such a book has no entries and stays off Home, the log window, goals, stats and the shelf summary until

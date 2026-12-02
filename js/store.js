@@ -45,9 +45,10 @@ export const save = () => {
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch (e) {
     alert('Could not save: ' + e.message);
-    return;
+    return false;
   }
   try { hooks.saved?.(); } catch { /* sync must never break saving */ }
+  return true;
 };
 
 // live binding: other modules read `data` and replace it through setData

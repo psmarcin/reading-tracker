@@ -60,8 +60,8 @@ test('write needs a token, and the first token is the only one that works', asyn
 
 test('oversize 413, empty 400, bad id 400, bad method 405', async () => {
   const env = mk();
-  assert.equal((await call(env, 'PUT', '/v/' + ID, { token: TOK, body: new Uint8Array(5 * 1024 * 1024 + 1) })).status, 413);
-  assert.equal((await call(env, 'PUT', '/v/' + ID, { token: TOK, body: new Uint8Array(5 * 1024 * 1024) })).status, 200);
+  assert.equal((await call(env, 'PUT', '/v/' + ID, { token: TOK, body: new Uint8Array(20 * 1024 * 1024 + 1) })).status, 413);
+  assert.equal((await call(env, 'PUT', '/v/' + ID, { token: TOK, body: new Uint8Array(20 * 1024 * 1024) })).status, 200);
   assert.equal((await call(env, 'PUT', '/v/' + ID, { token: TOK, body: new Uint8Array(0) })).status, 400);
   for (const p of ['/v/abc', '/v/' + 'A'.repeat(64), '/v/' + 'a'.repeat(65), '/', '/x/' + ID, '/d/' + ID + '/nope']) assert.equal((await call(env, 'GET', p)).status, 400, p);
   assert.equal((await call(env, 'PUT', '/v/abc', { token: TOK, body: bytes('x') })).status, 400);

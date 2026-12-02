@@ -1,5 +1,6 @@
 import * as L from './logic.js';
 import { data, KEY, hooks } from './store.js';
+import { map as covers } from './covers.js';
 
 // Encrypted sync client. The sync key (server address and code) lives in its own local key, never in the data blob
 // or an export: { server, code, lastOk: null|ISO, dirty: bool, error: null|string }. Sync never blocks a save:
@@ -42,7 +43,7 @@ export async function upload() {
   try {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
     const k = await L.deriveSync(s.code);
-    const body = await L.encryptText(k.key, JSON.stringify(data));
+    const body = await L.encryptText(k.key, JSON.stringify(L.withInlineCovers(data, covers))); // photos go up inline, as in an export
     const r = await fetch(s.server + '/v/' + k.id, { method: 'PUT', headers: { Authorization: 'Bearer ' + k.token }, body, signal: AbortSignal.timeout(TIMEOUT) }); // a hung request must not keep busy set for ever
     status = r.status;
     if (!r.ok) throw new Error('status ' + r.status);

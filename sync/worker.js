@@ -3,7 +3,7 @@
 // allowed web origins come from the ALLOWED_ORIGINS secret (comma separated).
 const ID = /^[0-9a-f]{64}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const MAX = 5 * 1024 * 1024;
+const MAX = 20 * 1024 * 1024; // KV allows 25 MiB per value
 const YEAR = 365 * 86400; // latest copy: forgotten after a year without an upload
 const KEEP = 8 * 86400; // day copy: 8 days, so 7 full days stay readable
 
