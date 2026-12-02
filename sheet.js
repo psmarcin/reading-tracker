@@ -24,7 +24,7 @@ const posText = (b, n) => (isAudio(b) ? hm(n) : 'page ' + n);
 
 export function openSheet({ date, id, fromBar = false } = {}) {
   const books = L.readingBooks(data);
-  if (!books.length) { location.hash = '#/add'; return; }
+  if (!id && !books.length) { location.hash = '#/add'; return; } // a given book can be logged whatever its status
   Object.assign(sheet, { date: date ?? L.preselectDate(today(), new Date().getHours()), fromBar });
   hashAtOpen = location.hash;
   scrollY0 = scrollY;

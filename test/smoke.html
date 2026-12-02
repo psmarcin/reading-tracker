@@ -535,6 +535,20 @@ try {
   ok('export from settings: last backup today', localStorage.getItem('reading-tracker-exported') === today && txt().includes('Last backup today'));
   await go('#/stats');
   ok('stats no longer holds backup', !txt().includes('Backup') && !$('[data-act=import]'));
+  // log a day from any book's page, whatever its status
+  {
+    const base = store(), bk = base.books.find((x) => x.status === 'reading') || base.books[0];
+    for (const st of ['paused', 'dnf']) {
+      const blob = L.setStatus(JSON.parse(localStorage.getItem('reading-tracker')), bk.id, st, today, null);
+      localStorage.setItem('reading-tracker', JSON.stringify(blob)); await open('#/book/' + bk.id);
+      const btn = $('[data-act=log-book][data-id="' + bk.id + '"]');
+      ok('log a day: button on a ' + st + ' book', !!btn);
+      await click(btn);
+      ok('log a day: window opens for that book (' + st + ')', sh().open && !!sh().querySelector('input[name=page], input[name=h]'));
+      sh().close(); await tick();
+    }
+    ok('log a day: status unchanged', store().books.find((x) => x.id === bk.id).status === 'dnf');
+  }
 } catch (e) { out.push('ERROR ' + e.stack); }
 document.getElementById('out').textContent = out.join('\n') + '\nDONE';
 </script>

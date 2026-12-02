@@ -21,7 +21,7 @@ export function detail(id) {
   }[b.status];
   return `<a class="back" href="${b.status === 'reading' ? '#/' : '#/shelf'}">‹ Back</a>
     <div class="dhead">${cover(b, 'm')}<div><h1>${esc(b.title)}</h1>${b.author ? `<p class="muted">${esc(b.author)}</p>` : ''}${state}</div></div>
-    <div class="row">${actions}<a class="btn quiet" href="#/edit/${b.id}">Edit book</a></div>
+    <div class="row">${actions}<button type="button" class="quiet" data-act="log-book" data-id="${b.id}">Log a day</button><a class="btn quiet" href="#/edit/${b.id}">Edit book</a></div>
     <h2 class="year">Log</h2>
     ${log.length ? `<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
