@@ -2,7 +2,7 @@
 
 ## 1. Logic
 
-- [ ] 1.1 Add `booksFinishedIn`, `bookGoalProgress`, `paceNeeded`, `validateTarget`; accept `bookGoals` and `target` in `validateBlob`; verify `node --test logic.test.js` covers each function and the blob rules
+- [x] 1.1 Add `booksFinishedIn`, `bookGoalProgress`, `paceNeeded`, `validateTarget`; accept `bookGoals` and `target` in `validateBlob`; verify `node --test logic.test.js` covers each function and the blob rules
 
 ## 2. Settings and Home
 
