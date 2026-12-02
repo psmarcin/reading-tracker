@@ -1,7 +1,7 @@
 # Reading Tracker
 
 Offline reading tracker PWA for one reader on an iPhone, installed to the home screen. Live at
-https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push to `main` is a deploy).
+https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHub Actions runs the checks, then publishes only the app files to Pages; a push that fails the checks does not deploy).
 
 ## Constraints
 
@@ -77,7 +77,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 
 - Every change goes through OpenSpec: a change under `openspec/changes/`, reviewed before `apply`.
 - One change per session, on a branch named for the change, ideally in its own worktree. Do not merge to
-  `main` yourself unless asked: the coordinating session orders merges, because a merge deploys.
+  `main` yourself unless asked: the coordinating session orders merges, because a merge deploys (after the checks pass). `.github/workflows/checks.yml` holds both the checks and the deploy job; Pages source must be "GitHub Actions". `node test/run.mjs` also runs axe-core (`test/a11y.mjs`) on each main screen in light and dark and fails on serious or critical findings. Dependabot (`.github/dependabot.yml`) proposes weekly updates for `test/` npm and the workflow actions.
 - Before handing back: `node --test js/logic.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
   in a `test/checks/` module, and screenshots at 390px in light and dark look right.
 

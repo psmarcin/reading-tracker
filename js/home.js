@@ -10,7 +10,7 @@ function readingRow(books, t) {
   const running = liveTimer()?.bookId;
   const cards = books.map((b) => {
     const audio = b.format === 'audio', left = b.totalPages - L.currentPage(data, b), est = L.estimatedFinish(data, b, t), need = needLine(b, L.paceNeeded(data, b, t));
-    return `<button type="button" class="book card" data-act="log-book" data-id="${esc(b.id)}" aria-label="Log ${esc(b.title)}${b.id === running ? ', timer running' : ''}">${cover(b, 'm')}
+    return `<button type="button" class="book card" data-act="log-book" data-id="${esc(b.id)}">${cover(b, 'm')}
       <b class="title">${esc(b.title)}</b>
       <span class="sub"><span>${FORMAT[b.format]}</span><span class="pct">${pct(b)}%</span></span>
       <span class="meter"><i style="width: ${pct(b)}%"></i></span>
@@ -26,8 +26,8 @@ function goalCard(goal, books, t) {
   const dots = Array.from({ length: 7 }, (_, i) => L.addDays(t, i - 6)).map((date) => {
     const met = L.isMet(goal[date] || 0), open = date === yesterday() && !goal[date] && books.length > 0;
     const cls = ['dot', met && 'met', open && 'open', date === t && 'today'].filter(Boolean).join(' ');
-    return `<button type="button" class="${cls}" data-act="log-day" data-date="${date}" aria-label="${dayTitle(date)}: ${met ? 'goal met' : open ? 'not logged yet' : Math.round((goal[date] || 0) * 100) + '% of the goal'}. Log this day">
-      <span class="mark">${met ? '✓' : open ? 'log' : ''}</span><span class="d">${fmt(date, { weekday: 'narrow' })}</span></button>`;
+    return `<button type="button" class="${cls}" data-act="log-day" data-date="${date}"><span class="sr">${dayTitle(date)}: ${met ? 'goal met' : open ? 'not logged yet' : Math.round((goal[date] || 0) * 100) + '% of the goal'}. Log this day</span>
+      <span class="mark" aria-hidden="true">${met ? '✓' : open ? 'log' : ''}</span><span class="d" aria-hidden="true">${fmt(date, { weekday: 'narrow' })}</span></button>`;
   }).join('');
   return `<section class="goal panel" aria-label="Today's goal">
       <a class="gtop" href="#/log">
