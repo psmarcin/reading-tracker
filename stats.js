@@ -6,6 +6,7 @@ let view = { kind: 'week', date: null }; // period shown on Stats; date null = t
 export const resetStats = () => { view = { kind: 'week', date: null }; };
 // keep the reader's place: the period of the same time, or of today when that is still ahead
 export const setPeriodKind = (kind) => { const t = today(), to = L.periodRange(view.kind, view.date ?? t).to; view = { kind, date: to < t ? to : t }; };
+export const openDay = (date) => { if (date <= today()) view = { kind: 'day', date }; };
 export const stepPeriod = (n) => { const from = L.shiftPeriod(view.kind, L.periodRange(view.kind, view.date ?? today()).from, n); if (from <= today()) view = { ...view, date: from }; };
 
 const dm = { day: 'numeric', month: 'short' };
@@ -31,6 +32,15 @@ const bars = (series, key, kind, t, label) => {
     <div class="paxis" style="--n: ${series.length}" aria-hidden="true">${series.map((b, i) => `<span>${tag(b, i)}</span>`).join('')}</div></div>`;
 };
 
+// the month as Monday-first weeks; days up to today are buttons that open Day view, later days are plain
+const STATE = { met: 'goal met', some: 'some reading', none: 'no reading', future: '' };
+const calendar = (goal, month, t) => `<section class="panel mcal"><div class="mcalhead" aria-hidden="true">${'MTWTFSS'.split('').map((c) => `<span>${c}</span>`).join('')}</div>
+  <div class="mcalgrid">${L.calendarWeeks(goal, month, t).flat().map((c) => {
+    if (!c) return '<span></span>';
+    const label = fmt(c.date, { day: 'numeric', month: 'long' }) + (STATE[c.state] ? ', ' + STATE[c.state] : '') + (c.today ? ', today' : ''), n = Number(c.date.slice(8)), cls = `mday ${c.state}${c.today ? ' today' : ''}`;
+    return c.state === 'future' ? `<span class="${cls}" aria-label="${label}"><b class="num">${n}</b></span>`
+      : `<button type="button" class="${cls}" data-act="cal-day" data-date="${c.date}" aria-label="${label}"><b class="num">${n}</b></button>`; }).join('')}</div></section>`;
+
 const list = (title, rows) => (rows.length ? `<section class="panel lines"><div><span class="label">${title}</span></div>${rows.map((r) => `<div><span>${esc(r.name)}</span><span>${r.count}</span></div>`).join('')}</section>` : '');
 
 export function stats() {
@@ -38,6 +48,7 @@ export function stats() {
   const { kind } = view, r = L.periodRange(kind, view.date ?? t), s = L.periodStats(data, kind, r.from, t), series = L.periodSeries(data, kind, r.from, t);
   const first = data.entries.reduce((m, e) => (e.date < m ? e.date : m), t), [title, sub] = heading(kind, r, t);
   const books = L.readingBooks(data), sh = s.pageDays + s.audioDays;
+  const cal = kind === 'month' ? calendar(goal, r.from.slice(0, 7), t) : '';
   const chart = kind === 'day'
     ? `<section class="panel lines" id="dayentries">${L.dayEntries(data, r.from).map((e) => { const a = e.book.format === 'audio';
         return `<div><span>${esc(e.book.title)}</span><span>${a ? (e.minutes ?? e.read) + ' min listened' : plural(e.read, 'page') + (e.minutes ? ' · ' + e.minutes + ' min' : '')}</span></div>`; }).join('') || '<div><span class="label">Nothing logged this day</span></div>'}</section>`
@@ -51,7 +62,7 @@ export function stats() {
         <button type="button" class="x" data-act="period-step" data-step="1" aria-label="Next ${kind}" ${r.to >= t ? 'disabled' : ''}>›</button></div>
       <div class="pfig">${[[s.pages.toLocaleString('en-GB'), 'pages read'], [s.audio.toLocaleString('en-GB'), 'min listened'], [s.spent.toLocaleString('en-GB'), 'min spent'], [s.goalDays + ' of ' + s.days, 'days goal met']]
         .map(([n, l]) => `<div><b class="num">${n}</b><span class="label">${l}</span></div>`).join('')}</div></section>
-    ${chart}
+    ${cal}${chart}
     <section class="panel"><span class="label">Reading vs listening</span>
       <div class="split" role="img" aria-label="Reading on ${plural(s.pageDays, 'day')}, listening on ${plural(s.audioDays, 'day')}">${sh ? `<i class="r" style="flex: ${s.pageDays}"></i><i class="a" style="flex: ${s.audioDays}"></i>` : ''}</div>
       <div class="splitkey"><div class="r"><b>Reading</b><span>${plural(s.pages, 'page')} · ${s.pageDays} of ${plural(s.days, 'day')}</span></div>

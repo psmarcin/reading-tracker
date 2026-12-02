@@ -4,7 +4,7 @@ import { today, fmt, plural, int, find, clone, undoData, showToast, hideToast, s
 import { home } from './home.js';
 import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
 import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.js';
-import { resetStats, setPeriodKind, stepPeriod, stats } from './stats.js';
+import { resetStats, setPeriodKind, stepPeriod, openDay, stats } from './stats.js';
 import { settings, setField, fieldValue, applyTheme, setTheme } from './settings.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
@@ -80,6 +80,7 @@ const click = {
   'cover-remove'(el) { removeCover(el.form); },
   'milestone-close'() { dlgMile.close(); },
   period(el) { setPeriodKind(el.dataset.kind); render(); },
+  'cal-day'(el) { openDay(el.dataset.date); render(); },
   'period-step'(el) { stepPeriod(Number(el.dataset.step)); render(); },
   undo() {
     if (!undoData) return;

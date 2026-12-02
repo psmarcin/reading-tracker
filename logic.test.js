@@ -675,6 +675,24 @@ test('dayEntries', () => {
   assert.deepEqual(L.dayEntries(pdata(), '2026-12-01'), []);
 });
 
+test('calendarWeeks: Wednesday-first padding, month lengths, states, today and future', () => {
+  const g = { '2026-04-01': 1, '2026-04-02': 0.5, '2026-04-04': 1.4, '2026-04-30': 0.2 };
+  const w = L.calendarWeeks(g, '2026-04', '2026-05-02'); // 1 April 2026 is a Wednesday
+  assert.deepEqual(w[0].slice(0, 3).map((c) => c && c.date), [null, null, '2026-04-01']);
+  assert.ok(w.every((r) => r.length === 7));
+  assert.equal(w.flat().filter(Boolean).length, 30);
+  const by = Object.fromEntries(w.flat().filter(Boolean).map((c) => [c.date, c]));
+  assert.deepEqual([by['2026-04-01'].state, by['2026-04-02'].state, by['2026-04-03'].state, by['2026-04-04'].state, by['2026-04-30'].state], ['met', 'some', 'none', 'met', 'some']);
+  assert.ok(w.flat().filter(Boolean).every((c) => !c.today));
+  const cur = L.calendarWeeks(g, '2026-04', '2026-04-03').flat().filter(Boolean);
+  assert.deepEqual(cur.filter((c) => c.today).map((c) => c.date), ['2026-04-03']);
+  assert.equal(cur.find((c) => c.date === '2026-04-04').state, 'future'); // future wins over data
+  assert.equal(cur.find((c) => c.date === '2026-04-03').state, 'none');
+  assert.equal(L.calendarWeeks({}, '2027-02', '2027-03-01').flat().filter(Boolean).length, 28); // Monday 1st: no padding, 4 rows
+  assert.equal(L.calendarWeeks({}, '2027-02', '2027-03-01').length, 4);
+  assert.equal(L.calendarWeeks({}, '2026-12', '2026-12-31').flat().filter(Boolean).length, 31);
+});
+
 test('base text size follows the phone body size within 16..20', () => {
   assert.equal(L.baseFontPx(17), 16); // the iPhone default
   assert.equal(L.baseFontPx(13), 16); // desktop WebKit: clamped up
