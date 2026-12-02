@@ -63,3 +63,11 @@ When a new version of the app has finished downloading while it is open, the app
 #### Scenario: Nothing deployed
 - **WHEN** the reader opens the app and no file changed
 - **THEN** no prompt appears
+
+### Requirement: Old data set aside
+When stored data is not in the current format, the app SHALL start empty, keep the old data aside untouched, and say so once.
+
+#### Scenario: First open after the update
+- **GIVEN** books and entries stored in the previous format
+- **WHEN** the reader opens the updated app
+- **THEN** the app starts empty, says once that the old data was kept aside, and the old data is still in storage

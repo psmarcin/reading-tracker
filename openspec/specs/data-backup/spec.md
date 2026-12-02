@@ -7,19 +7,19 @@ Lets the reader take all their data out of the app and put it back, so a lost or
 ## Requirements
 
 ### Requirement: Export all data
-The reader SHALL be able to export all books and entries as a single JSON file saved or shared from the device.
+The reader SHALL be able to export all books, entries and settings (daily goal history and log shortcuts) as a single JSON file saved or shared from the device.
 
 #### Scenario: Export
 - **WHEN** the reader taps Export
-- **THEN** the reader receives a JSON file containing every book and entry
+- **THEN** the reader receives a JSON file containing every book, entry and setting
 
 ### Requirement: Import replaces all data
-The reader SHALL be able to import a previously exported file. The system SHALL validate the file before changing anything, ask for confirmation, and then replace all existing data with the file's contents.
+The reader SHALL be able to import a previously exported file in the current format. The system SHALL validate the file before changing anything, ask for confirmation, and then replace all existing data with the file's contents.
 
 #### Scenario: Round trip
 - **GIVEN** an export taken earlier
 - **WHEN** the reader imports it on a fresh install and confirms
-- **THEN** books, entries, shelf, stats and streak match the state at export time
+- **THEN** books, entries, settings, shelf, stats and streak match the state at export time
 
 #### Scenario: Invalid file
 - **WHEN** the reader picks a file that is not a valid export
@@ -28,6 +28,11 @@ The reader SHALL be able to import a previously exported file. The system SHALL 
 #### Scenario: Cancelled
 - **WHEN** the reader picks a valid file and declines the confirmation
 - **THEN** existing data is unchanged
+
+#### Scenario: Old export
+- **GIVEN** an export file from before this change
+- **WHEN** the reader imports it
+- **THEN** an error says it is not a Reading Tracker export and existing data is unchanged
 
 ### Requirement: Backup reminder
 The home screen SHALL show a quiet one-line reminder with an Export button when the last export is more than 30 days old, or when no export was ever made and reading was logged on at least 7 days. It SHALL disappear once an export is made.
