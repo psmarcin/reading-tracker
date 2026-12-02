@@ -5,7 +5,7 @@
 // DNF book; minutes on entries; one goal change; a goal-met streak of 29 days ending yesterday (logging today makes
 // 30); nine books finished this year and one, Reading, a few pages from the end (finishing it makes the tenth).
 import { writeFileSync } from 'node:fs';
-import * as L from '../logic.js';
+import * as L from '../js/logic.js';
 
 const [today, outPath] = process.argv.slice(2);
 if (!/^\d{4}-\d{2}-\d{2}$/.test(today ?? '') || !outPath) {

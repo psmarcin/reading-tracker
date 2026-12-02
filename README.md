@@ -23,7 +23,7 @@ developing, reload twice to see a change, or tick "Bypass for network" in the br
 
 ```sh
 node --test sync/worker.test.js  # the sync Worker
-node --test logic.test.js    # logic.js: pages, streaks, totals, estimates, milestones, import
+node --test js/logic.test.js # logic.js: pages, streaks, totals, estimates, milestones, import
 node test/run.mjs --update   # browser checks in WebKit, plus the update prompt
 ```
 
@@ -39,9 +39,9 @@ Reload button. Without tapping it, the new version starts on the next cold start
 
 ## Layout
 
-- `logic.js`: pure functions, no DOM or clock; everything derived from the stored entries
-- `app.js`: screens, events, storage (one JSON blob in `localStorage`)
-- `sync.js`, `sync/`: encrypted sync client and its Cloudflare Worker
+- `js/logic.js`: pure functions, no DOM or clock; everything derived from the stored entries
+- `js/app.js` and the other modules in `js/`: screens, events, storage (one JSON blob in `localStorage`)
+- `js/sync.js`, `sync/`: encrypted sync client and its Cloudflare Worker
 - `sw.js`, `manifest.webmanifest`, `icons/`: installable, offline
 - `openspec/`: specs and change history; `docs/`: design notes
 
@@ -65,9 +65,9 @@ Restoring a day copy by hand (from this folder, with a placeholder address and y
 
 ```sh
 CODE=ABCD-EFGH-IJKL-MNOP-QRST-UV
-ID=$(node -e "import('./logic.js').then(async (L) => console.log((await L.deriveSync(process.argv[1])).id))" $CODE)
+ID=$(node -e "import('./js/logic.js').then(async (L) => console.log((await L.deriveSync(process.argv[1])).id))" $CODE)
 curl https://<worker-address>/d/$ID/2026-12-01 -o copy.bin    # the last 7 days; /v/$ID is the latest
-node -e "import('./logic.js').then(async (L) => { const k = await L.deriveSync(process.argv[1]); process.stdout.write(await L.decryptText(k.key, require('fs').readFileSync('copy.bin'))); })" $CODE > restored.json
+node -e "import('./js/logic.js').then(async (L) => { const k = await L.deriveSync(process.argv[1]); process.stdout.write(await L.decryptText(k.key, require('fs').readFileSync('copy.bin'))); })" $CODE > restored.json
 ```
 
 Then Stats → Import on `restored.json`. The copy is a 12-byte IV followed by the AES-GCM ciphertext; the id, write token and key are separate HKDF-SHA256 derivations of the code.
