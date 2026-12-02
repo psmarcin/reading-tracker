@@ -55,7 +55,7 @@ export function settings() {
       ${SHORTS.map(([k, name, unit]) => `<div class="pair"><span class="label">${name} (${unit})</span><div class="two">${field(k + '-0', 'First', sh[k][0], 'First ' + name.toLowerCase() + ' shortcut')}${field(k + '-1', 'Second', sh[k][1], 'Second ' + name.toLowerCase() + ' shortcut')}</div></div>`).join('')}
       <p class="msg" id="set-msg" role="alert"></p></section>
     <section class="panel"><h2>Backup</h2>
-      <p class="muted">Your data lives only on this phone. Export it now and then and keep the file somewhere safe.
+      <p class="muted">${syncState() ? 'Sync keeps an encrypted copy off this phone. Export now and then as a second copy.' : 'Your data lives only on this phone. Export it now and then and keep the file somewhere safe.'}
         <br>Last backup ${last ? daysAgo(L.diffDays(last, today())) : 'never'}.</p>
       <div class="row">
         <button type="button" class="quiet" data-act="export">Export</button>
