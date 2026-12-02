@@ -81,6 +81,10 @@ button.card { flex: 0 0 9.4rem; scroll-snap-align: start; flex-direction: column
 .ring .bg { stroke: var(--card2); }
 .ring .fg { stroke: var(--accent); stroke-linecap: round; }
 .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.25rem; }
+/* long percentages shrink so they stay inside the ring (1217% on a big day) */
+.ring b[data-len="3"] { font-size: 1.05rem; }
+.ring b[data-len="4"], .ring b[data-len="5"] { font-size: .85rem; letter-spacing: -.02em; }
+.nw { white-space: nowrap; }
 .gtext { min-width: 0; display: grid; gap: .1rem; }
 .gtext .counted { font-weight: 700; line-height: 1.3; }
 .gtext small { font-size: .8rem; }

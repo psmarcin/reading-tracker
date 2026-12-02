@@ -13,7 +13,7 @@ function readingRow(books, t) {
       <b class="title">${esc(b.title)}</b>
       <span class="sub"><span>${FORMAT[b.format]}</span><span class="pct">${pct(b)}%</span></span>
       <span class="meter"><i style="width: ${pct(b)}%"></i></span>
-      <small>${audio ? hm(left) : left} left${est ? ' · about ' + plural(est.days, 'day') : ''}</small></button>`;
+      <small>${audio ? hm(left) : left} left${est ? ` · <span class="nw">about ${plural(est.days, 'day')}</span>` : ''}</small></button>`;
   }).join('');
   return `<h2 class="label sect">Currently reading</h2><div class="rail">${cards}</div>`;
 }
@@ -30,10 +30,10 @@ function goalCard(goal, books, t) {
   }).join('');
   return `<section class="goal panel" aria-label="Today's goal">
       <a class="gtop" href="#/log">
-        <div class="ring" role="img" aria-label="${Math.round(p * 100)}% of today's goal"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40"${p ? '' : ' stroke-opacity="0"'} stroke-dasharray="${(Math.min(1, p) * RING).toFixed(1)} ${RING.toFixed(1)}"/></svg><b class="num">${Math.round(p * 100)}%</b></div>
+        <div class="ring" role="img" aria-label="${Math.round(p * 100)}% of today's goal"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40"${p ? '' : ' stroke-opacity="0"'} stroke-dasharray="${(Math.min(1, p) * RING).toFixed(1)} ${RING.toFixed(1)}"/></svg><b class="num" data-len="${String(Math.round(p * 100)).length}">${Math.round(p * 100)}%</b></div>
         <div class="gtext"><span class="label">Today</span>
           <b class="counted">${counted || 'Nothing logged yet'}</b>
-          <small>Goal ${g.pages} pages or ${g.minutes} min</small></div>
+          <small>Goal <span class="nw">${g.pages} pages</span> or <span class="nw">${g.minutes} min</span></small></div>
         <div class="streak"><b class="num">${s.count}</b><small>${s.count === 1 ? 'day' : 'days'} streak${s.nudge ? '<br>yesterday counts' : ''}</small></div>
       </a>
       <div class="dots7" role="group" aria-label="Last 7 days">${dots}</div></section>`;
