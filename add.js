@@ -32,7 +32,7 @@ export function addBook(id) {
           <div class="stack"><label class="btn quiet filebtn">Choose photo<input type="file" name="photo" accept="image/*" data-act="cover-file" aria-label="Choose a cover photo"></label>
           <button type="button" class="quiet" data-act="cover-remove" ${draftCover ? '' : 'hidden'}>Remove photo</button></div></div></div>
       <div class="field" role="radiogroup" aria-label="Format"><span class="lab">Format</span>
-        <div class="seg">${FORMATS.map(([v, t]) => `<label><input type="radio" name="format" value="${v}" data-act="format"${v === format ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${t}</span></label>`).join('')}</div>
+        <div class="seg three">${FORMATS.map(([v, t]) => `<label><input type="radio" name="format" value="${v}" data-act="format"${v === format ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${t}</span></label>`).join('')}</div>
         ${locked ? '<small>Format cannot change once reading is logged.</small>' : ''}</div>
       <label class="pg"${hide('pages')}>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${k === 'pages' && b ? b.totalPages : ''}"></label>
       ${time('total', 'Total duration', k === 'time' && b ? b.totalPages : null, hide('time'))}
