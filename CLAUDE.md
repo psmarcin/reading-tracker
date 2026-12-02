@@ -6,9 +6,10 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 ## Constraints
 
 - Plain HTML, CSS and ES modules. No runtime dependencies, no build step, no backend.
-- All data is one JSON blob in `localStorage` (`reading-tracker`). Never change its shape without a
-  migration and an import path for old exports: their history lives only on their phone and in their exports.
-- Everything derived (pages per day, streaks, totals, estimates, milestones) is computed from entries by
+- All data is one JSON blob in `localStorage` (`reading-tracker`), version 2 (shape below). Data in another
+  version is never converted and never deleted: `store.js` copies it to `reading-tracker-unreadable-<time>`, says so
+  once and starts empty, and import rejects old exports. A future shape change needs the same care for their history.
+- Everything derived (pages per day, goal progress, streaks, totals, estimates, milestones) is computed from entries by
   pure functions in `logic.js`. Nothing derived is stored.
 - Prefer native platform features. Mark deliberate shortcuts with a `ponytail:` comment.
 - Text contrast at least 4.5:1 in both light and dark (Pulse palette, tokens at the top of `style.css`).
@@ -23,12 +24,40 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - `test/` browser checks (`smoke.html`, refuses to run off localhost because it clears storage) and the
   Playwright runner. `openspec/` specs and changes. `docs/` design notes.
 
+## Data shape (version 2)
+
+```
+{ version: 2,
+  settings: { goals: [{ from: null|'YYYY-MM-DD', pages: 10, minutes: 10 }],   // ordered; first has from: null
+              shortcuts: { book: [10, 25], audio: [15, 30] } },
+  books: [{ id, title, author, format: 'paper'|'ebook'|'audio', totalPages, startPage,
+            status: 'reading'|'finished'|'paused'|'dnf', pausedUntil: null|date,
+            statusLog: [{ status, on, until? }], startedOn: null|date, finishedOn: null|date,
+            rating: null|0.25..5 (steps of 0.25), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],
+  entries: [{ bookId, date, page, minutes: null|int }] }   // one per book per date
+```
+
+- **Audiobooks keep the page names.** For `format: 'audio'`, `totalPages` and `page` hold MINUTES (book length,
+  position reached) and `read` (change in position) is minutes of audio. Entry `minutes` is time actually spent
+  (it differs from the position change at 1.25x speed). Do not rename the fields; `logic.js` says the same.
+- `finished` is shown as "Read", `dnf` as "DNF"; `paused` hides a book until `pausedUntil`
+  (`returnPaused`/`setStatus` are logic only so far).
+- Daily goal: an entry counts `max(pages read / goal pages, minutes / goal minutes)`; audiobook entries count minutes
+  only (entry minutes, or the position change when empty); a day sums its entries and is met at >= 100%.
+  Each day uses the goal that applied then (`goalOn`). Streaks, longest streak, days read this year, streak
+  milestones and the backup rule count goal-met days (`dayProgress`); page milestones and page totals stay page-based
+  (`pagesByDay`, which also adds audiobook minutes into its page totals; the page milestone leaves them out).
+- `logEntry` merges the same book and date (latest page, minutes summed); `editEntry` sets both. `validateBlob`
+  in `logic.js` is the contract for this shape.
+
 ## Commands
 
 - `node --test logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update]` browser checks in WebKit. One-time setup: `brew install miniserve`,
   `cd test && npm install && npx playwright install webkit`. `--update` also checks the update prompt.
 - `miniserve --index index.html -p 8000 .` to try it locally.
+- `node test/make-demo.mjs <YYYY-MM-DD> <out.json>` writes example data for a day (`docs/demo/reading-tracker-demo.json`
+  is made for 2026-12-02: import it from Stats, then log today on the streak book and finish the near-done one).
 
 ## Workflow
 
