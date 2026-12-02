@@ -43,8 +43,12 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
   position reached) and `read` (change in position) is minutes of audio. Entry `minutes` is time actually spent
   (it differs from the position change at 1.25x speed). Do not rename the fields; `logic.js` says the same.
 - **Sync side key.** `reading-tracker-sync` holds `{ server, code, lastOk, dirty, error }`: the sync key (`<https address>/#<code>`), outside the blob and never in an export. `sync.js` encrypts the whole blob (HKDF-SHA256 for id, write token and AES-GCM key; helpers in `logic.js`) and uploads it ~10 s after a save (`store.js` `hooks.saved`); the Worker only sees id, token and ciphertext. The Worker address is never in the repo or the site.
-- `toread` (shown "To read") is the pile: no entries, off Home, the log window, goals, stats and the shelf summary until
-  Start (`setStatus` to `reading` sets `startedOn` to today if empty). Added without a version change: older blobs and exports stay valid.
+- `toread` (shown "To read") is no longer offered: the add form always makes a reading book and the Shelf has no To read section.
+  Books already saved as `toread` stay valid (`validateBlob`, no version change) and are listed in the Shelf's Paused fold as
+  "not started" with Start. Such a book has no entries and stays off Home, the log window, goals, stats and the shelf summary until
+  Start (`setStatus` to `reading` sets `startedOn` to today if empty).
+- Finishing logs the rest: `finishRest` in `logic.js` saves an entry at `totalPages` on the finish date when the last position is below it
+  (audiobooks: the missing minutes count as time listened), and `validateFinished` refuses a date before the last logged day.
 - `finished` is shown as "Read", `dnf` as "DNF"; `paused` hides a book until `pausedUntil`
   (`setStatus`, `returnPaused`, `pauseEnd` in `logic.js`; the pause sheet is in `detail.js`, the return runs in `app.js`).
 - Daily goal: an entry counts `max(pages read / goal pages, minutes / goal minutes)`; audiobook entries count minutes

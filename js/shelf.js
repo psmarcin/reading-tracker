@@ -28,19 +28,16 @@ function readGroups() {
   return months;
 }
 
+// a book saved as To read before that choice was removed sits in the Paused fold: "not started", with Start
 const folded = (title, list, line) => list.length ? `<details class="fold sec"><summary>${title} (${list.length})</summary>${list.map((b) =>
   `<div class="plain" data-q="${key(b)}">${cover(b)}
     <a class="info" href="#/book/${b.id}"><b>${esc(b.title)}</b><br><small>${esc(b.author)} · ${line(b)}</small></a>
-    <button type="button" class="quiet" data-act="resume" data-id="${b.id}">Resume</button></div>`).join('')}</details>` : '';
-
-const toReadRow = (b) => `<div class="plain" data-q="${key(b)}">${cover(b)}
-    <a class="info" href="#/book/${b.id}"><b>${esc(b.title)}</b><br><small>${esc(b.author)}</small></a>
-    <button type="button" data-act="start" data-id="${b.id}" aria-label="Start ${esc(b.title)}">Start</button></div>`;
+    ${b.status === 'toread' ? `<button type="button" data-act="start" data-id="${b.id}" aria-label="Start ${esc(b.title)}">Start</button>`
+      : '<button type="button" class="quiet" data-act="resume" data-id="' + b.id + '">Resume</button>'}</div>`).join('')}</details>` : '';
 
 export function shelfScreen() {
   const year = today().slice(0, 4), sum = L.yearSummary(data, year), groups = readGroups();
-  const toread = data.books.filter((b) => b.status === 'toread');
-  const paused = data.books.filter((b) => b.status === 'paused');
+  const paused = data.books.filter((b) => b.status === 'paused' || b.status === 'toread');
   const dnf = data.books.filter((b) => b.status === 'dnf');
   const reading = L.readingBooks(data);
   const seg = (v, label) => `<button type="button" class="quiet" data-act="shelf-view" data-view="${v}" aria-pressed="${view === v}">${label}</button>`;
@@ -49,10 +46,9 @@ export function shelfScreen() {
     <input type="search" id="shelf-q" class="search" data-act="shelf-search" placeholder="Search title, author or series" aria-label="Search the shelf" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(query)}">
     ${reading.length ? `<section class="sec"><h2 class="year">Currently Reading</h2><div class="grid">${reading.map((b) =>
       `<a href="#/book/${b.id}" data-q="${key(b)}" aria-label="${esc(b.title)}, ${pct(b)}% read">${cover(b)}${caption(b)}<span class="meta"><span class="meter" style="flex: 1; margin: 0 .5rem 0 0"><i style="width: ${pct(b)}%"></i></span><span>${pct(b)}%</span></span></a>`).join('')}</div></section>` : ''}
-    ${toread.length ? `<section class="sec"><h2 class="year">To read (${toread.length})</h2>${toread.map(toReadRow).join('')}</section>` : ''}
     ${groups.length ? `<section class="sec"><div class="readhead"><h2 class="year">Read</h2><div class="seg" role="group" aria-label="Group Read by">${seg('year', 'Year')}${seg('month', 'Month')}</div></div>
       ${groups.map((g) => `<div class="grp"><h2 class="year">${g.label} · ${plural(g.books.length, 'book')}</h2><div class="grid">${g.books.map(card).join('')}</div></div>`).join('')}</section>` : '<p class="empty">Finished books land here.</p>'}
-    ${folded('Paused', paused, (b) => b.pausedUntil ? 'back on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'paused until you resume')}
+    ${folded('Paused', paused, (b) => b.status === 'toread' ? 'not started' : b.pausedUntil ? 'back on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'paused until you resume')}
     ${folded('DNF', dnf, (b) => 'stopped at p. ' + L.currentPage(data, b) + ' of ' + b.totalPages)}
     <p class="empty nomatch" hidden>No book matches.</p>`;
 }
