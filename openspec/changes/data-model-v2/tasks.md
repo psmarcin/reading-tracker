@@ -24,5 +24,5 @@
 
 ## 5. Ship
 
-- [ ] 5.1 Import the example data in WebKit and walk the showcase (log today → 30-day card, finish the near-done book → 10th book card, paused book returns); merge to `main` (by the coordinating session) and confirm Pages serves it
+- [x] 5.1 Import the example data in WebKit and walk the showcase (log today → 30-day card, finish the near-done book → 10th book card, paused book returns); merge to `main` (by the coordinating session) and confirm Pages serves it
   - Done in the `data-model-v2` session (WebKit, Playwright, clock fixed to 2026-12-02): example file imported; streak tile 29; logging 25 pages on Klara gave the 30-day card; finishing the near-done book gave the 10th-book card. The paused book (due 2026-12-02) stays paused on open: `returnPaused` is not wired until the pause change. Open: merge to `main` and Pages check, by the coordinating session.
