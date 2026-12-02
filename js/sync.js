@@ -23,6 +23,7 @@ let timer = null, busy = false, again = false, rev = 0;
 
 const reason = (e, status) => {
   if (status === 403) return 'The server refused the upload: this code belongs to another copy.';
+  if (status === 429) return 'Too many uploads. It will retry later.';
   if (status === 413) return 'The data is too big for the server.';
   if (status) return 'The server answered ' + status + '.';
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Offline. It will retry when the phone is online.';

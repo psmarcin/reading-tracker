@@ -8,3 +8,11 @@ workers_dev = true
 [[kv_namespaces]]
 binding = "SYNC"
 id = "<kv namespace id from: npx wrangler kv namespace create SYNC>"
+
+[[ratelimits]]
+name = "UPLOADS"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 10
+period = 60
