@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './logic.js';
 
-const book = (over = {}) => ({ id: 'a', title: 'A', totalPages: 662, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: '2026-01-01', ...over });
-const mk = (books, entries) => ({ version: 1, books, entries: entries.map(([bookId, date, page]) => ({ bookId, date, page })) });
-// n consecutive days ending on `end`, 10 pages each
-const run = (end, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [L.addDays(end, -i), 10]));
+const book = (over = {}) => L.newBook({ id: 'a', title: 'A', totalPages: 662, createdOn: '2026-01-01', ...over });
+const mk = (books, entries, settings = L.defaultSettings()) => ({ version: 2, settings, books, entries: entries.map(([bookId, date, page, minutes = null]) => ({ bookId, date, page, minutes })) });
+// n consecutive goal-met days ending on `end` (the map dayProgress returns)
+const run = (end, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [L.addDays(end, -i), 1]));
 const T = '2026-12-10'; // a Thursday
 
 test('date helpers', () => {
@@ -38,23 +38,74 @@ test('pages read: delta from previous entry, from start page, and after backfill
   assert.equal(L.currentPage(mk([book({ startPage: 50 })], []), book({ startPage: 50 })), 50);
 
   d = mk([book()], [['a', '2026-12-07', 300], ['a', '2026-12-09', 340]]);
-  d = L.upsertEntry(d, 'a', '2026-12-08', 310);
+  d = L.editEntry(d, 'a', '2026-12-08', 310);
   assert.deepEqual(L.bookLog(d, d.books[0]).slice(1), [
-    { date: '2026-12-08', page: 310, read: 10 },
-    { date: '2026-12-09', page: 340, read: 30 },
+    { date: '2026-12-08', page: 310, read: 10, minutes: null },
+    { date: '2026-12-09', page: 340, read: 30, minutes: null },
   ]);
 });
 
 test('pages per day sum across books, whatever their status', () => {
-  const d = mk([book(), book({ id: 'b', status: 'abandoned' })], [['a', T, 10], ['b', T, 14]]);
+  const d = mk([book(), book({ id: 'b', status: 'dnf' })], [['a', T, 10], ['b', T, 14]]);
   assert.equal(L.pagesByDay(d)[T], 24);
 });
 
-test('saving twice for the same book and date overwrites', () => {
-  let d = mk([book()], [['a', T, 324]]);
-  d = L.upsertEntry(d, 'a', T, 340);
-  assert.deepEqual(d.entries, [{ bookId: 'a', date: T, page: 340 }]);
+test('saving twice for the same book and date merges: latest page, minutes added', () => {
+  let d = mk([book()], [['a', T, 324, 20]]);
+  d = L.logEntry(d, 'a', T, 340, 15);
+  assert.deepEqual(d.entries, [{ bookId: 'a', date: T, page: 340, minutes: 35 }]);
   assert.equal(L.currentPage(d, d.books[0]), 340);
+  assert.equal(L.logEntry(mk([book()], [['a', T, 324]]), 'a', T, 330, 12).entries[0].minutes, 12); // null + n = n
+  assert.equal(L.logEntry(mk([book()], [['a', T, 324, 20]]), 'a', T, 330).entries[0].minutes, 20); // n + null = n
+  assert.equal(L.logEntry(mk([book()], []), 'a', T, 330).entries[0].minutes, null);
+  assert.equal(L.logEntry(mk([book()], [['a', '2026-12-09', 300]]), 'a', T, 330, 5).entries.length, 2); // another day: new entry
+  // editing sets both, exactly as given
+  const e = L.editEntry(d, 'a', T, 335, null);
+  assert.deepEqual(e.entries, [{ bookId: 'a', date: T, page: 335, minutes: null }]);
+  assert.equal(L.editEntry(d, 'a', T, 335, 8).entries[0].minutes, 8);
+});
+
+// --- their test scenarios ---
+
+test('scenario: edit a middle entry', () => {
+  const d = mk([book()], [['a', '2026-12-07', 100], ['a', '2026-12-08', 120], ['a', '2026-12-09', 130]]);
+  assert.equal(L.validatePage(d, d.books[0], '2026-12-08', 115, T), null);
+  const e = L.editEntry(d, 'a', '2026-12-08', 115);
+  assert.deepEqual(L.bookLog(e, e.books[0]).map((r) => r.read), [100, 15, 15]);
+  assert.equal(L.currentPage(e, e.books[0]), 130);
+});
+
+test('scenario: delete the first entry', () => {
+  const d = mk([book()], [['a', '2026-12-07', 100], ['a', '2026-12-08', 120], ['a', '2026-12-09', 130]]);
+  const e = L.deleteEntry(d, 'a', '2026-12-07');
+  // the next entry now counts from the start page, and becomes the first entry (skipped for pace)
+  assert.deepEqual(L.bookLog(e, e.books[0]).map((r) => [r.date, r.read]), [['2026-12-08', 120], ['2026-12-09', 10]]);
+  assert.equal(L.currentPage(e, e.books[0]), 130);
+  assert.equal(L.pace(e, e.books[0], '2026-12-09', 3), 10 / 3);
+});
+
+test('scenario: backfill between two entries', () => {
+  const d = mk([book()], [['a', '2026-12-07', 300], ['a', '2026-12-09', 340]]);
+  assert.match(L.validatePage(d, d.books[0], '2026-12-08', 350, T), /between 300 and 340/);
+  assert.equal(L.validatePage(d, d.books[0], '2026-12-08', 320, T), null);
+  const e = L.logEntry(d, 'a', '2026-12-08', 320, 25);
+  assert.deepEqual(L.bookLog(e, e.books[0]).map((r) => [r.date, r.read, r.minutes]), [['2026-12-07', 300, null], ['2026-12-08', 20, 25], ['2026-12-09', 20, null]]);
+  assert.equal(L.currentPage(e, e.books[0]), 340);
+});
+
+test('scenario: changing the goal after met days leaves the streak alone', () => {
+  const d = mk([book()], [['a', '2026-12-03', 100], ['a', '2026-12-04', 112], ['a', '2026-12-05', 124]]); // 12 pages a day, goal 10
+  const raised = { ...d, settings: L.setGoal(d.settings, T, 20, 20) };
+  const p = L.dayProgress(raised);
+  assert.equal(p['2026-12-04'], 1.2);
+  assert.equal(L.currentStreak(L.dayProgress(d), '2026-12-05').count, L.currentStreak(p, '2026-12-05').count);
+  assert.equal(L.currentStreak(p, '2026-12-05').count, 3);
+  const today = L.logEntry(raised, 'a', T, 136); // 12 pages under the new 20-page goal
+  assert.equal(L.dayProgress(today)[T], 0.6);
+  assert.equal(L.longestStreak(L.dayProgress(today)), 3);
+  assert.deepEqual(L.goalOn(raised.settings, '2026-12-09'), { from: null, pages: 10, minutes: 10 });
+  assert.deepEqual(L.goalOn(raised.settings, T), { from: T, pages: 20, minutes: 20 });
+  assert.equal(L.setGoal(raised.settings, T, 15, 15).goals.length, 2); // same day: replaced
 });
 
 test('page validation', () => {
@@ -77,18 +128,47 @@ test('current streak', () => {
   assert.deepEqual(L.currentStreak(run('2026-12-09', 4), T), { count: 4, nudge: false }); // logged yesterday
   const morning = run('2026-12-08', 12); // ends the day before yesterday
   assert.deepEqual(L.currentStreak(morning, T), { count: 12, nudge: true });
-  assert.deepEqual(L.currentStreak({ ...morning, '2026-12-09': 20 }, T), { count: 13, nudge: false }); // backfilled
-  assert.deepEqual(L.currentStreak({ ...morning, [T]: 20 }, T), { count: 1, nudge: false }); // skipped yesterday
+  assert.deepEqual(L.currentStreak({ ...morning, '2026-12-09': 2 }, T), { count: 13, nudge: false }); // backfilled
+  assert.deepEqual(L.currentStreak({ ...morning, [T]: 2 }, T), { count: 1, nudge: false }); // skipped yesterday
+  assert.deepEqual(L.currentStreak({ ...morning, [T]: 0.9 }, T), { count: 12, nudge: true }); // below the goal
   assert.deepEqual(L.currentStreak(run('2026-12-07', 9), T), { count: 0, nudge: false }); // lost
   assert.deepEqual(L.currentStreak({}, T), { count: 0, nudge: false });
 });
 
-test('zero-page days do not count; any book keeps the day', () => {
-  const d = mk([book(), book({ id: 'b' })], [['a', '2026-12-09', 10], ['a', T, 10], ['b', T, 5]]);
-  const days = L.pagesByDay(d);
-  assert.equal(days[T], 5); // book a repeated its page, book b moved
-  assert.deepEqual(L.currentStreak(days, T), { count: 2, nudge: false });
-  assert.deepEqual(L.currentStreak({ '2026-12-09': 10, [T]: 0 }, T), { count: 1, nudge: false });
+test('goal-met days count: any book keeps the day, zero-page and below-goal days do not', () => {
+  const d = mk([book(), book({ id: 'b' }), book({ id: 'c' })], [['a', '2026-12-09', 10], ['a', T, 10], ['b', T, 5], ['c', '2026-12-09', 5, 5]]);
+  const days = L.dayProgress(d);
+  assert.equal(days[T], 0.5); // book a repeated its page, book b moved 5
+  assert.equal(days['2026-12-09'], 1.5); // 10 pages in a, 5 pages in 5 minutes in c (50%): two books keep the day
+  assert.deepEqual(L.currentStreak(days, T), { count: 1, nudge: false });
+  assert.equal(L.daysReadInYear(days, T), 1);
+  const one = L.dayProgress(mk([book()], [['a', T, 10]]));
+  assert.deepEqual(L.currentStreak(one, T), { count: 1, nudge: false }); // 10 pages exactly is the goal
+  assert.deepEqual(L.currentStreak(L.dayProgress(mk([book()], [['a', '2026-12-09', 10], ['a', T, 10]])), T), { count: 1, nudge: false }); // zero-page entry
+  assert.deepEqual(L.currentStreak(L.dayProgress(mk([book()], [['a', T, 5, 5]])), T), { count: 0, nudge: false }); // 5 pages in 5 minutes: 50%
+});
+
+test('daily goal: entry and day progress, the four brief examples', () => {
+  const g = { pages: 10, minutes: 10 }, b = book(), au = book({ id: 'u', format: 'audio', totalPages: 600 });
+  assert.equal(L.entryProgress({ minutes: 10 }, 2, b, g), 1); // 2 pages in 10 min
+  assert.equal(L.entryProgress({ minutes: 3 }, 10, b, g), 1); // 10 pages in 3 min
+  assert.equal(L.entryProgress({ minutes: 5 }, 5, b, g), 0.5); // 5 pages in 5 min
+  assert.equal(L.entryProgress({ minutes: null }, 4, b, g), 0.4);
+  // audiobook: minutes only; the change in position when minutes are empty
+  assert.equal(L.entryProgress({ minutes: null }, 25, au, g), 2.5); // 2h00 -> 2h25
+  assert.equal(L.entryProgress({ minutes: 5 }, 25, au, g), 0.5);
+  assert.equal(L.entryProgress({ minutes: 0 }, 25, au, g), 0);
+  // 6 pages of a paper book + 5 audio minutes in one day = 110%
+  const d = mk([b, au], [['a', T, 6], ['u', T, 5]]);
+  const day = L.dayProgress(d)[T];
+  assert.ok(Math.abs(day - 1.1) < 1e-9 && L.isMet(day));
+  assert.ok(L.isMet(0.1 + 0.2 + 0.7)); // float noise
+  assert.ok(!L.isMet(0.99));
+  // minutes count for any book, any status
+  const dnf = mk([book({ status: 'dnf' })], [['a', T, 2, 10]]);
+  assert.equal(L.dayProgress(dnf)[T], 1);
+  // the default goal
+  assert.deepEqual(L.defaultSettings().goals, [{ from: null, pages: 10, minutes: 10 }]);
 });
 
 test('longest streak ignores the grace window', () => {
@@ -97,6 +177,7 @@ test('longest streak ignores the grace window', () => {
   assert.equal(L.currentStreak(days, T).count, 5);
   assert.equal(L.longestStreak({}), 0);
   assert.equal(L.longestStreak({ ...run('2026-03-31', 3), ...run('2026-04-03', 3) }), 6); // across a month and DST
+  assert.equal(L.longestStreak({ ...run('2026-06-20', 3), '2026-06-17': 0.9 }), 3); // below the goal
 });
 
 test('totals: week starts Monday', () => {
@@ -133,7 +214,7 @@ test('reading books: most recently logged first', () => {
 test('shelf: grouped by year, newest first, with days taken', () => {
   const fin = (id, finishedOn) => book({ id, status: 'finished', finishedOn });
   const d = mk(
-    [fin('mar', '2026-03-10'), fin('dec25', '2025-12-20'), fin('nov', '2026-11-05'), book({ id: 'r' }), book({ id: 'x', status: 'abandoned' })],
+    [fin('mar', '2026-03-10'), fin('dec25', '2025-12-20'), fin('nov', '2026-11-05'), book({ id: 'r' }), book({ id: 'x', status: 'dnf' })],
     [['mar', '2026-03-01', 100], ['mar', '2026-03-10', 662]],
   );
   const s = L.shelf(d);
@@ -145,15 +226,39 @@ test('import validation', () => {
   const good = mk([book(), book({ id: 'f', status: 'finished', finishedOn: T, rating: 4 })], [['a', T, 10], ['f', T, 662]]);
   assert.equal(L.validateBlob(good), null);
   assert.equal(L.validateBlob(JSON.parse(JSON.stringify(good))), null);
-  assert.equal(L.validateBlob({ version: 1, books: [], entries: [] }), null);
-  assert.match(L.validateBlob({ ...good, version: 2 }), /version/);
+  assert.equal(L.validateBlob(L.emptyData()), null);
+  assert.equal(L.validateBlob(mk([book({ format: 'audio', rating: 3.75, series: { name: 'S', no: 2 }, cover: 'x.jpg', statusLog: [{ status: 'paused', on: T, until: T }] })], [['a', T, 10, 12]])), null);
+  // old versions are never converted
+  assert.match(L.validateBlob({ version: 1, books: [], entries: [] }), /wrong version/);
+  assert.match(L.validateBlob({ ...good, version: 1 }), /wrong version/);
+  assert.match(L.validateBlob({ ...good, version: 3 }), /wrong version/);
   assert.match(L.validateBlob(null), /version/);
   assert.match(L.validateBlob([]), /version/);
-  assert.match(L.validateBlob({ version: 1, books: [] }), /missing/);
+  assert.match(L.validateBlob({ version: 2, settings: L.defaultSettings(), books: [] }), /missing/);
+  assert.match(L.validateBlob({ ...good, settings: undefined }), /settings/);
+  assert.match(L.validateBlob({ ...good, settings: { ...good.settings, goals: [{ from: T, pages: 10, minutes: 10 }] } }), /settings/); // first goal needs from: null
+  assert.match(L.validateBlob({ ...good, settings: { ...good.settings, goals: [{ from: null, pages: 0, minutes: 10 }] } }), /settings/);
+  assert.match(L.validateBlob({ ...good, settings: { ...good.settings, shortcuts: { book: [10] } } }), /settings/);
+  const goals = (...g) => ({ ...good, settings: { ...good.settings, goals: g } });
+  assert.equal(L.validateBlob(goals({ from: null, pages: 10, minutes: 10 }, { from: '2026-12-01', pages: 20, minutes: 15 })), null);
+  assert.match(L.validateBlob(goals({ from: null, pages: 10, minutes: 10 }, { from: '2026-12-05', pages: 20, minutes: 15 }, { from: '2026-12-01', pages: 5, minutes: 5 })), /settings/); // out of order
+  assert.match(L.validateBlob(mk([book({ format: 'vinyl' })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book({ status: 'abandoned' })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book({ rating: 4.1 })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book({ rating: 0 })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book({ author: 5 })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book({ pausedUntil: 'soon' })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book({ series: { name: '' } })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book({ statusLog: [{ status: 'x', on: T }] })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([{ ...book(), statusLog: undefined }], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([book()], [['a', T, 10, -1]])), /invalid entry/);
+  assert.match(L.validateBlob(mk([book()], [['a', T, 10, 1.5]])), /invalid entry/);
+  assert.match(L.validateBlob({ ...mk([book()], []), entries: [{ bookId: 'a', date: T, page: 10 }] }), /invalid entry/); // minutes missing
   assert.match(L.validateBlob(mk([{ id: 'a', title: 'A' }], [])), /invalid book/);
   assert.match(L.validateBlob(mk([book({ status: 'lost' })], [])), /invalid book/);
   assert.match(L.validateBlob(mk([book({ status: 'finished' })], [])), /invalid book/); // finished without date
   assert.match(L.validateBlob(mk([book({ rating: 6 })], [])), /invalid book/);
+  assert.match(L.validateBlob(mk([{ id: 'a', title: 'A', totalPages: 5, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: T }], [])), /invalid book/); // v1 book shape
   assert.match(L.validateBlob(mk([book(), book()], [])), /invalid book/); // duplicate id
   assert.match(L.validateBlob(mk([book()], [['zzz', T, 10]])), /invalid entry/); // unknown book
   assert.match(L.validateBlob(mk([book()], [['a', 'yesterday', 10]])), /invalid entry/);
@@ -163,11 +268,14 @@ test('import validation', () => {
 });
 
 test('days read this year: counting days only, current year, never resets', () => {
-  const days = { '2025-12-31': 10, '2026-01-01': 5, '2026-06-01': 0, '2026-12-09': 20, '2026-12-11': 3 };
-  assert.equal(L.daysReadInYear(days, T), 2); // ignores 2025, the zero day and the future
-  assert.equal(L.daysReadInYear({ ...days, [T]: 4 }, T), 3);
-  assert.equal(L.currentStreak({ '2026-01-01': 5 }, T).count, 0); // streak gone, count stays
-  assert.equal(L.daysReadInYear({ '2026-01-01': 5 }, T), 1);
+  const days = { '2025-12-31': 1, '2026-01-01': 1, '2026-06-01': 0, '2026-12-09': 2, '2026-12-11': 1, '2026-12-08': 0.9 };
+  assert.equal(L.daysReadInYear(days, T), 2); // ignores 2025, the zero day, the below-goal day and the future
+  assert.equal(L.daysReadInYear({ ...days, [T]: 1 }, T), 3);
+  assert.equal(L.currentStreak({ '2026-01-01': 1 }, T).count, 0); // streak gone, count stays
+  assert.equal(L.daysReadInYear({ '2026-01-01': 1 }, T), 1);
+  // 287 goal-met days and a broken streak
+  const many = Object.fromEntries(Array.from({ length: 287 }, (_, i) => [L.addDays('2026-01-01', i), 1]));
+  assert.equal(L.daysReadInYear(many, '2026-12-31'), 287);
 });
 
 test('weekly totals: 12 Monday weeks ending with this week', () => {
@@ -212,6 +320,42 @@ test('pace and estimated finish over 14 days', () => {
   assert.equal(L.estimatedFinish(mk([slow], [['a', '2026-11-20', 5], ['a', '2026-11-25', 12], ['a', '2026-12-01', 20]]), slow, '2026-12-01'), null);
 });
 
+test('pace and estimates skip each book\'s first entry; minutes per unit', () => {
+  const b = book({ totalPages: 662 });
+  // first entry (300 pages, a catch-up) is inside the window but does not count
+  const d = mk([b], [['a', '2026-11-29', 300, 60], ['a', '2026-11-30', 320, 30], ['a', '2026-12-01', 340, 40], ['a', '2026-12-02', 360, null]], L.defaultSettings());
+  assert.equal(L.pace(d, b, '2026-12-02', 5), 60 / 5);
+  assert.deepEqual(L.estimatedFinish(d, b, '2026-12-02', 5), { days: 26, date: '2026-12-28' }); // 302 left at 12 a day
+  assert.equal(L.minutesPerUnit(d, b), 70 / 40);
+  assert.equal(L.minutesPerUnit(mk([b], [['a', T, 100, 30]]), b), null); // only a first entry
+  assert.equal(L.minutesPerUnit(mk([b], [['a', '2026-12-08', 100], ['a', T, 120]]), b), null); // no minutes
+  const four = mk([b], [['a', '2026-11-29', 300], ['a', '2026-11-30', 320], ['a', '2026-12-01', 340], ['a', '2026-12-02', 360], ['a', '2026-12-03', 380]]);
+  assert.deepEqual(L.estimatedFinish(four, b, '2026-12-03', 5), { days: Math.ceil(282 / 16), date: L.addDays('2026-12-03', Math.ceil(282 / 16)) });
+});
+
+test('statuses: setStatus keeps a log, returnPaused brings books back', () => {
+  const d = mk([book(), book({ id: 'b' }), book({ id: 'c' }), book({ id: 'd' })], []);
+  let e = L.setStatus(d, 'a', 'paused', T, L.addDays(T, 7)); // a 1-week pause
+  e = L.setStatus(e, 'b', 'paused', T); // indefinite
+  e = L.setStatus(e, 'c', 'paused', T, L.addDays(T, 7));
+  e = L.setStatus(e, 'd', 'dnf', T);
+  assert.deepEqual(e.books[0].statusLog, [{ status: 'paused', on: T, until: L.addDays(T, 7) }]);
+  assert.deepEqual([e.books[0].status, e.books[0].pausedUntil, e.books[1].pausedUntil, e.books[3].status], ['paused', L.addDays(T, 7), null, 'dnf']);
+  assert.equal(L.validateBlob(e), null);
+  const before = L.returnPaused(e, L.addDays(T, 6));
+  assert.deepEqual(before.returned, []);
+  assert.equal(before.data, e);
+  const r = L.returnPaused(e, L.addDays(T, 7)); // after 7 days: several books together
+  assert.deepEqual(r.returned, ['a', 'c']);
+  assert.deepEqual(r.data.books.map((b) => b.status), ['reading', 'paused', 'reading', 'dnf']);
+  assert.equal(r.data.books[0].pausedUntil, null);
+  assert.deepEqual(r.data.books[0].statusLog.at(-1), { status: 'reading', on: L.addDays(T, 7) });
+  assert.equal(L.validateBlob(r.data), null);
+  assert.deepEqual(L.returnPaused(r.data, '2027-12-31').returned, []); // the indefinite pause never returns
+  assert.equal(L.setStatus(d, 'a', 'finished', T).books[0].finishedOn, T);
+  assert.equal(L.setStatus(L.setStatus(d, 'a', 'finished', T), 'a', 'reading', T).books[0].finishedOn, null);
+});
+
 test('finish stats for the recap', () => {
   const b = book({ id: 'w', totalPages: 662 });
   const finish = '2026-11-30', first = L.addDays(finish, -18); // 19 days
@@ -249,7 +393,10 @@ test('log several books at once: all or nothing', () => {
   assert.equal(L.prefillPage(d, a, '2026-12-08'), 458); // that day's own entry
   const ok = L.applyLog(d, '2026-12-09', { a: 482, b: 96 }, T); // b unchanged
   assert.deepEqual(ok.changed, ['a']);
-  assert.deepEqual(ok.data.entries.filter((e) => e.date === '2026-12-09'), [{ bookId: 'a', date: '2026-12-09', page: 482 }]);
+  assert.deepEqual(ok.data.entries.filter((e) => e.date === '2026-12-09'), [{ bookId: 'a', date: '2026-12-09', page: 482, minutes: null }]);
+  // the same day again goes through logEntry: minutes already on the entry stay
+  const withMin = mk([a], [['a', '2026-12-09', 470, 20]]);
+  assert.deepEqual(L.applyLog(withMin, '2026-12-09', { a: 482 }, T).data.entries, [{ bookId: 'a', date: '2026-12-09', page: 482, minutes: 20 }]);
   const two = L.applyLog(d, '2026-12-09', { a: 482, b: 120 }, T);
   assert.deepEqual(two.changed.sort(), ['a', 'b']);
   const bad = L.applyLog(d, '2026-12-09', { a: 482, b: 400 }, T);
@@ -278,11 +425,18 @@ test('milestones: thresholds, crossing, no repeat', () => {
   assert.equal(L.crossed(new Set(['books:2026:10']), m), 'streak:30');
   // seventh day: a 6-day streak ending yesterday, then today
   const six = mk([book()], Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 6), 10 * (i + 1)]));
-  const seven = L.upsertEntry(six, 'a', T, 70);
+  const seven = L.editEntry(six, 'a', T, 70);
   assert.equal(L.crossed(L.milestones(six, T), L.milestones(seven, T)), 'streak:7');
   // backfill: six days before yesterday, then yesterday
   const gap = mk([book()], Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 7), 10 * (i + 1)]));
-  assert.equal(L.crossed(L.milestones(gap, T), L.milestones(L.upsertEntry(gap, 'a', L.addDays(T, -1), 70), T)), 'streak:7');
+  assert.equal(L.crossed(L.milestones(gap, T), L.milestones(L.editEntry(gap, 'a', L.addDays(T, -1), 70), T)), 'streak:7');
   // no repeat: more pages the same day
-  assert.equal(L.crossed(L.milestones(seven, T), L.milestones(L.upsertEntry(seven, 'a', T, 80), T)), null);
+  assert.equal(L.crossed(L.milestones(seven, T), L.milestones(L.editEntry(seven, 'a', T, 80), T)), null);
+  // below the goal does not extend the streak; 5 pages + enough minutes does
+  const short = mk([book()], [...Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 6), 10 * (i + 1)]), ['a', T, 65]]);
+  assert.ok(!L.milestones(short, T).has('streak:7'));
+  assert.ok(L.milestones(L.editEntry(short, 'a', T, 65, 10), T).has('streak:7'));
+  // pages milestones stay page-based and leave audiobook minutes out
+  const audio = mk([book({ format: 'audio', totalPages: 5000 })], [['a', T, 2500]]);
+  assert.ok(!L.milestones(audio, T).has('pages:1000'));
 });

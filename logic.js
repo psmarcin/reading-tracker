@@ -2,7 +2,10 @@
 // Dates are local calendar dates as 'YYYY-MM-DD' strings; math goes through UTC to dodge DST.
 
 export const NOON_CUTOFF = 12; // ponytail: guessed cutoff for preselecting Yesterday, tune after a week of real use
-export const STATUSES = ['reading', 'finished', 'abandoned'];
+// Data format version 2 (see CLAUDE.md). Field names are kept for audiobooks: `totalPages` and `page` then hold MINUTES
+// (book length, position reached), `read` is minutes listened, and entry `minutes` is time actually spent.
+export const STATUSES = ['reading', 'finished', 'paused', 'dnf']; // 'finished' is shown as "Read", 'dnf' as "DNF"
+export const FORMATS = ['paper', 'ebook', 'audio'];
 const DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const isDate = (s) => typeof s === 'string' && DATE_RE.test(s) && !Number.isNaN(Date.parse(s));
 const isInt = Number.isInteger;
@@ -14,6 +17,20 @@ export const diffDays = (from, to) => Math.round((Date.parse(to) - Date.parse(fr
 export const weekStart = (date) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7)); // Monday
 export const preselectDate = (today, hour, cutoff = NOON_CUTOFF) => (hour < cutoff ? addDays(today, -1) : today);
 
+// --- data shape ---
+
+export const defaultSettings = () => ({
+  goals: [{ from: null, pages: 10, minutes: 10 }],
+  shortcuts: { book: [10, 25], audio: [15, 30] },
+});
+export const emptyData = () => ({ version: 2, settings: defaultSettings(), books: [], entries: [] });
+
+// a complete v2 book from the few fields a form knows; `id` and `createdOn` are required
+export const newBook = (fields) => ({
+  author: '', format: 'paper', startPage: 0, status: 'reading', pausedUntil: null, statusLog: [], startedOn: null, finishedOn: null,
+  rating: null, note: '', genre: '', series: null, source: '', cover: null, ...fields,
+});
+
 // --- reading log ---
 
 export const entriesOf = (data, bookId) =>
@@ -21,13 +38,13 @@ export const entriesOf = (data, bookId) =>
 
 export const currentPage = (data, book) => entriesOf(data, book.id).at(-1)?.page ?? book.startPage;
 
-// [{date, page, read}] for one book, oldest first
+// [{date, page, read, minutes}] for one book, oldest first
 export const bookLog = (data, book) => {
   let prev = book.startPage;
   return entriesOf(data, book.id).map((e) => {
     const read = e.page - prev;
     prev = e.page;
-    return { date: e.date, page: e.page, read };
+    return { date: e.date, page: e.page, read, minutes: e.minutes ?? null };
   });
 };
 
@@ -71,18 +88,82 @@ export const applyLog = (data, date, values, today) => {
   }
   if (Object.keys(errors).length) return { errors };
   let next = data;
-  for (const [id, page] of changed) next = upsertEntry(next, id, date, page);
+  for (const [id, page] of changed) next = logEntry(next, id, date, page, null);
   return { data: next, changed: changed.map(([id]) => id) };
 };
 
-export const upsertEntry = (data, bookId, date, page) => ({
+const withEntry = (data, entry) => ({
   ...data,
-  entries: [...data.entries.filter((e) => !(e.bookId === bookId && e.date === date)), { bookId, date, page }],
+  entries: [...data.entries.filter((e) => !(e.bookId === entry.bookId && e.date === entry.date)), entry],
 });
+
+// save: one entry per book per date; the latest position wins, minutes add up (null + n = n)
+export const logEntry = (data, bookId, date, page, minutes = null) => {
+  const old = data.entries.find((e) => e.bookId === bookId && e.date === date);
+  const sum = old?.minutes == null ? minutes : minutes == null ? old.minutes : old.minutes + minutes;
+  return withEntry(data, { bookId, date, page, minutes: sum ?? null });
+};
+
+// edit: position and minutes are set exactly as given
+export const editEntry = (data, bookId, date, page, minutes = null) => withEntry(data, { bookId, date, page, minutes });
+
+export const deleteEntry = (data, bookId, date) => ({ ...data, entries: data.entries.filter((e) => !(e.bookId === bookId && e.date === date)) });
+
+// --- statuses ---
+
+const logStatus = (book, status, on, until) => ({
+  ...book,
+  status,
+  pausedUntil: status === 'paused' ? until ?? null : null,
+  finishedOn: status === 'finished' ? on : null,
+  statusLog: [...book.statusLog, until ? { status, on, until } : { status, on }],
+});
+
+export const setStatus = (data, bookId, status, today, until = null) => ({
+  ...data,
+  books: data.books.map((b) => (b.id === bookId ? logStatus(b, status, today, until) : b)),
+});
+
+// paused books whose date has come are reading again: {data, returned: [bookId]}
+export const returnPaused = (data, today) => {
+  const returned = data.books.filter((b) => b.status === 'paused' && b.pausedUntil && b.pausedUntil <= today).map((b) => b.id);
+  if (!returned.length) return { data, returned };
+  return { data: { ...data, books: data.books.map((b) => (returned.includes(b.id) ? logStatus(b, 'reading', today) : b)) }, returned };
+};
+
+// --- daily goal ---
+
+// the goal that applied on `date`: the latest one that started on or before it
+export const goalOn = (settings, date) => settings.goals.filter((g) => g.from == null || g.from <= date).at(-1) ?? settings.goals[0];
+
+// change the goal from `today` on; a change made twice the same day replaces the first
+export const setGoal = (settings, today, pages, minutes) => ({
+  ...settings,
+  goals: [...settings.goals.filter((g) => g.from !== today), { from: today, pages, minutes }],
+});
+
+// one entry's share of the goal (1 = met). `read` is the change in position, `entry.minutes` the time spent.
+// Pages and minutes are never added; whichever is closer counts. Audiobooks count by minutes only.
+export const entryProgress = (entry, read, book, goal) => {
+  const minutes = entry.minutes ?? null;
+  if (book.format === 'audio') return (minutes ?? read) / goal.minutes;
+  return Math.max(read / goal.pages, (minutes ?? 0) / goal.minutes);
+};
+
+// {date: fraction of that day's goal}, all books, whatever their status
+export const dayProgress = (data) => {
+  const days = {};
+  for (const book of data.books)
+    for (const r of bookLog(data, book)) days[r.date] = (days[r.date] || 0) + entryProgress(r, r.read, book, goalOn(data.settings, r.date));
+  return days;
+};
+
+export const isMet = (progress) => progress >= 1 - 1e-9; // fractions of tenths add up with float noise
 
 // --- streaks ---
 
-const countingDays = (days) => Object.keys(days).filter((d) => days[d] > 0).sort();
+// `days` is dayProgress(data): a date counts when its goal is met
+const countingDays = (days) => Object.keys(days).filter((d) => isMet(days[d])).sort();
 
 // Grace: a run ending the day before yesterday is still alive (the reader logs last night's reading the next day).
 export const currentStreak = (days, today) => {
@@ -118,9 +199,9 @@ export const totals = (days, today) => {
   return t;
 };
 
-// counting days this calendar year; never resets with the streak
+// goal-met days this calendar year; never resets with the streak
 export const daysReadInYear = (days, today) =>
-  Object.keys(days).filter((d) => days[d] > 0 && d.startsWith(today.slice(0, 4)) && d <= today).length;
+  countingDays(days).filter((d) => d.startsWith(today.slice(0, 4)) && d <= today).length;
 
 // [{from, pages}] per Monday-to-Sunday week, oldest first, the last one is this week
 export const weeklyTotals = (days, today, n = 12) => {
@@ -148,10 +229,13 @@ export const monthDays = (days, today, month = today.slice(0, 7)) => {
   return out;
 };
 
+// a book's first entry is skipped for pace: it often holds a catch-up, not one day of reading
+const laterLog = (data, book) => bookLog(data, book).slice(1);
+
 // pages a day in this book over the last `window` days (today included)
 export const pace = (data, book, today, window = 14) => {
   const from = addDays(today, 1 - window);
-  return bookLog(data, book).filter((r) => r.date >= from && r.date <= today).reduce((n, r) => n + r.read, 0) / window;
+  return laterLog(data, book).filter((r) => r.date >= from && r.date <= today).reduce((n, r) => n + r.read, 0) / window;
 };
 
 export const ESTIMATE_MAX_DAYS = 60; // ponytail: beyond this an estimate says nothing useful
@@ -160,11 +244,18 @@ export const ESTIMATE_MIN_READING_DAYS = 3; // fewer days in the window is too l
 // {days, date} until the last page at the recent pace, or null when there is too little to go on
 export const estimatedFinish = (data, book, today, window = 14) => {
   const from = addDays(today, 1 - window);
-  const readingDays = bookLog(data, book).filter((r) => r.date >= from && r.date <= today && r.read > 0).length;
+  const readingDays = laterLog(data, book).filter((r) => r.date >= from && r.date <= today && r.read > 0).length;
   const left = book.totalPages - currentPage(data, book), p = pace(data, book, today, window);
   if (left <= 0 || p <= 0 || readingDays < ESTIMATE_MIN_READING_DAYS) return null;
   const days = Math.ceil(left / p);
   return days > ESTIMATE_MAX_DAYS ? null : { days, date: addDays(today, days) };
+};
+
+// minutes spent per page (per minute of position for audiobooks) over entries that have minutes, first entry skipped; null when unknown
+export const minutesPerUnit = (data, book) => {
+  const rows = laterLog(data, book).filter((r) => r.minutes != null && r.read > 0);
+  const read = rows.reduce((n, r) => n + r.read, 0);
+  return read ? rows.reduce((n, r) => n + r.minutes, 0) / read : null;
 };
 
 // numbers for the finish recap
@@ -244,7 +335,7 @@ export const backupDue = (lastExport, days, today) => {
     const n = diffDays(lastExport, today);
     return { due: n > BACKUP_MAX_DAYS, days: n };
   }
-  return { due: Object.values(days).filter((n) => n > 0).length >= BACKUP_MIN_READING_DAYS, days: null };
+  return { due: countingDays(days).length >= BACKUP_MIN_READING_DAYS, days: null };
 };
 
 // --- milestones: derived, never stored ---
@@ -254,10 +345,11 @@ const RANK = { books: 3, streak: 2, pages: 1 };
 
 // keys of every milestone reached now: 'streak:30', 'pages:2000', 'books:2026:10'
 export const milestones = (data, today) => {
-  const days = pagesByDay(data), out = new Set(), year = today.slice(0, 4);
-  const streak = currentStreak(days, today).count;
+  const out = new Set(), year = today.slice(0, 4);
+  const streak = currentStreak(dayProgress(data), today).count;
   for (const n of STREAK_STEPS) if (streak >= n) out.add('streak:' + n);
-  const total = Object.values(days).reduce((a, b) => a + b, 0);
+  // page milestones stay page-based: audiobook minutes are not pages
+  const total = data.books.filter((b) => b.format !== 'audio').reduce((n, b) => n + bookLog(data, b).reduce((m, r) => m + r.read, 0), 0);
   for (let p = PAGE_STEP; p <= total; p += PAGE_STEP) out.add('pages:' + p);
   const books = data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(year)).length;
   for (const n of BOOK_STEPS) if (books >= n) out.add(`books:${year}:${n}`);
@@ -272,23 +364,40 @@ export const crossed = (before, after) => {
 
 // --- backup ---
 
-// null when the blob is a valid export, otherwise why not
+const isStr = (s) => typeof s === 'string';
+const posInt = (n) => isInt(n) && n > 0;
+const dateOrNull = (d) => d === null || isDate(d);
+
+const validSettings = (s) =>
+  !!s && Array.isArray(s.goals) && s.goals.length > 0 &&
+  s.goals.every((g, i) => !!g && (i === 0 ? g.from === null : isDate(g.from) && (i < 2 || g.from > s.goals[i - 1].from)) && posInt(g.pages) && posInt(g.minutes)) &&
+  !!s.shortcuts && ['book', 'audio'].every((k) => Array.isArray(s.shortcuts[k]) && s.shortcuts[k].every(posInt));
+
+const validBook = (b) =>
+  !!b && isStr(b.id) && !!b.id && !validateBook(b) &&
+  isStr(b.author) && FORMATS.includes(b.format) && STATUSES.includes(b.status) && isDate(b.createdOn) &&
+  dateOrNull(b.pausedUntil) && dateOrNull(b.startedOn) &&
+  (b.status === 'finished' ? isDate(b.finishedOn) : dateOrNull(b.finishedOn)) &&
+  (b.rating === null || (typeof b.rating === 'number' && b.rating >= 0.25 && b.rating <= 5 && (b.rating * 4) % 1 === 0)) &&
+  isStr(b.note) && isStr(b.genre) && isStr(b.source) && (b.cover === null || isStr(b.cover)) &&
+  (b.series === null || (!!b.series && isStr(b.series.name) && !!b.series.name && (typeof b.series.no === 'number' || isStr(b.series.no)))) &&
+  Array.isArray(b.statusLog) && b.statusLog.every((l) => !!l && STATUSES.includes(l.status) && isDate(l.on) && (l.until === undefined || isDate(l.until)));
+
+// null when the blob is a valid version 2 export, otherwise why not. Older versions are not converted.
 export const validateBlob = (x) => {
-  if (!x || typeof x !== 'object' || x.version !== 1) return 'Not a Reading Tracker export (wrong version).';
+  if (!x || typeof x !== 'object' || x.version !== 2) return 'Not a Reading Tracker export (wrong version).';
   if (!Array.isArray(x.books) || !Array.isArray(x.entries)) return 'Export is missing books or entries.';
+  if (!validSettings(x.settings)) return 'Export has invalid settings.';
   const books = new Map();
   for (const b of x.books) {
-    const ok = b && typeof b.id === 'string' && b.id && !books.has(b.id) && !validateBook(b) &&
-      STATUSES.includes(b.status) && isDate(b.createdOn) &&
-      (b.status === 'finished' ? isDate(b.finishedOn) : b.finishedOn == null || isDate(b.finishedOn)) &&
-      (b.rating == null || (isInt(b.rating) && b.rating >= 1 && b.rating <= 5));
-    if (!ok) return 'Export contains an invalid book.';
+    if (!validBook(b) || books.has(b.id)) return 'Export contains an invalid book.';
     books.set(b.id, b);
   }
   const seen = new Set();
   for (const e of x.entries) {
     const b = e && books.get(e.bookId);
-    if (!b || !isDate(e.date) || !isInt(e.page) || e.page < b.startPage || e.page > b.totalPages || seen.has(e.bookId + e.date))
+    if (!b || !isDate(e.date) || !isInt(e.page) || e.page < b.startPage || e.page > b.totalPages || seen.has(e.bookId + e.date) ||
+      !(e.minutes === null || (isInt(e.minutes) && e.minutes >= 0)))
       return 'Export contains an invalid entry.';
     seen.add(e.bookId + e.date);
   }
