@@ -526,3 +526,55 @@ test('start and finish dates', () => {
   assert.ok(L.validateFinished(d, b, '2026-12-11', T)); // future
   assert.ok(L.validateFinished(d, b, '', T));
 });
+
+test('books finished in a period', () => {
+  const d = mk([book({ id: 'a', status: 'finished', finishedOn: '2026-12-02' }), book({ id: 'b', status: 'finished', finishedOn: '2026-11-30' }),
+    book({ id: 'c', status: 'finished', finishedOn: '2025-12-31' }), book({ id: 'd' })], []);
+  assert.equal(L.booksFinishedIn(d, '2026-12'), 1);
+  assert.equal(L.booksFinishedIn(d, '2026'), 2);
+  assert.equal(L.booksFinishedIn(d, '2024'), 0);
+});
+
+test('book goal progress: off when missing or null', () => {
+  const d = mk([book({ status: 'finished', finishedOn: '2026-12-02' })], []);
+  assert.deepEqual(L.bookGoalsOf(d.settings), { month: null, year: null });
+  assert.deepEqual(L.bookGoalProgress(d, T), { month: null, year: null });
+  d.settings = { ...d.settings, bookGoals: { month: 3, year: null } };
+  assert.deepEqual(L.bookGoalProgress(d, T), { month: { done: 1, goal: 3 }, year: null });
+  d.settings.bookGoals.year = 24;
+  assert.deepEqual(L.bookGoalProgress(d, T).year, { done: 1, goal: 24 });
+});
+
+test('pace needed per day', () => {
+  const d = mk([book({ id: 'a', totalPages: 662, target: '2026-12-19' })], [['a', '2026-12-09', 482]]);
+  const b = d.books[0];
+  assert.deepEqual(L.paceNeeded(d, b, T), { perDay: 18, days: 10, left: 180 }); // 10 days counting today
+  assert.equal(L.paceNeeded(d, { ...b, target: T }, T).perDay, 180); // target today: one day
+  assert.equal(L.paceNeeded(d, { ...b, target: '2026-12-20' }, T).perDay, 17); // 180 / 11 rounds up
+  assert.deepEqual(L.paceNeeded(d, { ...b, target: '2026-12-09' }, T), { passed: true });
+  assert.equal(L.paceNeeded(d, { ...b, target: null }, T), null);
+  assert.equal(L.paceNeeded(d, { ...b, status: 'paused' }, T), null);
+  assert.equal(L.paceNeeded(d, { ...b, status: 'finished', target: '2026-12-09' }, T), null); // finished is never "passed"
+  assert.equal(L.paceNeeded(mk([b], [['a', '2026-12-09', 662]]), b, T), null); // nothing left
+  const au = book({ id: 'u', format: 'audio', totalPages: 600, target: '2026-12-19' });
+  assert.equal(L.paceNeeded(mk([au], [['u', '2026-12-09', 300]]), au, T).perDay, 30); // minutes
+});
+
+test('target validation', () => {
+  assert.equal(L.validateTarget('', T), null);
+  assert.equal(L.validateTarget(T, T), null);
+  assert.equal(L.validateTarget('2027-01-01', T), null);
+  assert.ok(L.validateTarget('2026-12-09', T));
+  assert.ok(L.validateTarget('nonsense', T));
+});
+
+test('blob accepts book goals and targets, missing means off', () => {
+  const ok = mk([book({ target: '2026-12-31' })], []);
+  ok.settings = { ...ok.settings, bookGoals: { month: 3, year: null } };
+  assert.equal(L.validateBlob(ok), null);
+  assert.equal(L.validateBlob(mk([book()], [])), null);
+  assert.match(L.validateBlob({ ...ok, settings: { ...ok.settings, bookGoals: { month: 0, year: null } } }), /settings/);
+  assert.match(L.validateBlob({ ...ok, settings: { ...ok.settings, bookGoals: { month: 2.5, year: null } } }), /settings/);
+  assert.match(L.validateBlob({ ...ok, settings: { ...ok.settings, bookGoals: { month: 2 } } }), /settings/);
+  assert.match(L.validateBlob(mk([book({ target: 'soon' })], [])), /book/);
+});

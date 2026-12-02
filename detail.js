@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { esc, fmt, hm, find, pct, shortDay, cover, rateControl, today } from './ui.js';
+import { esc, fmt, hm, find, pct, shortDay, cover, rateControl, today, needLine } from './ui.js';
 
 export let editDay = null; // {id, date} of the log row being edited on a book page
 export const setEditDay = (e) => { editDay = e; };
@@ -17,6 +17,15 @@ const dateRow = (b, field, label, value) => editDate?.id === b.id && editDate.fi
       <input type="date" name="on" max="${today()}" value="${value ?? ''}" aria-label="${label} date">
       <button>Save</button><button type="button" class="quiet" data-act="date-cancel">Cancel</button><p class="msg" role="alert"></p></form></div>`
   : `<div class="drow"><span>${label}</span><b>${value ? fmt(value) : 'Not yet'}</b><button type="button" class="quiet" data-act="date-edit" data-id="${b.id}" data-field="${field}" aria-label="Change ${label.toLowerCase()} date">Change</button></div>`;
+
+// book-goals: Finish by for a reading book, and the daily amount it needs
+function finishBy(b) {
+  const need = needLine(b, L.paceNeeded(data, b, today()));
+  return `<div class="panel bdates"><div class="drow"><label for="target">Finish by</label>
+      <input type="date" id="target" min="${today()}" value="${b.target ?? ''}" data-act="target" data-id="${b.id}" aria-label="Finish by date">
+      ${b.target ? `<button type="button" class="quiet" data-act="target-clear" data-id="${b.id}" aria-label="Clear finish by date">Clear</button>` : '<span></span>'}</div>
+    ${need ? `<p class="need" id="need">${need}</p>` : ''}<p class="msg" id="target-msg" role="alert"></p></div>`;
+}
 
 export function detail(id) {
   const b = find(id);
@@ -50,6 +59,7 @@ export function detail(id) {
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     <p><a class="btn quiet" href="#/edit/${b.id}">Edit book</a></p>
     <div class="panel bdates">${dateRow(b, 'start', 'Started', L.startedOf(data, b))}${b.status === 'finished' ? dateRow(b, 'finish', 'Finished', b.finishedOn) : ''}</div>
+    ${b.status === 'reading' ? finishBy(b) : ''}
     <details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
     ${log.length ? `<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>

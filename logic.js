@@ -299,6 +299,37 @@ export const yearSummary = (data, year) => {
   };
 };
 
+// --- book goals and finish-by targets (book-goals) ---
+
+// the monthly and yearly book goals; missing means off
+export const bookGoalsOf = (settings) => ({ month: settings.bookGoals?.month ?? null, year: settings.bookGoals?.year ?? null });
+
+// books finished in a period: `prefix` is 'YYYY-MM' or 'YYYY'
+export const booksFinishedIn = (data, prefix) => data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(prefix)).length;
+
+// progress of each goal that is on, null for one that is off: { month: {done, goal}|null, year: {done, goal}|null }
+export const bookGoalProgress = (data, today) => {
+  const g = bookGoalsOf(data.settings);
+  return {
+    month: g.month ? { done: booksFinishedIn(data, today.slice(0, 7)), goal: g.month } : null,
+    year: g.year ? { done: booksFinishedIn(data, today.slice(0, 4)), goal: g.year } : null,
+  };
+};
+
+// what a reading book with a target needs per day (pages, or minutes for audio) counting today and the target day;
+// null without a target, when not reading or with nothing left; { passed: true } once the target day is gone
+export const paceNeeded = (data, book, today) => {
+  if (book.status !== 'reading' || !book.target) return null;
+  const left = book.totalPages - currentPage(data, book);
+  if (left <= 0) return null;
+  if (book.target < today) return { passed: true };
+  const days = diffDays(today, book.target) + 1;
+  return { perDay: Math.ceil(left / days), days, left };
+};
+
+// null when fine (an empty value clears the target), otherwise a message for the reader
+export const validateTarget = (on, today) => (on === '' || (isDate(on) && on >= today) ? null : 'Pick today or a later date.');
+
 // ponytail: 8 fixed cover colours picked by a title hash; real covers come with link import
 const COVERS = ['#2f4f6f', '#3d6b6b', '#6e4a87', '#1f6f8b', '#8c5a2b', '#a8433f', '#2d3a6b', '#4f6b3a'];
 export const coverColor = (title) => {
@@ -426,12 +457,13 @@ const validSettings = (s) =>
   !!s && Array.isArray(s.goals) && s.goals.length > 0 &&
   s.goals.every((g, i) => !!g && (i === 0 ? g.from === null : isDate(g.from) && (i < 2 || g.from > s.goals[i - 1].from)) && posInt(g.pages) && posInt(g.minutes)) &&
   !!s.shortcuts && ['book', 'audio'].every((k) => Array.isArray(s.shortcuts[k]) && s.shortcuts[k].every(posInt)) &&
-  (s.theme === undefined || THEMES.includes(s.theme));
+  (s.theme === undefined || THEMES.includes(s.theme)) &&
+  (s.bookGoals === undefined || (!!s.bookGoals && ['month', 'year'].every((k) => s.bookGoals[k] === null || posInt(s.bookGoals[k]))));
 
 const validBook = (b) =>
   !!b && isStr(b.id) && !!b.id && !validateBook(b) &&
   isStr(b.author) && FORMATS.includes(b.format) && STATUSES.includes(b.status) && isDate(b.createdOn) &&
-  dateOrNull(b.pausedUntil) && dateOrNull(b.startedOn) &&
+  dateOrNull(b.pausedUntil) && dateOrNull(b.startedOn) && (b.target === undefined || dateOrNull(b.target)) &&
   (b.status === 'finished' ? isDate(b.finishedOn) : dateOrNull(b.finishedOn)) &&
   (b.rating === null || (typeof b.rating === 'number' && b.rating >= 0.25 && b.rating <= 5 && (b.rating * 4) % 1 === 0)) &&
   isStr(b.note) && isStr(b.genre) && isStr(b.source) && (b.cover === null || isStr(b.cover)) &&

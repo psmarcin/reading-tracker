@@ -385,3 +385,15 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 
 /* theme-and-colours: the Theme choice is a three-way .seg (later .seg rules make it flex, so the grid is restated) */
 .seg.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* --- book-goals: Books per month / year field, Home progress, Finish by --- */
+.stepper.one { grid-template-columns: 7rem; }
+.stepper.one input { min-height: 2.75rem; }
+.bgoals { display: grid; gap: .7rem; }
+.bgrow { display: grid; gap: .15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bgrow .meter { display: block; margin: .1rem 0 0; }
+.need { color: var(--muted); font-size: .85rem; margin: .2rem 0 0; }
+.rail .card small.need { display: block; }
+#target { width: auto; flex: 1 1 8rem; min-height: 2.75rem; }
+.drow label { color: var(--muted); }
+.bdates .need { margin: 0 0 .4rem; }
