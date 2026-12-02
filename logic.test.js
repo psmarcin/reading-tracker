@@ -407,6 +407,28 @@ test('pause until a date: tomorrow or later, returns on that day', () => {
   assert.deepEqual(L.returnPaused(e, L.addDays(T, 18)).returned, ['a']);
 });
 
+test('to read: valid in a blob, left out of reading and totals, Start sets reading and the start date', () => {
+  const tr = book({ id: 't', status: 'toread', statusLog: [{ status: 'toread', on: T }] });
+  const d = mk([book(), tr], [['a', T, 30]]);
+  assert.equal(L.validateBlob(d), null);
+  assert.equal(L.validateBlob(mk([tr], [])), null);
+  assert.equal(d.version, 2);
+  assert.deepEqual(L.readingBooks(d).map((b) => b.id), ['a']);
+  assert.deepEqual(L.pagesByDay(d), { [T]: 30 });
+  assert.equal(L.yearSummary(d, '2026').count, 0);
+  assert.deepEqual(L.shelf(d), []);
+  const s = L.setStatus(d, 't', 'reading', L.addDays(T, 2));
+  assert.equal(s.books[1].status, 'reading');
+  assert.equal(s.books[1].startedOn, L.addDays(T, 2));
+  assert.deepEqual(s.books[1].statusLog.at(-1), { status: 'reading', on: L.addDays(T, 2) });
+  assert.deepEqual(L.readingBooks(s).map((b) => b.id).sort(), ['a', 't']);
+  assert.equal(L.validateBlob(s), null);
+  // an existing start date is kept; resuming a paused book never sets one
+  assert.equal(L.setStatus(mk([book({ id: 't', status: 'toread', startedOn: '2026-12-01' })], []), 't', 'reading', T).books[0].startedOn, '2026-12-01');
+  assert.equal(L.setStatus(L.setStatus(mk([book()], [['a', T, 30]]), 'a', 'paused', T), 'a', 'reading', T).books[0].startedOn, null);
+  assert.equal(L.returnPaused(mk([tr], []), '2030-01-01').returned.length, 0);
+});
+
 test('finish stats for the recap', () => {
   const b = book({ id: 'w', totalPages: 662 });
   const finish = '2026-11-30', first = L.addDays(finish, -18); // 19 days

@@ -10,7 +10,7 @@ let logOpen = null; // id of the book whose folded log the reader opened, so a r
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.log')) logOpen = e.target.open ? e.target.dataset.id : null; }, true);
 
 const FORMAT = { paper: 'Paperback', ebook: 'E-book', audio: 'Audiobook' };
-const STATUS = { reading: 'Reading', paused: 'Paused', dnf: 'DNF', finished: 'Read' };
+const STATUS = { reading: 'Reading', paused: 'Paused', dnf: 'DNF', finished: 'Read', toread: 'To read' };
 
 const dateRow = (b, field, label, value) => editDate?.id === b.id && editDate.field === field
   ? `<div class="drow"><span>${label}</span><form class="inline" data-act="date-save" data-id="${b.id}" data-field="${field}" novalidate>
@@ -33,7 +33,7 @@ export function detail(id) {
   if (editDate && editDate.id !== id) editDate = null;
   const log = L.bookLog(data, b).reverse();
   const audio = b.format === 'audio', at = (n) => (audio ? hm(n) : 'page ' + n);
-  const where = b.status === 'finished' ? ''
+  const where = b.status === 'finished' || b.status === 'toread' ? ''
     : `<p class="muted">${b.status === 'dnf' ? 'DNF at' : b.status === 'paused' ? 'Paused at' : 'On'} ${at(L.currentPage(data, b))} of ${audio ? hm(b.totalPages) : b.totalPages} (${pct(b)}%)</p>`;
   const pausenote = b.status === 'paused' ? `<p class="pausenote">${b.pausedUntil ? 'Returns on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'Paused until you resume'}</p>` : '';
   const actions = {
@@ -42,6 +42,7 @@ export function detail(id) {
     paused: `<button type="button" data-act="resume" data-id="${b.id}">Resume</button>`,
     dnf: `<button type="button" data-act="resume" data-id="${b.id}">Resume</button>`,
     finished: '',
+    toread: `<button type="button" data-act="start" data-id="${b.id}">Start reading</button>`,
   }[b.status];
   const facts = [['Format', FORMAT[b.format]], [audio ? 'Length' : 'Pages', audio ? hm(b.totalPages) : b.totalPages], ['Genre', b.genre], ['Series', b.series && b.series.name + (b.series.no !== '' && b.series.no != null ? ' #' + b.series.no : '')], ['Source', b.source]]
     .filter(([, v]) => v !== '' && v != null && v !== false);
@@ -51,16 +52,16 @@ export function detail(id) {
   return `<a class="back" href="${b.status === 'reading' ? '#/' : '#/shelf'}">‹ Back</a>
     <div class="dhead">${cover(b, 'm')}<div class="who"><h1>${esc(b.title)}</h1>${b.author ? `<p class="muted">${esc(b.author)}</p>` : ''}
       <p class="statusline"><span class="pill ${b.status}">${STATUS[b.status]}</span> ${FORMAT[b.format]}</p>
-      <div class="meter" aria-hidden="true"><i style="width: ${b.status === 'finished' ? 100 : pct(b)}%"></i></div>${where}</div></div>
+      ${b.status === 'toread' ? '' : `<div class="meter" aria-hidden="true"><i style="width: ${b.status === 'finished' ? 100 : pct(b)}%"></i></div>`}${where}</div></div>
     ${pausenote}
-    <div class="row actions2">${actions}<button type="button" class="quiet" data-act="log-book" data-id="${b.id}">Log a day</button></div>
+    <div class="row actions2">${actions}${b.status === 'toread' ? '' : `<button type="button" class="quiet" data-act="log-book" data-id="${b.id}">Log a day</button>`}</div>
     ${rating}
     <h2 class="year">Details</h2>
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     <p><a class="btn quiet" href="#/edit/${b.id}">Edit book</a></p>
-    <div class="panel bdates">${dateRow(b, 'start', 'Started', L.startedOf(data, b))}${b.status === 'finished' ? dateRow(b, 'finish', 'Finished', b.finishedOn) : ''}</div>
+    ${b.status === 'toread' ? '' : `<div class="panel bdates">${dateRow(b, 'start', 'Started', L.startedOf(data, b))}${b.status === 'finished' ? dateRow(b, 'finish', 'Finished', b.finishedOn) : ''}</div>`}
     ${b.status === 'reading' ? finishBy(b) : ''}
-    <details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
+    ${b.status === 'toread' ? '' : `<details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
     ${log.length ? `<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
       <tbody>${log.map((r) => editDay?.id === b.id && editDay.date === r.date
@@ -72,7 +73,7 @@ export function detail(id) {
           <td><button type="button" class="cell" data-act="edit-day" data-id="${b.id}" data-date="${r.date}" aria-label="Edit page for ${fmt(r.date)}">${r.page}</button></td><td>+${r.read}</td>
           <td><button type="button" class="x" data-act="del-entry" data-id="${b.id}" data-date="${r.date}" aria-label="Delete entry for ${fmt(r.date)}">×</button></td></tr>`).join('')}</tbody>
     </table>` : '<p class="muted">Nothing logged yet.</p>'}
-    </details>
+    </details>`}
     <p class="center"><button type="button" class="danger" data-act="del-book" data-id="${b.id}">Delete book</button></p>`;
 }
 

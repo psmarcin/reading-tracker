@@ -32,7 +32,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
               shortcuts: { book: [10, 25], audio: [15, 30] },
               bookGoals?: { month: null|int, year: null|int } },   // optional; missing means off
   books: [{ id, title, author, format: 'paper'|'ebook'|'audio', totalPages, startPage,
-            status: 'reading'|'finished'|'paused'|'dnf', pausedUntil: null|date,
+            status: 'reading'|'finished'|'paused'|'dnf'|'toread', pausedUntil: null|date,
             statusLog: [{ status, on, until? }], startedOn: null|date, finishedOn: null|date,
             rating: null|0.25..5 (steps of 0.25), target?: null|'YYYY-MM-DD' (finish by, reading books only), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],
   entries: [{ bookId, date, page, minutes: null|int }] }   // one per book per date
@@ -41,6 +41,8 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - **Audiobooks keep the page names.** For `format: 'audio'`, `totalPages` and `page` hold MINUTES (book length,
   position reached) and `read` (change in position) is minutes of audio. Entry `minutes` is time actually spent
   (it differs from the position change at 1.25x speed). Do not rename the fields; `logic.js` says the same.
+- `toread` (shown "To read") is the pile: no entries, off Home, the log window, goals, stats and the shelf summary until
+  Start (`setStatus` to `reading` sets `startedOn` to today if empty). Added without a version change: older blobs and exports stay valid.
 - `finished` is shown as "Read", `dnf` as "DNF"; `paused` hides a book until `pausedUntil`
   (`setStatus`, `returnPaused`, `pauseEnd` in `logic.js`; the pause sheet is in `detail.js`, the return runs in `app.js`).
 - Daily goal: an entry counts `max(pages read / goal pages, minutes / goal minutes)`; audiobook entries count minutes

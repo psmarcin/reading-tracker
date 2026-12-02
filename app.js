@@ -57,6 +57,8 @@ const submit = {
   edit: saveBook,
 };
 
+function startReading(el, book) { setData(L.setStatus(data, book.id, 'reading', today())); save(); location.hash = '#/'; }
+
 function pauseBook(next) {
   setData(next);
   save();
@@ -126,7 +128,8 @@ const click = {
     pauseBook(kind === 'quit' ? L.setStatus(data, book.id, 'dnf', t) : L.setStatus(data, book.id, 'paused', t, kind === 'indef' ? null : L.pauseEnd(t, kind)));
   },
   'back-close'() { dlgBack.close(); },
-  resume(el, book) { setData(L.setStatus(data, book.id, 'reading', today())); save(); location.hash = '#/'; },
+  resume: startReading,
+  start: startReading, // To read -> reading, from today
   'del-entry'(el, book) {
     data.entries = data.entries.filter((e) => !(e.bookId === book.id && e.date === el.dataset.date));
     save();
