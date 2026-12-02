@@ -2,3 +2,6 @@
 node_modules/
 CLAUDE.local.md
 .claude/worktrees/
+# private notes and research stay local
+docs/reports/
+docs/research_notes/

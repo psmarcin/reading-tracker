@@ -188,10 +188,22 @@ dlgLog.addEventListener('close', () => {
   scrollTo(0, location.hash === hashAtOpen ? scrollY0 : 0); // a route change has its own scroll
 });
 
-// iOS leaves the layout viewport under the keyboard: lift the sheet above it, only while the keyboard is up (unverified on their iOS)
+// iOS leaves the layout viewport under the keyboard: lift the sheet above it, only while the keyboard is up (unverified on iOS)
 const lift = () => {
   const kb = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop);
   dlgLog.style.setProperty('--kb', (kb > 120 ? kb : 0) + 'px');
+  if (kb > 120) dlgLog.style.setProperty('--vvh', visualViewport.height + 'px'); else dlgLog.style.removeProperty('--vvh');
+  keepFocusedVisible();
 };
+// the field being typed in stays visible above the pinned Finished / Save row
+function keepFocusedVisible() {
+  const el = document.activeElement;
+  if (!dlgLog.open || !dlgLog.contains(el) || el === dlgLog) return;
+  const r = el.getBoundingClientRect(), d = dlgLog.getBoundingClientRect();
+  const bottom = d.bottom - (dlgLog.querySelector('.actions')?.offsetHeight || 0) - 8;
+  if (r.bottom > bottom) dlgLog.scrollTop += r.bottom - bottom;
+  else if (r.top < d.top + 8) dlgLog.scrollTop -= d.top + 8 - r.top;
+}
+dlgLog.addEventListener('focusin', () => setTimeout(keepFocusedVisible, 60));
 visualViewport?.addEventListener('resize', lift);
 visualViewport?.addEventListener('scroll', lift);
