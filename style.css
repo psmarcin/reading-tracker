@@ -2,14 +2,24 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff; --card: #f3f4f8; --card2: #e9ecf4; --text: #121826; --muted: #596275; --line: #dfe3ec;
-  --accent: #c2410c; --accent-text: #ffffff; --today: #8f5b0c; --ok: #167a42; --bad: #b42318;
+  /* --accent fills buttons (dark --accent-text on it); --accent-ink is orange used as text or a thin line on the page */
+  --accent: #f0703f; --accent-text: #1c0c06; --accent-ink: #c2410c; --today: #8f5b0c; --ok: #167a42; --bad: #b42318;
+  --toast-link: #ffb199;
   --shadow: 0 10px 30px rgb(18 24 38 / .12);
   --num: -apple-system, "SF Pro Display", system-ui, sans-serif;
 }
+/* the reader's Theme setting: no data-theme on <html> means System */
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
+  --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #ff7a59;
+  --shadow: 0 10px 30px rgb(0 0 0 / .4);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme=light]) {
     --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
-    --accent: #ff7a59; --accent-text: #1c0c06; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80;
+    --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #ff7a59;
     --shadow: 0 10px 30px rgb(0 0 0 / .4);
   }
 }
@@ -37,7 +47,7 @@ p { margin: .4rem 0; }
 button, .btn, input { font: inherit; min-height: 2.9rem; border-radius: .9rem; border: 0; }
 button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: 0 1.1rem; background: var(--accent); color: var(--accent-text); font-weight: 700; cursor: pointer; }
 button.quiet, .btn.quiet { background: var(--card2); color: var(--text); }
-button.link { background: none; color: var(--accent); padding: 0 .2rem; min-height: 2.75rem; font-weight: 600; }
+button.link { background: none; color: var(--accent-ink); padding: 0 .2rem; min-height: 2.75rem; font-weight: 600; }
 button.danger { background: none; color: var(--bad); font-weight: 600; }
 button:active, .btn:active { transform: scale(.98); }
 input { background: var(--card2); color: var(--text); padding: 0 .9rem; width: 100%; min-width: 0; border: 1px solid var(--line); }
@@ -67,7 +77,7 @@ button.card { flex: 0 0 9.4rem; scroll-snap-align: start; flex-direction: column
 .card .cover { align-self: center; margin-bottom: .3rem; --w: 5.2rem; }
 .card .title { font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-height: 2.5em; }
 .card .sub { display: flex; justify-content: space-between; gap: .4rem; font-size: .8rem; color: var(--muted); }
-.card .pct { font: 700 .85rem var(--num); color: var(--accent); }
+.card .pct { font: 700 .85rem var(--num); color: var(--accent-ink); }
 .card .meter { margin: .15rem 0; }
 .card small { font-size: .8rem; line-height: 1.3; }
 .meter { height: .4rem; border-radius: 1rem; background: var(--card2); overflow: hidden; margin: .45rem 0 .3rem; }
@@ -95,7 +105,7 @@ button.card { flex: 0 0 9.4rem; scroll-snap-align: start; flex-direction: column
 .dots7 .dot { display: flex; flex-direction: column; align-items: center; gap: .3rem; min-height: 2.75rem; padding: .2rem 0; background: none; color: var(--muted); font-weight: 500; border-radius: .8rem; }
 .dot .mark { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--card2); color: var(--accent-text); font: 800 .8rem var(--num); }
 .dot.met .mark { background: var(--accent); }
-.dot.open .mark { background: transparent; outline: 2px dashed var(--accent); outline-offset: -2px; color: var(--accent); }
+.dot.open .mark { background: transparent; outline: 2px dashed var(--accent); outline-offset: -2px; color: var(--accent-ink); }
 .dot.today .mark { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--today); }
 .dot .d { font-size: .75rem; }
 .dot.today .d { color: var(--text); font-weight: 800; }
@@ -106,8 +116,7 @@ button.card { flex: 0 0 9.4rem; scroll-snap-align: start; flex-direction: column
 #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 6.6rem); width: min(32rem, calc(100% - 2rem)); display: flex; align-items: center; gap: .6rem; padding: .3rem .4rem .3rem 1rem; border-radius: 1rem; background: var(--text); color: var(--bg); box-shadow: var(--shadow); z-index: 5; }
 #toast[hidden] { display: none; }
 #toast span { flex: 1; font-weight: 500; }
-#toast button { background: none; color: var(--accent); min-height: 2.75rem; }
-@media (prefers-color-scheme: light) { #toast button { color: #ffb199; } }
+#toast button { background: none; color: var(--toast-link); min-height: 2.75rem; }
 
 /* update ready: offered, never forced */
 /* in the flow above the content, so it pushes the page down instead of covering it; sticky while scrolling */
@@ -180,8 +189,8 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 .dots { position: absolute; top: calc(env(safe-area-inset-top) + 1.2rem); left: 1.5rem; right: 1.5rem; display: flex; gap: .4rem; }
 .dots i { flex: 1; height: .25rem; border-radius: 1rem; background: var(--line); }
 .dots i.on { background: var(--text); }
-.recap-title { font: 800 3rem/1 var(--num); color: var(--accent); letter-spacing: -.02em; margin: .8rem 0 0; }
-.recap-big { font: 800 7.5rem/1 var(--num); color: var(--accent); letter-spacing: -.04em; margin: 0; }
+.recap-title { font: 800 3rem/1 var(--num); color: var(--accent-ink); letter-spacing: -.02em; margin: .8rem 0 0; }
+.recap-big { font: 800 7.5rem/1 var(--num); color: var(--accent-ink); letter-spacing: -.04em; margin: 0; }
 .recap-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; width: 100%; margin-top: 1rem; text-align: left; }
 .recap-tiles div { background: var(--card); border-radius: 1.1rem; padding: .7rem .9rem; }
 .recap-tiles b { display: block; font: 800 1.7rem/1.1 var(--num); }
@@ -199,7 +208,7 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 .remind button { min-height: 2.5rem; }
 tr[data-act] { cursor: pointer; }
 td.day { white-space: nowrap; padding-right: .6rem; }
-button.cell { background: none; color: var(--accent); min-height: 2.5rem; padding: 0; font-weight: 700; text-decoration: underline dotted; text-underline-offset: .2em; }
+button.cell { background: none; color: var(--accent-ink); min-height: 2.5rem; padding: 0; font-weight: 700; text-decoration: underline dotted; text-underline-offset: .2em; }
 form.inline { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .3rem 0; }
 form.inline input { width: 6rem; min-height: 2.5rem; }
 form.inline button { min-height: 2.5rem; padding: 0 .9rem; }
@@ -207,7 +216,7 @@ form.inline .msg { flex-basis: 100%; }
 
 /* shelf */
 .lead { display: flex; align-items: baseline; gap: .7rem; margin: .2rem 0 1.2rem; }
-.lead b { font: 800 4rem/1 var(--num); color: var(--accent); letter-spacing: -.03em; }
+.lead b { font: 800 4rem/1 var(--num); color: var(--accent-ink); letter-spacing: -.03em; }
 .lead span { color: var(--muted); line-height: 1.35; }
 .year { font: 700 .9rem system-ui, sans-serif; color: var(--muted); margin: 1.4rem 0 .7rem; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem .8rem; }
@@ -244,7 +253,7 @@ form.inline .msg { flex-basis: 100%; }
 .pos { color: var(--ok); font-weight: 600; font-size: .9rem; }
 
 /* book detail */
-.back { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; }
+.back { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--accent-ink); font-weight: 600; }
 .dhead { display: flex; gap: 1rem; align-items: flex-end; margin: .4rem 0 1rem; }
 .dhead h1 { margin: 0 0 .3rem; font-size: 1.7rem; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -358,7 +367,7 @@ main [hidden] { display: none !important; }
 a.gtop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .9rem; align-items: center; color: inherit; min-height: 2.75rem; touch-action: manipulation; }
 .logrow { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; font-weight: 700; touch-action: manipulation; }
 .logrow span:last-child { color: var(--muted); font-size: 1.4rem; }
-button.back { background: none; color: var(--accent); padding: 0 .2rem; font-weight: 600; min-height: 2.75rem; }
+button.back { background: none; color: var(--accent-ink); padding: 0 .2rem; font-weight: 600; min-height: 2.75rem; }
 .logday { padding: .8rem 1rem .4rem; }
 .logday header { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .2rem; }
 .logday .share { font: 700 .95rem var(--num); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -373,3 +382,6 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 
 /* keyboard-save: Finished / Save stay pinned to the bottom of the log sheet, above the iOS keyboard */
 .sheet .actions { position: sticky; bottom: 0; z-index: 1; background: var(--card); padding: .6rem 0 .2rem; margin-bottom: -.2rem; box-shadow: 0 -.8rem 1rem -.6rem var(--card); }
+
+/* theme-and-colours: the Theme choice is a three-way .seg (later .seg rules make it flex, so the grid is restated) */
+.seg.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

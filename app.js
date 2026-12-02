@@ -5,7 +5,7 @@ import { home } from './home.js';
 import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
 import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.js';
 import { statsMonth, setStatsMonth, stats } from './stats.js';
-import { settings, setField, fieldValue } from './settings.js';
+import { settings, setField, fieldValue, applyTheme, setTheme } from './settings.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
 import { logScreen, logClick, saveEntry, resetLog, dlgEntry } from './log.js';
@@ -158,6 +158,7 @@ async function importFile(input) {
   if (!confirm('Replace everything in the app with ' + plural(blob.books.length, 'book') + ' and ' + blob.entries.length + (blob.entries.length === 1 ? ' entry' : ' entries') + ' from this file?')) return;
   setData({ version: 2, settings: blob.settings, books: blob.books, entries: blob.entries });
   save();
+  applyTheme(L.themeOf(data.settings));
   render();
   const done = document.getElementById('backup-msg'); // render() replaced the old node
   done.className = 'msg ok';
@@ -188,6 +189,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'set') applySetting(e.target.name, e.target.value);
   if (e.target.dataset.act === 'import') importFile(e.target);
+  if (e.target.dataset.act === 'theme') setTheme(e.target.value);
   if (e.target.dataset.act === 'format') formatChanged(e.target.form);
   if (e.target.dataset.act === 'note') { const b = find(e.target.dataset.id); if (b) { b.note = e.target.value.trim(); save(); } }
   if (e.target.id === 'recap-date') recap.date = e.target.value || recap.date;
@@ -228,6 +230,7 @@ function returnPaused() {
   dlgBack.showModal();
 }
 
+applyTheme(L.themeOf(data.settings));
 returnPaused();
 render();
 if ('serviceWorker' in navigator) {

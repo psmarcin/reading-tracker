@@ -24,11 +24,11 @@ async function serve(dir, port) {
   throw new Error('miniserve did not start (brew install miniserve)');
 }
 
-async function smoke(browser) {
-  const page = await browser.newPage();
+async function smoke(browser, query = '', colorScheme = 'light') {
+  const page = await (await browser.newContext({ colorScheme })).newPage();
   page.on('dialog', (d) => { console.log('dialog:', d.message()); d.dismiss(); });
   page.on('pageerror', (e) => console.log('page error:', e.message));
-  await page.goto(`http://127.0.0.1:${MAIN_PORT}/test/smoke.html`);
+  await page.goto(`http://127.0.0.1:${MAIN_PORT}/test/smoke.html${query}`);
   await page.waitForFunction(() => document.getElementById('out').textContent.includes('DONE'), null, { timeout: 120000 }).catch(() => {});
   const lines = (await page.textContent('#out')).split('\n');
   await page.close();
@@ -69,6 +69,7 @@ const browser = await webkit.launch();
 let lines = [];
 try {
   lines = await smoke(browser);
+  lines.push(...(await smoke(browser, '?themes', 'dark')).filter((l) => l !== 'DONE')); // the theme checks again, in a phone set to dark
   if (process.argv.includes('--update')) lines.push(...(await update(browser)));
 } finally { await browser.close(); server.kill(); }
 const bad = lines.filter((l) => l.startsWith('FAIL') || l.startsWith('ERROR'));

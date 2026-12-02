@@ -23,6 +23,9 @@ export const defaultSettings = () => ({
   goals: [{ from: null, pages: 10, minutes: 10 }],
   shortcuts: { book: [10, 25], audio: [15, 30] },
 });
+// the reader's theme choice; a settings object without one (older data and exports) means 'system'
+export const THEMES = ['system', 'light', 'dark'];
+export const themeOf = (settings) => settings.theme ?? 'system';
 export const emptyData = () => ({ version: 2, settings: defaultSettings(), books: [], entries: [] });
 
 // a complete v2 book from the few fields a form knows; `id` and `createdOn` are required
@@ -422,7 +425,8 @@ const dateOrNull = (d) => d === null || isDate(d);
 const validSettings = (s) =>
   !!s && Array.isArray(s.goals) && s.goals.length > 0 &&
   s.goals.every((g, i) => !!g && (i === 0 ? g.from === null : isDate(g.from) && (i < 2 || g.from > s.goals[i - 1].from)) && posInt(g.pages) && posInt(g.minutes)) &&
-  !!s.shortcuts && ['book', 'audio'].every((k) => Array.isArray(s.shortcuts[k]) && s.shortcuts[k].every(posInt));
+  !!s.shortcuts && ['book', 'audio'].every((k) => Array.isArray(s.shortcuts[k]) && s.shortcuts[k].every(posInt)) &&
+  (s.theme === undefined || THEMES.includes(s.theme));
 
 const validBook = (b) =>
   !!b && isStr(b.id) && !!b.id && !validateBook(b) &&
