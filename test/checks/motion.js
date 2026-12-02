@@ -1,0 +1,25 @@
+import { L, ok, tick, D, W, open, txt, go, $, sh, click, today, yest, v2 } from './helpers.js';
+
+export default async function () {
+// --- screen slide: only push and pop use a view transition; run alone with ?motion and motion allowed (see test/run.mjs) ---
+  const seedV = () => { const d = v2([{ id: 'N', title: 'Slide book', author: 'A', totalPages: 300, createdOn: L.addDays(today, -9) }], [{ bookId: 'N', date: yest, page: 60 }]); localStorage.setItem('reading-tracker', JSON.stringify(d)); return open('#/'); };
+  const spy = () => { const n = { calls: 0, classes: [] }, orig = D().startViewTransition; D().startViewTransition = function (cb) { n.calls++; n.classes.push(D().documentElement.className); return orig.call(this, cb); }; return n; };
+  const settle = () => tick(700);
+  await seedV();
+  const supported = !!D().startViewTransition, n = spy();
+  ok('slide: view transitions are available in this browser', supported);
+  await go('#/shelf'); await settle(); await go('#/stats'); await settle(); await go('#/');
+  ok('slide: tab switches render at once, no transition', n.calls === 0 && !!$('.dots7'), String(n.calls));
+  await go('#/book/N'); await settle();
+  ok('slide: opening a book uses one push transition and ends on the book page', n.calls === 1 && n.classes[0].includes('push') && txt().includes('Slide book') && !!$('.back'), n.calls + ' ' + n.classes);
+  ok('slide: the push class is gone afterwards', !D().documentElement.classList.contains('push'));
+  await click('.back'); await settle();
+  ok('slide: Back uses a pop transition and ends on Home', n.calls === 2 && n.classes[1].includes('pop') && !!$('.dots7'), n.calls + ' ' + n.classes);
+  await go('#/log'); await settle();
+  ok('slide: the Reading log slides in too', n.calls === 3 && txt().includes('Reading log'));
+  ok('slide: nav and update bar have their own transition names', W().getComputedStyle($('nav')).viewTransitionName === 'nav' && W().getComputedStyle($('#update')).viewTransitionName === 'update');
+  await go('#/'); await settle();
+  await click('nav .fab'); const calls = n.calls;
+  await go('#/book/N'); await tick(200);
+  ok('slide: no transition while a dialog is open, the dialog closes and the page is there at once', n.calls === calls && !sh().open && txt().includes('Slide book'));
+}
