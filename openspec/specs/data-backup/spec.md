@@ -45,12 +45,16 @@ The reader SHALL be able to import a previously exported file in the current for
 - **THEN** it imports and the theme is System
 
 ### Requirement: Backup reminder
-The home screen SHALL show a quiet one-line reminder with an Export button when the last export is more than 30 days old, or when no export was ever made and reading was logged on at least 7 days. It SHALL disappear once an export is made.
+The home screen SHALL show a quiet one-line reminder with a "Back up now" button when the last export is more than 7 days old, or when no export was ever made and reading was logged on at least 7 days. It SHALL disappear once an export is made.
 
 #### Scenario: Old backup
-- **GIVEN** the last export was 34 days ago
+- **GIVEN** the last export was 8 days ago
 - **WHEN** the reader opens the app
-- **THEN** the home screen shows "Last backup 34 days ago" with Export
+- **THEN** the home screen shows "Last backup 8 days ago" with Back up now
+
+#### Scenario: Backup a week old
+- **GIVEN** the last export was 7 days ago
+- **THEN** no reminder is shown
 
 #### Scenario: Never exported, first week
 - **GIVEN** no export yet and reading logged on 3 days
@@ -58,10 +62,10 @@ The home screen SHALL show a quiet one-line reminder with an Export button when 
 
 #### Scenario: Never exported, after a week
 - **GIVEN** no export yet and reading logged on 7 days
-- **THEN** the home screen shows "No backup yet" with Export
+- **THEN** the home screen shows "No backup yet" with Back up now
 
 #### Scenario: After exporting
-- **WHEN** the reader exports from the reminder
+- **WHEN** the reader taps Back up now and saves the file
 - **THEN** the reminder disappears
 
 ### Requirement: Last backup on stats
