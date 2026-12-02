@@ -28,7 +28,7 @@
 /* no double-tap zoom on fast repeated taps (steppers); pinch zoom still works */
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 button, a, input, label, summary { touch-action: manipulation; } /* some iOS versions only honour it on the tapped element */
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.45 -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 main {
   max-width: 34rem; margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + 1rem) calc(env(safe-area-inset-right) + 1rem)
@@ -50,6 +50,9 @@ button.quiet, .btn.quiet { background: var(--card2); color: var(--text); }
 button.link { background: none; color: var(--accent-ink); padding: 0 .2rem; min-height: 2.75rem; font-weight: 600; }
 button.danger { background: none; color: var(--bad); font-weight: 600; }
 button:active, .btn:active { transform: scale(.98); }
+/* pressed state (needs the touchstart listener in app.js on iOS) and no accidental selection or callout on controls */
+button.card:active, .grid a:active, .plain a:active, .covers a:active, button.entry:active, button.pick:active, .opt:active, tr[data-act]:active, .back:active, nav a:active { opacity: .6; }
+button, a, nav, .cover, .card, .grab { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input { background: var(--card2); color: var(--text); padding: 0 .9rem; width: 100%; min-width: 0; border: 1px solid var(--line); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
@@ -112,6 +115,10 @@ button.card { flex: 0 0 9.4rem; scroll-snap-align: start; flex-direction: column
 .btn.add { padding: 0 1.6rem; }
 /* end home */
 
+/* edge swipe back: a thin strip at the left edge; pan-y keeps Safari from cancelling the pointer */
+#edge { position: fixed; left: 0; top: 0; bottom: 0; width: 1.2rem; z-index: 3; touch-action: pan-y; }
+#edge[hidden] { display: none; }
+
 /* toast with undo */
 #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 6.6rem); width: min(32rem, calc(100% - 2rem)); display: flex; align-items: center; gap: .6rem; padding: .3rem .4rem .3rem 1rem; border-radius: 1rem; background: var(--text); color: var(--bg); box-shadow: var(--shadow); z-index: 5; }
 #toast[hidden] { display: none; }
@@ -154,7 +161,9 @@ dialog::backdrop { background: rgb(5 8 16 / .55); }
 /* --kb is set by sheet.js while the keyboard is up: the sheet sits above it */
 dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden; max-width: 34rem; max-height: min(calc(90vh - var(--kb, 0px)), calc(var(--vvh, 100vh) - 1rem)); overscroll-behavior: contain; border-radius: 1.8rem 1.8rem 0 0; overflow: auto; }
 .sheet form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: .6rem 1rem calc(env(safe-area-inset-bottom) + 1rem); }
-.sheet .grab { width: 2.4rem; height: .3rem; border-radius: 1rem; background: var(--line); justify-self: center; }
+/* the grab bar is drawn small but the whole top strip is the swipe-down handle (ui.js swipeDown) */
+.sheet .grab { display: block; height: 1.5rem; margin: -.6rem 0; position: relative; touch-action: none; }
+.sheet .grab::after { content: ""; position: absolute; left: 50%; top: .6rem; width: 2.4rem; height: .3rem; margin-left: -1.2rem; border-radius: 1rem; background: var(--line); }
 .sheet header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .x { width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border-radius: 1rem; background: var(--card2); color: var(--muted); font-size: 1.3rem; font-weight: 500; }
 .dates { display: flex; gap: .5rem; }

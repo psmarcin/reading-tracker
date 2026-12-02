@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData, EXPORTED } from './store.js';
-import { today, fmt, plural, int, find, clone, undoData, showToast, hideToast, setMsg } from './ui.js';
+import { today, fmt, plural, int, find, clone, undoData, showToast, hideToast, setMsg, swipeDown } from './ui.js';
 import { home } from './home.js';
 import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
 import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.js';
@@ -12,12 +12,13 @@ import { logScreen, logClick, saveEntry, resetLog, dlgEntry } from './log.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
 
 const app = document.getElementById('app');
-const dlgPause = document.getElementById('pause'), dlgBack = document.getElementById('back');
+const dlgPause = document.getElementById('pause'), dlgBack = document.getElementById('back'), edge = document.getElementById('edge');
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
   const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, log: logScreen, stats, settings, book: () => detail(id) }[route] || home;
   app.innerHTML = screen();
+  edge.hidden = route !== 'book' && route !== 'log'; // edge swipe back only where a Back control exists
   if (route === 'shelf') filterShelf(app);
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats', settings: '#/settings' }[route];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
@@ -210,6 +211,19 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('input', (e) => { if (e.target.dataset.act === 'recap-note') recap.note = e.target.value; });
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
+for (const dlg of [dlgLog, dlgEntry, dlgPause]) swipeDown(dlg);
+
+// swipe right from the left edge: the screen's own Back (the strip exists only on the book page and Reading log)
+let edgeFrom = null;
+edge.addEventListener('pointerdown', (e) => { edgeFrom = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+edge.addEventListener('pointerup', (e) => {
+  const s = edgeFrom;
+  edgeFrom = null;
+  if (!s || s.id !== e.pointerId || edge.hidden) return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (dx > 60 && Math.abs(dy) < dx) app.querySelector('.back')?.click();
+});
+edge.addEventListener('pointercancel', () => { edgeFrom = null; });
 addEventListener('hashchange', () => {
   resetStats();
   setEditDay(null);
@@ -223,6 +237,7 @@ addEventListener('hashchange', () => {
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
+  textSize();
   if (Date.now() - hiddenAt < 5 * 60 * 1000 || dlgLog.open || dlgRecap.open) return;
   if (!location.hash.startsWith('#/add') && !location.hash.startsWith('#/edit')) render();
   returnPaused();
@@ -239,6 +254,22 @@ function returnPaused() {
   dlgBack.innerHTML = backMessage(r.returned.map(find));
   dlgBack.showModal();
 }
+
+// --- native feel ---
+
+// iOS applies :active only when some touch listener exists
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+// Dynamic Type: measure the phone's body text size; the root size follows within 16..20 px, the iPhone default giving 16
+function textSize() {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;font:-apple-system-body';
+  document.body.append(probe);
+  const px = parseFloat(getComputedStyle(probe).fontSize);
+  probe.remove();
+  document.documentElement.style.fontSize = L.baseFontPx(px) + 'px';
+}
+textSize();
 
 applyTheme(L.themeOf(data.settings));
 returnPaused();
