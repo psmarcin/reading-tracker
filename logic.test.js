@@ -495,8 +495,8 @@ test('applyShortcut adds, then clamps', () => {
 
 test('backup reminder', () => {
   const week = run(T, 7), three = run(T, 3);
-  assert.deepEqual(L.backupDue(L.addDays(T, -34), week, T), { due: true, days: 34 });
-  assert.deepEqual(L.backupDue(L.addDays(T, -30), week, T), { due: false, days: 30 });
+  assert.deepEqual(L.backupDue(L.addDays(T, -8), week, T), { due: true, days: 8 });
+  assert.deepEqual(L.backupDue(L.addDays(T, -7), week, T), { due: false, days: 7 });
   assert.deepEqual(L.backupDue(null, three, T), { due: false, days: null }); // first week: quiet
   assert.deepEqual(L.backupDue(null, week, T), { due: true, days: null });
   assert.deepEqual(L.backupDue(T, week, T), { due: false, days: 0 });

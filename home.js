@@ -55,5 +55,5 @@ export function home() {
     ${goalCard(goal, books, t)}
     ${bookGoals(t)}
     <p class="center"><a class="btn add" href="#/add">+ Add book</a></p>
-    ${r.due ? `<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Export</button></div>` : ''}`;
+    ${r.due ? `<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Back up now</button></div>` : ''}`;
 }
