@@ -1,12 +1,117 @@
-import { data } from './store.js';
+import * as L from './logic.js';
+import { data, save } from './store.js';
+import { today, esc, int, find, cover, setMsg } from './ui.js';
+import { GENRES, SOURCES } from './lists.js';
 
-export function addBook() {
-  return `<h1>Add book</h1>
-    <form data-act="add" class="stack" novalidate>
-      <label>Title <input name="title" autocomplete="off" required></label>
-      <label>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required></label>
-      <label><span>Current page <small>(optional, if already started)</small></span> <input name="startPage" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"></label>
+// One form for #/add and #/edit/<id>. The shrunk cover photo is held here until Save.
+const FORMATS = [['paper', 'Paperback'], ['ebook', 'E-book'], ['audio', 'Audiobook']];
+const kind = (format) => (format === 'audio' ? 'time' : 'pages');
+let draftCover = null;
+
+const opts = (list, cur) => ['', ...list, ...(cur && !list.includes(cur) ? [cur] : [])]
+  .map((v) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${v ? esc(v) : 'None'}</option>`).join('');
+const coverPreview = (title) => cover({ title: title || 'Title', cover: draftCover }, 'l');
+const time = (name, label, mins, hidden) => `<div class="tm field" role="group" aria-label="${label}"${hidden}><span class="lab">${label}</span>
+  <div class="dur"><input name="${name}h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${label} hours" placeholder="0" value="${mins == null ? '' : Math.floor(mins / 60)}"><span>h</span>
+  <input name="${name}m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${label} minutes" placeholder="0" value="${mins == null ? '' : mins % 60}"><span>min</span></div></div>`;
+
+export function addBook(id) {
+  const b = id ? find(id) : null;
+  if (id && !b) return '<p class="empty">Book not found.</p><p class="center"><a class="btn" href="#/">Back</a></p>';
+  draftCover = b?.cover ?? null;
+  const format = b?.format ?? 'paper', k = kind(format);
+  const locked = !!b && L.entriesOf(data, b.id).length > 0; // pages and minutes cannot swap once positions are logged
+  const hide = (want) => (k === want ? '' : ' hidden');
+  return `<h1>${b ? 'Edit book' : 'Add book'}</h1>
+    <form data-act="${b ? 'edit' : 'add'}" data-id="${b?.id ?? ''}" data-kind="${k}" class="stack bookform" novalidate>
+      <label>Title <input name="title" autocomplete="off" value="${esc(b?.title ?? '')}" required></label>
+      <label>Author <input name="author" autocomplete="off" value="${esc(b?.author ?? '')}" required></label>
+      <div class="field"><span class="lab">Cover <small>(optional)</small></span>
+        <div class="coverpick"><span id="cover-prev">${coverPreview(b?.title)}</span>
+          <div class="stack"><label class="btn quiet filebtn">Choose photo<input type="file" name="photo" accept="image/*" data-act="cover-file" aria-label="Choose a cover photo"></label>
+          <button type="button" class="quiet" data-act="cover-remove" ${draftCover ? '' : 'hidden'}>Remove photo</button></div></div></div>
+      <div class="field" role="radiogroup" aria-label="Format"><span class="lab">Format</span>
+        <div class="seg">${FORMATS.map(([v, t]) => `<label><input type="radio" name="format" value="${v}" data-act="format"${v === format ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${t}</span></label>`).join('')}</div>
+        ${locked ? '<small>Format cannot change once reading is logged.</small>' : ''}</div>
+      <label class="pg"${hide('pages')}>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${k === 'pages' && b ? b.totalPages : ''}"></label>
+      ${time('total', 'Total duration', k === 'time' && b ? b.totalPages : null, hide('time'))}
+      ${b ? '' : `<label class="pg"${hide('pages')}><span>Current page <small>(optional, if already started)</small></span> <input name="startPage" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"></label>
+      ${time('start', 'Current position', null, hide('time'))}`}
+      <details class="more"><summary>More options <small>Genre, Series, Source</small></summary>
+        <div class="stack">
+          <label>Genre <select name="genre">${opts(GENRES, b?.genre ?? '')}</select></label>
+          <div class="seriesrow"><label>Series <input name="seriesName" autocomplete="off" value="${esc(b?.series?.name ?? '')}"></label>
+            <label>No. <input name="seriesNo" inputmode="decimal" autocomplete="off" value="${esc(b?.series?.no ?? '')}"></label></div>
+          <label>Source <select name="source">${opts(SOURCES, b?.source ?? '')}</select></label>
+        </div></details>
       <p class="msg" role="alert"></p>
-      <div class="row"><a class="btn quiet" href="#/">Cancel</a><button>Add</button></div>
+      <div class="row"><a class="btn quiet" href="${b ? '#/book/' + b.id : '#/'}">Cancel</a><button>${b ? 'Save' : 'Add'}</button></div>
     </form>`;
+}
+
+const refreshCover = (form) => {
+  form.querySelector('#cover-prev').innerHTML = coverPreview(form.title.value.trim());
+  form.querySelector('[data-act=cover-remove]').hidden = !draftCover;
+};
+
+// switching between pages and duration clears the totals: the numbers mean different things
+export function formatChanged(form) {
+  const k = kind(form.querySelector('[name=format]:checked')?.value);
+  if (form.dataset.kind !== k) {
+    form.dataset.kind = k;
+    for (const i of form.querySelectorAll('.pg input, .tm input')) i.value = '';
+  }
+  for (const el of form.querySelectorAll('.pg')) el.hidden = k !== 'pages';
+  for (const el of form.querySelectorAll('.tm')) el.hidden = k !== 'time';
+}
+
+// shrink on the device: 240px wide JPEG at quality 0.7 (about 15-25 KB), never enlarged
+const shrink = (file) => new Promise((done, fail) => {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const w = Math.min(240, img.naturalWidth), h = Math.round((img.naturalHeight * w) / img.naturalWidth);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); // JPEG has no transparency
+    g.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    done(c.toDataURL('image/jpeg', 0.7));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('not an image')); };
+  img.src = url;
+});
+
+export async function pickCover(input) {
+  const form = input.form, file = input.files[0];
+  if (!file) return;
+  try { draftCover = await shrink(file); } catch { setMsg(form, 'That photo could not be read. The generated cover stays.'); return; } finally { input.value = ''; }
+  setMsg(form, '');
+  refreshCover(form);
+}
+export function removeCover(form) { draftCover = null; refreshCover(form); }
+
+export function saveBook(form, book) {
+  const val = (n) => form.elements[n].value.trim();
+  const format = form.querySelector('[name=format]:checked')?.value ?? 'paper';
+  const dur = (p) => { const h = int(val(p + 'h') || '0'), m = int(val(p + 'm') || '0'); return Number.isNaN(h) || Number.isNaN(m) || m > 59 ? NaN : h * 60 + m; };
+  const audio = format === 'audio';
+  const no = val('seriesNo'), name = val('seriesName');
+  const fields = {
+    title: val('title'), author: val('author'), format,
+    totalPages: audio ? dur('total') : int(val('totalPages')),
+    startPage: book ? (book.format === format ? book.startPage : 0) : audio ? dur('start') : (val('startPage') ? int(val('startPage')) : 0),
+  };
+  const err = L.validateBook(fields, book ? L.currentPage(data, book) : 0, true) || (no && !name ? 'Enter the series name.' : null);
+  if (err) return setMsg(form, err);
+  const more = { genre: val('genre'), series: name ? { name, no: /^[0-9]+$/.test(no) ? Number(no) : no } : null, source: val('source'), cover: draftCover };
+  if (book) {
+    Object.assign(book, fields, more);
+    save();
+    location.hash = '#/book/' + book.id;
+  } else {
+    data.books.push(L.newBook({ id: crypto.randomUUID(), ...fields, ...more, createdOn: today() }));
+    save();
+    location.hash = '#/';
+  }
 }

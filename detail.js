@@ -20,16 +20,8 @@ export function detail(id) {
     finished: '',
   }[b.status];
   return `<a class="back" href="${b.status === 'reading' ? '#/' : '#/shelf'}">‹ Back</a>
-    <div class="dhead">${cover(b, 'm')}<div><h1>${esc(b.title)}</h1>${state}</div></div>
-    <div class="row">${actions}</div>
-    <details class="edit"><summary>Edit title or pages</summary>
-    <form data-act="edit" data-id="${b.id}" class="stack" novalidate>
-      <label>Title <input name="title" autocomplete="off" value="${esc(b.title)}" required></label>
-      <label>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${b.totalPages}" required></label>
-      <p class="msg" role="alert"></p>
-      <div class="row"><button class="quiet">Save changes</button></div>
-    </form>
-    </details>
+    <div class="dhead">${cover(b, 'm')}<div><h1>${esc(b.title)}</h1>${b.author ? `<p class="muted">${esc(b.author)}</p>` : ''}${state}</div></div>
+    <div class="row">${actions}<a class="btn quiet" href="#/edit/${b.id}">Edit book</a></div>
     <h2 class="year">Log</h2>
     ${log.length ? `<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
