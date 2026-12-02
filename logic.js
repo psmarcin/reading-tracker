@@ -48,11 +48,22 @@ export const bookLog = (data, book) => {
   });
 };
 
-// {date: pages read across all books, whatever their status}
+// {date: pages read across all books, whatever their status}. Audiobooks are not pages: their minutes stay out.
 export const pagesByDay = (data) => {
   const days = {};
-  for (const book of data.books) for (const r of bookLog(data, book)) days[r.date] = (days[r.date] || 0) + r.read;
+  for (const book of data.books.filter((b) => b.format !== 'audio')) for (const r of bookLog(data, book)) days[r.date] = (days[r.date] || 0) + r.read;
   return days;
+};
+
+// what counted on a day, for display: pages of paper and e-books, minutes of audiobooks (entry minutes, else the position change)
+export const countedOn = (data, date) => {
+  const c = { pages: 0, audioMinutes: 0 };
+  for (const book of data.books)
+    for (const r of bookLog(data, book).filter((x) => x.date === date)) {
+      if (book.format === 'audio') c.audioMinutes += r.minutes ?? r.read;
+      else c.pages += r.read;
+    }
+  return c;
 };
 
 export const pageBounds = (data, book, date) => {

@@ -46,7 +46,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
   only (entry minutes, or the position change when empty); a day sums its entries and is met at >= 100%.
   Each day uses the goal that applied then (`goalOn`). Streaks, longest streak, days read this year, streak
   milestones and the backup rule count goal-met days (`dayProgress`); page milestones and page totals stay page-based
-  (`pagesByDay`, which also adds audiobook minutes into its page totals; the page milestone leaves them out).
+  (`pagesByDay`, which leaves audiobooks out, as does the page milestone; `countedOn` gives a day's pages and audio minutes for display).
 - `logEntry` merges the same book and date (latest page, minutes summed); `editEntry` sets both. `validateBlob`
   in `logic.js` is the contract for this shape.
 
