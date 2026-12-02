@@ -244,6 +244,15 @@ test('shelf: grouped by year, newest first, with days taken', () => {
   assert.deepEqual([s[0].books[1].startedOn, s[0].books[1].days], ['2026-03-01', 10]);
 });
 
+test('theme setting', () => {
+  const good = mk([], []);
+  assert.equal(L.themeOf(good.settings), 'system'); // no value stored means System
+  assert.equal(L.validateBlob(good), null); // an export without a theme still imports
+  for (const theme of ['system', 'light', 'dark']) assert.equal(L.validateBlob({ ...good, settings: { ...good.settings, theme } }), null);
+  assert.equal(L.themeOf({ ...good.settings, theme: 'dark' }), 'dark');
+  for (const theme of ['auto', '', null, 5]) assert.match(L.validateBlob({ ...good, settings: { ...good.settings, theme } }), /settings/);
+});
+
 test('import validation', () => {
   const good = mk([book(), book({ id: 'f', status: 'finished', finishedOn: T, rating: 4 })], [['a', T, 10], ['f', T, 662]]);
   assert.equal(L.validateBlob(good), null);
