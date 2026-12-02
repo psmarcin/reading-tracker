@@ -6,7 +6,7 @@ import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.
 import { shelfScreen } from './shelf.js';
 import { statsMonth, setStatsMonth, stats } from './stats.js';
 import { settings, setField, fieldValue } from './settings.js';
-import { setEditDay, detail, pauseSheet, backMessage } from './detail.js';
+import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
 
@@ -40,6 +40,15 @@ const submit = {
     showToast('Updated ' + fmt(date, { day: 'numeric', month: 'short' }) + ' · page ' + page, before);
     celebrate(L.crossed(ms, L.milestones(data, today())));
   },
+  'date-save'(form, book) {
+    const on = form.on.value, field = form.dataset.field;
+    const err = field === 'start' ? L.validateStarted(data, book, on, today()) : L.validateFinished(data, book, on, today());
+    if (err) return setMsg(form, err);
+    if (field === 'start') book.startedOn = on || null; else book.finishedOn = on;
+    save();
+    setEditDate(null);
+    render();
+  },
   add: saveBook,
   edit: saveBook,
 };
@@ -59,6 +68,8 @@ const click = {
   reload() { location.reload(); },
   'edit-day'(el) { setEditDay({ id: el.dataset.id, date: el.dataset.date }); render(); app.querySelector('input[name=day]')?.focus(); },
   'edit-day-cancel'() { setEditDay(null); render(); },
+  'date-edit'(el) { setEditDate({ id: el.dataset.id, field: el.dataset.field }); render(); app.querySelector('input[type=date]')?.focus(); },
+  'date-cancel'() { setEditDate(null); render(); },
   'cover-remove'(el) { removeCover(el.form); },
   'milestone-close'() { dlgMile.close(); },
   month(el) { setStatsMonth(L.addMonths(statsMonth ?? today().slice(0, 7), Number(el.dataset.step))); render(); },
@@ -71,13 +82,14 @@ const click = {
   },
   'recap-next'() { recap.step++; renderRecap(); },
   'recap-cancel'() { dlgRecap.close(); },
-  'recap-rate'(el) { const n = Number(el.dataset.n); recap.rating = recap.rating === n ? null : n; renderRecap(); },
+  'recap-rate'(el) { recap.rating = L.rateStep(recap.rating, Number(el.dataset.n) || 0, Number(el.dataset.q) || 0); renderRecap(); },
   'recap-done'() {
     const b = find(recap.id), picked = document.getElementById('recap-date')?.value;
     const before = clone(data), ms = L.milestones(data, today());
     const on = picked && picked <= today() ? picked : recap.date;
     setData(L.setStatus(data, b.id, 'finished', on));
     find(b.id).rating = recap.rating;
+    find(b.id).note = recap.note.trim();
     save();
     // queue before closing: the recap's close handler shows whatever is pending
     const reached = L.crossed(ms, L.milestones(data, today()));
@@ -86,7 +98,7 @@ const click = {
     render();
     showToast('Added to shelf · ' + b.title, before);
   },
-  rate(el, book) { const n = Number(el.dataset.n); book.rating = book.rating === n ? null : n; save(); render(); },
+  rate(el, book) { book.rating = L.rateStep(book.rating, Number(el.dataset.n) || 0, Number(el.dataset.q) || 0); save(); render(); },
   finish(el, book) { openRecap(book, L.entriesOf(data, book.id).at(-1)?.date ?? today()); },
   pause(el, book) { dlgPause.innerHTML = pauseSheet(book); dlgPause.showModal(); },
   'pause-close'() { dlgPause.close(); },
@@ -169,15 +181,19 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'set') applySetting(e.target.name, e.target.value);
   if (e.target.dataset.act === 'import') importFile(e.target);
   if (e.target.dataset.act === 'format') formatChanged(e.target.form);
+  if (e.target.dataset.act === 'note') { const b = find(e.target.dataset.id); if (b) { b.note = e.target.value.trim(); save(); } }
+  if (e.target.id === 'recap-date') recap.date = e.target.value || recap.date;
   if (e.target.dataset.act === 'cover-file') pickCover(e.target);
   if (e.target.dataset.act === 'pick') {
     setDate(e.target.value);
   }
 });
+document.addEventListener('input', (e) => { if (e.target.dataset.act === 'recap-note') recap.note = e.target.value; });
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
 addEventListener('hashchange', () => {
   setStatsMonth(null);
   setEditDay(null);
+  setEditDate(null);
   for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause]) if (dlg.open) dlg.close();
   render();
   scrollTo(0, 0);

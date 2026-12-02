@@ -1,28 +1,56 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { esc, fmt, find, pct, shortDay, cover, rateButtons, today } from './ui.js';
+import { esc, fmt, hm, find, pct, shortDay, cover, rateControl, today } from './ui.js';
 
 export let editDay = null; // {id, date} of the log row being edited on a book page
 export const setEditDay = (e) => { editDay = e; };
+export let editDate = null; // {id, field: 'start'|'finish'} of the date being changed on a book page
+export const setEditDate = (e) => { editDate = e; };
+let logOpen = null; // id of the book whose folded log the reader opened, so a re-render keeps it open
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.log')) logOpen = e.target.open ? e.target.dataset.id : null; }, true);
+
+const FORMAT = { paper: 'Paperback', ebook: 'E-book', audio: 'Audiobook' };
+const STATUS = { reading: 'Reading', paused: 'Paused', dnf: 'DNF', finished: 'Read' };
+
+const dateRow = (b, field, label, value) => editDate?.id === b.id && editDate.field === field
+  ? `<div class="drow"><span>${label}</span><form class="inline" data-act="date-save" data-id="${b.id}" data-field="${field}" novalidate>
+      <input type="date" name="on" max="${today()}" value="${value ?? ''}" aria-label="${label} date">
+      <button>Save</button><button type="button" class="quiet" data-act="date-cancel">Cancel</button><p class="msg" role="alert"></p></form></div>`
+  : `<div class="drow"><span>${label}</span><b>${value ? fmt(value) : 'Not yet'}</b><button type="button" class="quiet" data-act="date-edit" data-id="${b.id}" data-field="${field}" aria-label="Change ${label.toLowerCase()} date">Change</button></div>`;
 
 export function detail(id) {
   const b = find(id);
   if (!b) return '<p class="empty">Book not found.</p><p class="center"><a class="btn" href="#/">Back</a></p>';
+  if (editDate && editDate.id !== id) editDate = null;
   const log = L.bookLog(data, b).reverse();
-  const state = b.status === 'finished'
-    ? `<p class="muted">Read · ${fmt(b.finishedOn)}</p>${rateButtons(b.rating, 'rate', b.id)}`
-    : `<p class="muted">${b.status === 'dnf' ? 'DNF at' : b.status === 'paused' ? 'Paused at' : 'On'} page ${L.currentPage(data, b)} of ${b.totalPages} (${pct(b)}%)</p>${b.status === 'paused' ? `<p class="pausenote">${b.pausedUntil ? 'Returns on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'Paused until you resume'}</p>` : ''}`;
+  const audio = b.format === 'audio', at = (n) => (audio ? hm(n) : 'page ' + n);
+  const where = b.status === 'finished' ? ''
+    : `<p class="muted">${b.status === 'dnf' ? 'DNF at' : b.status === 'paused' ? 'Paused at' : 'On'} ${at(L.currentPage(data, b))} of ${audio ? hm(b.totalPages) : b.totalPages} (${pct(b)}%)</p>`;
+  const pausenote = b.status === 'paused' ? `<p class="pausenote">${b.pausedUntil ? 'Returns on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'Paused until you resume'}</p>` : '';
   const actions = {
-    reading: `<button type="button" data-act="finish" data-id="${b.id}">Mark finished</button>
+    reading: `<button type="button" data-act="finish" data-id="${b.id}">Finish</button>
       <button type="button" class="quiet" data-act="pause" data-id="${b.id}">Pause</button>`,
     paused: `<button type="button" data-act="resume" data-id="${b.id}">Resume</button>`,
     dnf: `<button type="button" data-act="resume" data-id="${b.id}">Resume</button>`,
     finished: '',
   }[b.status];
+  const facts = [['Format', FORMAT[b.format]], [audio ? 'Length' : 'Pages', audio ? hm(b.totalPages) : b.totalPages], ['Genre', b.genre], ['Series', b.series && b.series.name + (b.series.no !== '' && b.series.no != null ? ' #' + b.series.no : '')], ['Source', b.source]]
+    .filter(([, v]) => v !== '' && v != null && v !== false);
+  const rating = b.status === 'finished' ? `<div class="panel myrating"><h2>Your rating</h2>${rateControl(b.rating, 'rate', b.id)}
+    <label class="field" for="note">Note</label><textarea id="note" rows="4" data-act="note" data-id="${b.id}" placeholder="One note about this book">${esc(b.note || '')}</textarea></div>` : '';
+  const open = logOpen === b.id || editDay?.id === b.id;
   return `<a class="back" href="${b.status === 'reading' ? '#/' : '#/shelf'}">‹ Back</a>
-    <div class="dhead">${cover(b, 'm')}<div><h1>${esc(b.title)}</h1>${b.author ? `<p class="muted">${esc(b.author)}</p>` : ''}${state}</div></div>
-    <div class="row">${actions}<button type="button" class="quiet" data-act="log-book" data-id="${b.id}">Log a day</button><a class="btn quiet" href="#/edit/${b.id}">Edit book</a></div>
-    <h2 class="year">Log</h2>
+    <div class="dhead">${cover(b, 'm')}<div class="who"><h1>${esc(b.title)}</h1>${b.author ? `<p class="muted">${esc(b.author)}</p>` : ''}
+      <p class="statusline"><span class="pill ${b.status}">${STATUS[b.status]}</span> ${FORMAT[b.format]}</p>
+      <div class="meter" aria-hidden="true"><i style="width: ${b.status === 'finished' ? 100 : pct(b)}%"></i></div>${where}</div></div>
+    ${pausenote}
+    <div class="row actions2">${actions}<button type="button" class="quiet" data-act="log-book" data-id="${b.id}">Log a day</button></div>
+    ${rating}
+    <h2 class="year">Details</h2>
+    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <p><a class="btn quiet" href="#/edit/${b.id}">Edit book</a></p>
+    <div class="panel bdates">${dateRow(b, 'start', 'Started', L.startedOf(data, b))}${b.status === 'finished' ? dateRow(b, 'finish', 'Finished', b.finishedOn) : ''}</div>
+    <details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
     ${log.length ? `<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
       <tbody>${log.map((r) => editDay?.id === b.id && editDay.date === r.date
@@ -34,6 +62,7 @@ export function detail(id) {
           <td><button type="button" class="cell" data-act="edit-day" data-id="${b.id}" data-date="${r.date}" aria-label="Edit page for ${fmt(r.date)}">${r.page}</button></td><td>+${r.read}</td>
           <td><button type="button" class="x" data-act="del-entry" data-id="${b.id}" data-date="${r.date}" aria-label="Delete entry for ${fmt(r.date)}">×</button></td></tr>`).join('')}</tbody>
     </table>` : '<p class="muted">Nothing logged yet.</p>'}
+    </details>
     <p class="center"><button type="button" class="danger" data-act="del-book" data-id="${b.id}">Delete book</button></p>`;
 }
 

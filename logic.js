@@ -344,6 +344,37 @@ export const shelf = (data) => {
   return groups;
 };
 
+// --- book page: quarter-star rating and start/finish dates (book-page-v2) ---
+
+// New rating after a tap: a whole star (n) sets it, tapping it again clears; +1/4, +2/4, +3/4 (q) refine the whole part
+export const rateStep = (rating, n, q = 0) => {
+  if (n) return rating === n ? null : n;
+  const whole = Math.floor(rating || 0);
+  if (whole >= 5) return rating; // 5 is the top
+  const next = whole + q / 4;
+  return next === rating ? (whole || null) : next;
+};
+
+// Started: their override, else the first logged day
+export const startedOf = (data, book) => book.startedOn ?? entriesOf(data, book.id)[0]?.date ?? null;
+
+// error text, or null; an empty value clears the override
+export const validateStarted = (data, book, on, today) => {
+  if (!on) return null;
+  if (!isDate(on) || on > today) return 'Pick today or an earlier date.';
+  const first = entriesOf(data, book.id)[0]?.date;
+  if (first && on > first) return 'Started cannot be after the first logged day.';
+  if (book.finishedOn && on > book.finishedOn) return 'Started cannot be after Finished.';
+  return null;
+};
+
+export const validateFinished = (data, book, on, today) => {
+  if (!isDate(on) || on > today) return 'Pick today or an earlier date.';
+  const start = startedOf(data, book);
+  if (start && on < start) return 'Finished cannot be before Started.';
+  return null;
+};
+
 // --- backup reminder ---
 
 export const BACKUP_MAX_DAYS = 30; // ponytail: tunable; remind once the last export is older than this

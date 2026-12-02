@@ -23,9 +23,20 @@ export const daysAgo = (n) => (n === 0 ? 'today' : n === 1 ? 'yesterday' : n + '
 export const cover = (b, size = '') => b.cover
   ? `<span class="cover photo ${size}" aria-hidden="true"><img src="${esc(b.cover)}" alt=""></span>`
   : `<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
-export const starLine = (n) => `<span class="stars" aria-label="${n ? plural(n, 'star') : 'Not rated'}">${'★'.repeat(n || 0)}<i>${'★'.repeat(5 - (n || 0))}</i></span>`;
-export const rateButtons = (rating, act, id = '') => '<div class="rate" role="group" aria-label="Rating">' +
-  [1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="${act}" data-id="${id}" data-n="${n}" class="${n <= (rating || 0) ? 'on' : ''}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}">★</button>`).join('') + '</div>';
+// quarter-star rating (book-page-v2): each star is filled from --f (0..1) by a CSS gradient, so 4.25 shows four and a quarter
+const fill = (rating, i) => Math.max(0, Math.min(1, (rating || 0) - (i - 1)));
+const stars = (rating) => [1, 2, 3, 4, 5].map((i) => `<i style="--f: ${fill(rating, i)}">★</i>`).join('');
+export const starDisplay = (rating) => `<span class="stars qs" role="img" aria-label="${rating ? plural(rating, 'star') : 'Not rated'}">${stars(rating)}</span>`;
+export const starLine = starDisplay;
+// five whole-star buttons, then +¼ +½ +¾ on top of the whole part; the page handles data-n (whole) and data-q (quarters)
+export const rateControl = (rating, act, id = '') => {
+  const whole = Math.floor(rating || 0), part = Math.round(((rating || 0) - whole) * 4);
+  return '<div class="rate qrate" role="group" aria-label="Rating">' +
+    [1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="${act}" data-id="${id}" data-n="${n}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}"><i style="--f: ${fill(rating, n)}">★</i></button>`).join('') + '</div>' +
+    '<div class="quarters" role="group" aria-label="Add a part of a star">' +
+    [[1, '+¼'], [2, '+½'], [3, '+¾']].map(([q, t]) => `<button type="button" class="quiet" data-act="${act}" data-id="${id}" data-q="${q}" aria-pressed="${part === q}" ${whole >= 5 ? 'disabled' : ''}>${t}</button>`).join('') + '</div>' +
+    `<p class="muted ratenum">${rating ? plural(rating, 'star') : 'Not rated'}</p>`;
+};
 
 // --- toast with one level of undo ---
 

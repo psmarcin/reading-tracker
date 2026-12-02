@@ -486,3 +486,34 @@ test('milestones: thresholds, crossing, no repeat', () => {
   const audio = mk([book({ format: 'audio', totalPages: 5000 })], [['a', T, 2500]]);
   assert.ok(!L.milestones(audio, T).has('pages:1000'));
 });
+
+test('quarter-star rating steps', () => {
+  assert.equal(L.rateStep(null, 4), 4);
+  assert.equal(L.rateStep(4, 0, 1), 4.25);
+  assert.equal(L.rateStep(4.25, 0, 3), 4.75);
+  assert.equal(L.rateStep(4.75, 5), 5);
+  assert.equal(L.rateStep(4.25, 4), 4); // a whole star replaces the quarter
+  assert.equal(L.rateStep(4, 4), null); // same whole star again clears
+  assert.equal(L.rateStep(null, 0, 1), 0.25);
+  assert.equal(L.rateStep(0.25, 0, 1), null);
+  assert.equal(L.rateStep(4.5, 0, 2), 4); // same quarter again drops back to the whole star
+  assert.equal(L.rateStep(5, 0, 1), 5);
+  for (const r of [0.25, 1.5, 4.75, 5]) assert.equal(L.validateBlob({ version: 2, settings: L.defaultSettings(), books: [L.newBook({ id: 'a', title: 'A', totalPages: 9, createdOn: T, rating: r })], entries: [] }), null);
+});
+
+test('start and finish dates', () => {
+  const d = mk([book({ status: 'finished', finishedOn: '2026-12-01' })], [['a', '2026-10-28', 20], ['a', '2026-11-20', 90]]);
+  const b = d.books[0];
+  assert.equal(L.startedOf(d, b), '2026-10-28');
+  assert.equal(L.startedOf(d, { ...b, startedOn: '2026-10-20' }), '2026-10-20');
+  assert.equal(L.startedOf(mk([b], []), b), null);
+  assert.equal(L.validateStarted(d, b, '2026-10-20', T), null);
+  assert.equal(L.validateStarted(d, b, '', T), null);
+  assert.ok(L.validateStarted(d, b, '2026-10-29', T)); // after the first logged day
+  assert.ok(L.validateStarted(mk([b], []), b, '2026-12-02', T)); // after Finished
+  assert.ok(L.validateStarted(d, b, '2027-01-01', T));
+  assert.equal(L.validateFinished(d, b, '2026-12-05', T), null);
+  assert.ok(L.validateFinished(d, b, '2026-10-01', T)); // before Started
+  assert.ok(L.validateFinished(d, b, '2026-12-11', T)); // future
+  assert.ok(L.validateFinished(d, b, '', T));
+});

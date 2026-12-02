@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, esc, fmt, ordinal, find, cover, rateButtons } from './ui.js';
+import { today, esc, fmt, ordinal, find, cover, rateControl } from './ui.js';
 
 // --- milestone card: one at a time, only when newly reached ---
 
@@ -27,10 +27,10 @@ export function celebrate(key) {
 
 export const dlgRecap = document.getElementById('recap');
 dlgRecap.addEventListener('close', () => { const k = pending; pending = null; if (k) setTimeout(() => celebrate(k), 50); });
-export const recap = { id: '', step: 1, date: '', rating: null };
+export const recap = { id: '', step: 1, date: '', rating: null, note: '' };
 
 export function openRecap(book, date) {
-  Object.assign(recap, { id: book.id, step: 1, date, rating: book.rating ?? null });
+  Object.assign(recap, { id: book.id, step: 1, date, rating: book.rating ?? null, note: book.note ?? '' });
   renderRecap();
   dlgRecap.showModal();
 }
@@ -54,7 +54,8 @@ export function renderRecap() {
       </div>
       <div class="recap-actions"><button type="button" data-act="recap-next">Continue</button></div>`
     : `<p class="recap-title" style="color: var(--text); font-size: 2.2rem">How was it?</p>${cover(b, 'm')}
-      ${rateButtons(recap.rating, 'recap-rate')}<small>Optional. You can change it later.</small>
+      ${rateControl(recap.rating, 'recap-rate')}<small>Optional. You can change it later.</small>
+      <label class="notefield">Note<textarea rows="3" data-act="recap-note" placeholder="One note about this book (optional)">${esc(recap.note)}</textarea></label>
       <label>Finished on <input type="date" id="recap-date" max="${today()}" value="${recap.date}"></label>
       <div class="recap-actions"><button type="button" data-act="recap-done">Done</button>${later}</div>`;
   dlgRecap.innerHTML = `<div>${dots}${body}</div>`;
