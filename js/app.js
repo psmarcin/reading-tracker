@@ -46,6 +46,8 @@ const submit = {
   },
   'date-save'(form, book) {
     const on = form.on.value, field = form.dataset.field;
+    const first = L.entriesOf(data, book.id)[0]?.date;
+    if (field === 'start' && !on && first) return setMsg(form, 'Started follows the first logged day, ' + fmt(first) + '.');
     const err = field === 'start' ? L.validateStarted(data, book, on, today()) : L.validateFinished(data, book, on, today());
     if (err) return setMsg(form, err);
     if (field === 'start') book.startedOn = on || null; else book.finishedOn = on;
@@ -93,6 +95,9 @@ const click = {
   'sync-restore': restoreSync,
   'shelf-view'(el) { setShelfView(el.dataset.view); render(); },
   ...logClick,
+  'book-back'(el, book) { // back to the screen the reader came from; opened directly: Today for a reading book, else the Shelf
+    if (['', 'shelf', 'stats', 'log', 'settings'].includes(prevRoute)) history.back(); else location.hash = book?.status === 'reading' ? '#/' : '#/shelf';
+  },
   'log-open'() { openSheet(); },
   'log-book'(el) { openSheet({ id: el.dataset.id }); },
   'log-pick'(el) { pickBook(el.dataset.id); },
@@ -130,8 +135,9 @@ const click = {
   'recap-done'() {
     const b = find(recap.id), picked = document.getElementById('recap-date')?.value;
     const before = clone(data), ms = L.milestones(data, today());
-    const on = picked && picked <= today() ? picked : recap.date;
+    const on = picked && !L.validateFinished(data, b, picked, today()) ? picked : recap.date;
     setData(L.setStatus(data, b.id, 'finished', on));
+    setData(L.finishRest(data, find(b.id), on)); // the rest of the book counts on the finish day
     find(b.id).rating = recap.rating;
     find(b.id).note = recap.note.trim();
     save();
@@ -265,7 +271,9 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'theme') setTheme(e.target.value);
   if (e.target.dataset.act === 'format') formatChanged(e.target.form);
   if (e.target.dataset.act === 'note') { const b = find(e.target.dataset.id); if (b) { b.note = e.target.value.trim(); save(); } }
-  if (e.target.id === 'recap-date') recap.date = e.target.value || recap.date;
+  if (e.target.id === 'recap-date') { // a day before the last logged day is not taken
+    if (e.target.value && !L.validateFinished(data, find(recap.id), e.target.value, today())) recap.date = e.target.value; else e.target.value = recap.date;
+  }
   if (e.target.dataset.act === 'cover-file') pickCover(e.target);
   if (e.target.dataset.act === 'pick') {
     setDate(e.target.value);
@@ -290,7 +298,11 @@ edge.addEventListener('pointercancel', () => { edgeFrom = null; });
 // the view transition callback runs later, and other code sets location.hash and reads the DOM next.
 const routeOf = (url) => (url.split('#')[1] || '').split('/')[1] ?? '';
 const pushed = (route) => route === 'book' || route === 'log';
+// ponytail: history.length is no use (the previous entry may be another site), so Back trusts the last in-app hash change.
+// Edit, Add and book pages are not Back targets: after saving an edit, Back uses the fallback instead of reopening the form.
+let prevRoute = null;
 addEventListener('hashchange', (e) => {
+  prevRoute = routeOf(e.oldURL);
   const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open);
   const from = routeOf(e.oldURL), to = routeOf(e.newURL);
   resetStats();

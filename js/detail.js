@@ -49,12 +49,12 @@ export function detail(id) {
   const rating = b.status === 'finished' ? `<div class="panel myrating"><h2>Your rating</h2>${rateControl(b.rating, 'rate', b.id)}
     <label class="field" for="note">Note</label><textarea id="note" rows="4" data-act="note" data-id="${b.id}" placeholder="One note about this book">${esc(b.note || '')}</textarea></div>` : '';
   const open = logOpen === b.id || editDay?.id === b.id;
-  return `<a class="back" href="${b.status === 'reading' ? '#/' : '#/shelf'}">‹ Back</a>
+  return `<button type="button" class="back" data-act="book-back" data-id="${b.id}">‹ Back</button>
     <div class="dhead">${cover(b, 'm')}<div class="who"><h1>${esc(b.title)}</h1>${b.author ? `<p class="muted">${esc(b.author)}</p>` : ''}
       <p class="statusline"><span class="pill ${b.status}">${STATUS[b.status]}</span> ${FORMAT[b.format]}</p>
       ${b.status === 'toread' ? '' : `<div class="meter" aria-hidden="true"><i style="width: ${b.status === 'finished' ? 100 : pct(b)}%"></i></div>`}${where}</div></div>
     ${pausenote}
-    <div class="row actions2">${actions}${b.status === 'toread' ? '' : `<button type="button" class="quiet" data-act="log-book" data-id="${b.id}">Log a day</button>`}</div>
+    ${actions ? `<div class="row actions2">${actions}</div>` : ''}
     ${rating}
     <h2 class="year">Details</h2>
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>

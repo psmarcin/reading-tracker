@@ -559,6 +559,40 @@ test('start and finish dates', () => {
   assert.ok(L.validateFinished(d, b, '', T));
 });
 
+test('finishing logs the rest of the book', () => {
+  const paper = book({ id: 'p' }), audio = book({ id: 'u', format: 'audio', totalPages: 359 });
+  // paperback 640/662, last logged yesterday: 22 pages count on the finish day
+  const d = mk([paper], [['p', '2026-12-09', 640]]);
+  const r = L.finishRest(d, paper, T);
+  assert.deepEqual(L.entriesOf(r, 'p').at(-1), { bookId: 'p', date: T, page: 662, minutes: null });
+  assert.equal(L.countedOn(r, T).pages, 22);
+  // finishing on the day of the last entry merges into it
+  const same = L.finishRest(d, paper, '2026-12-09');
+  assert.equal(L.entriesOf(same, 'p').length, 1);
+  assert.equal(L.currentPage(same, paper), 662);
+  // audiobook with no entries: full length as minutes listened that day
+  const a = mk([audio], []);
+  assert.equal(L.countedOn(L.finishRest(a, audio, T), T).audioMinutes, 359);
+  // audiobook whose finish-day entry already has minutes: the rest is added to them
+  const am = mk([audio], [['u', T, 300, 40]]);
+  assert.equal(L.countedOn(L.finishRest(am, audio, T), T).audioMinutes, 40 + 59);
+  // already at the total: nothing added, same object
+  const done = mk([paper], [['p', '2026-12-09', 662]]);
+  assert.equal(L.finishRest(done, paper, T), done);
+  // the recap numbers include the rest
+  const s = L.finishStats(a, audio, T);
+  assert.equal(s.pages, 359);
+  assert.equal(s.best.read, 359);
+  assert.equal(s.readingDays, 1);
+});
+
+test('Finished cannot be before the last logged day', () => {
+  const b = book({ status: 'finished', finishedOn: T });
+  const d = mk([b], [['a', '2026-12-05', 100], ['a', '2026-12-08', 662]]);
+  assert.equal(L.validateFinished(d, b, '2026-12-08', T), null);
+  assert.equal(L.validateFinished(d, b, '2026-12-07', T), 'Finished cannot be before the last logged day.');
+});
+
 test('books finished in a period', () => {
   const d = mk([book({ id: 'a', status: 'finished', finishedOn: '2026-12-02' }), book({ id: 'b', status: 'finished', finishedOn: '2026-11-30' }),
     book({ id: 'c', status: 'finished', finishedOn: '2025-12-31' }), book({ id: 'd' })], []);

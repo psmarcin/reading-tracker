@@ -24,7 +24,6 @@ export function addBook(id) {
   const hide = (want) => (k === want ? '' : ' hidden');
   return `<h1>${b ? 'Edit book' : 'Add book'}</h1>
     <form data-act="${b ? 'edit' : 'add'}" data-id="${b?.id ?? ''}" data-kind="${k}" class="stack bookform" novalidate>
-      ${b ? '' : `<div class="field" role="radiogroup" aria-label="List"><div class="seg two">${[['reading', 'Reading now'], ['toread', 'To read']].map(([v, t]) => `<label><input type="radio" name="list" value="${v}"${v === 'reading' ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></div>`}
       <label>Title <input name="title" autocomplete="off" value="${esc(b?.title ?? '')}" required></label>
       <label>Author <input name="author" autocomplete="off" value="${esc(b?.author ?? '')}" required></label>
       <div class="field"><span class="lab">Cover <small>(optional)</small></span>
@@ -111,9 +110,8 @@ export function saveBook(form, book) {
     save();
     location.hash = '#/book/' + book.id;
   } else {
-    const toread = form.querySelector('[name=list]:checked')?.value === 'toread';
-    data.books.push(L.newBook({ id: crypto.randomUUID(), ...fields, ...more, createdOn: today(), ...(toread && { status: 'toread', statusLog: [{ status: 'toread', on: today() }] }) }));
+    data.books.push(L.newBook({ id: crypto.randomUUID(), ...fields, ...more, createdOn: today() }));
     save();
-    location.hash = toread ? '#/shelf' : '#/';
+    location.hash = '#/';
   }
 }

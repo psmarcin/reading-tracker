@@ -370,8 +370,19 @@ export const minutesPerUnit = (data, book) => {
   return read ? rows.reduce((n, r) => n + r.minutes, 0) / read : null;
 };
 
-// numbers for the finish recap
-export const finishStats = (data, book, finishedOn) => {
+// Finishing logs the rest: data with an entry at the book's total on the finish date when the last position is
+// below it (same day merges), else the same data. Audiobooks also get the missing minutes as time listened, unless
+// that day's entry has no minutes, where the position change already counts as them.
+export const finishRest = (data, book, on) => {
+  const rest = book.totalPages - currentPage(data, book);
+  if (rest <= 0) return data;
+  const same = data.entries.find((e) => e.bookId === book.id && e.date === on);
+  return logEntry(data, book.id, on, book.totalPages, book.format === 'audio' && same?.minutes != null ? rest : null);
+};
+
+// numbers for the finish recap (with the rest of the book counted on the finish day)
+export const finishStats = (data0, book, finishedOn) => {
+  const data = finishRest(data0, book, finishedOn);
   const log = bookLog(data, book).filter((r) => r.date <= finishedOn);
   const startedOn = log[0]?.date ?? book.createdOn;
   const days = Math.max(1, diffDays(startedOn, finishedOn) + 1);
@@ -503,6 +514,8 @@ export const validateFinished = (data, book, on, today) => {
   if (!isDate(on) || on > today) return 'Pick today or an earlier date.';
   const start = startedOf(data, book);
   if (start && on < start) return 'Finished cannot be before Started.';
+  const last = entriesOf(data, book.id).at(-1)?.date;
+  if (last && on < last) return 'Finished cannot be before the last logged day.';
   return null;
 };
 
