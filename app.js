@@ -2,7 +2,7 @@ import * as L from './logic.js';
 import { data, save, setData, EXPORTED } from './store.js';
 import { today, fmt, plural, int, find, clone, undoData, showToast, hideToast, setMsg } from './ui.js';
 import { home } from './home.js';
-import { addBook } from './add.js';
+import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
 import { shelfScreen } from './shelf.js';
 import { statsMonth, setStatsMonth, stats } from './stats.js';
 import { settings, setField, fieldValue } from './settings.js';
@@ -15,7 +15,7 @@ const dlgPause = document.getElementById('pause'), dlgBack = document.getElement
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
-  const screen = { '': home, add: addBook, shelf: shelfScreen, stats, settings, book: () => detail(id) }[route] || home;
+  const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, stats, settings, book: () => detail(id) }[route] || home;
   app.innerHTML = screen();
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats', settings: '#/settings' }[route];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
@@ -40,22 +40,8 @@ const submit = {
     showToast('Updated ' + fmt(date, { day: 'numeric', month: 'short' }) + ' · page ' + page, before);
     celebrate(L.crossed(ms, L.milestones(data, today())));
   },
-  add(form) {
-    const fields = { title: form.title.value.trim(), totalPages: int(form.totalPages.value), startPage: form.startPage.value.trim() ? int(form.startPage.value) : 0 };
-    const err = L.validateBook(fields);
-    if (err) return setMsg(form, err);
-    data.books.push(L.newBook({ id: crypto.randomUUID(), ...fields, createdOn: today() }));
-    save();
-    location.hash = '#/';
-  },
-  edit(form, book) {
-    const fields = { title: form.title.value.trim(), totalPages: int(form.totalPages.value), startPage: book.startPage };
-    const err = L.validateBook(fields, L.currentPage(data, book));
-    if (err) return setMsg(form, err);
-    Object.assign(book, fields);
-    save();
-    render();
-  },
+  add: saveBook,
+  edit: saveBook,
 };
 
 const click = {
@@ -73,6 +59,7 @@ const click = {
   reload() { location.reload(); },
   'edit-day'(el) { setEditDay({ id: el.dataset.id, date: el.dataset.date }); render(); app.querySelector('input[name=day]')?.focus(); },
   'edit-day-cancel'() { setEditDay(null); render(); },
+  'cover-remove'(el) { removeCover(el.form); },
   'milestone-close'() { dlgMile.close(); },
   month(el) { setStatsMonth(L.addMonths(statsMonth ?? today().slice(0, 7), Number(el.dataset.step))); render(); },
   undo() {
@@ -181,6 +168,8 @@ function applySetting(name, raw) {
 document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'set') applySetting(e.target.name, e.target.value);
   if (e.target.dataset.act === 'import') importFile(e.target);
+  if (e.target.dataset.act === 'format') formatChanged(e.target.form);
+  if (e.target.dataset.act === 'cover-file') pickCover(e.target);
   if (e.target.dataset.act === 'pick') {
     setDate(e.target.value);
   }
@@ -198,7 +187,7 @@ let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   if (Date.now() - hiddenAt < 5 * 60 * 1000 || dlgLog.open || dlgRecap.open) return;
-  if (!location.hash.startsWith('#/add')) render();
+  if (!location.hash.startsWith('#/add') && !location.hash.startsWith('#/edit')) render();
   returnPaused();
 });
 

@@ -20,7 +20,9 @@ export const pct = (book) => Math.round((100 * L.currentPage(data, book)) / book
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const shortDay = (d) => fmt(d, d.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 export const daysAgo = (n) => (n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago');
-export const cover = (b, size = '') => `<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
+export const cover = (b, size = '') => b.cover
+  ? `<span class="cover photo ${size}" aria-hidden="true"><img src="${esc(b.cover)}" alt=""></span>`
+  : `<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
 export const starLine = (n) => `<span class="stars" aria-label="${n ? plural(n, 'star') : 'Not rated'}">${'★'.repeat(n || 0)}<i>${'★'.repeat(5 - (n || 0))}</i></span>`;
 export const rateButtons = (rating, act, id = '') => '<div class="rate" role="group" aria-label="Rating">' +
   [1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="${act}" data-id="${id}" data-n="${n}" class="${n <= (rating || 0) ? 'on' : ''}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}">★</button>`).join('') + '</div>';

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { webkit } from 'playwright';
 
 const root = new URL('..', import.meta.url).pathname;
-const APP_FILES = ['index.html', 'app.js', 'store.js', 'ui.js', 'home.js', 'shelf.js', 'stats.js', 'settings.js', 'detail.js', 'add.js', 'sheet.js', 'recap.js', 'logic.js', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons'];
+const APP_FILES = ['index.html', 'app.js', 'store.js', 'ui.js', 'home.js', 'shelf.js', 'stats.js', 'settings.js', 'detail.js', 'add.js', 'lists.js', 'sheet.js', 'recap.js', 'logic.js', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons'];
 
 async function serve(dir, port) {
   const proc = spawn('miniserve', ['--index', 'index.html', '-p', String(port), '-i', '127.0.0.1', dir], { stdio: 'ignore' });
