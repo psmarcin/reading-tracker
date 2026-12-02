@@ -1,6 +1,7 @@
 import * as L from './logic.js';
 import { data, save, lastExport } from './store.js';
-import { today, int, daysAgo } from './ui.js';
+import { today, int, daysAgo, esc } from './ui.js';
+import { state as syncState, status as syncStatus } from './sync.js';
 
 // goal and shortcut fields: [label, unit] by field name; `goal-*` change the goal from today, `<kind>-<i>` a shortcut
 const GOALS = [['goal-pages', 'Pages a day'], ['goal-minutes', 'Minutes a day']];
@@ -60,7 +61,45 @@ export function settings() {
         <button type="button" class="quiet" data-act="export">Export</button>
         <label class="btn quiet">Import<input type="file" accept="application/json,.json" data-act="import" hidden></label>
       </div>
-      <p class="msg" id="backup-msg" role="alert"></p></section>`;
+      <p class="msg" id="backup-msg" role="alert"></p></section>
+    ${syncPanel()}`;
+}
+
+// Sync: the sync key shows right after Turn on and on Show sync key, never otherwise
+let keyShown = false;
+export const showKey = (on) => { keyShown = on; };
+export const keyIsShown = () => keyShown;
+const syncPanel = () => {
+  const s = syncState();
+  const restore = `<div class="grp"><h2>Restore from sync</h2>
+        <p class="muted">On a new phone, paste the sync key. It replaces everything in the app.</p>
+        <input id="sync-restore" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Sync key" aria-label="Sync key to restore">
+        <div class="row"><button type="button" class="quiet" data-act="sync-restore">Restore</button></div></div>`;
+  if (!s) return `<section class="panel sync"><h2>Sync</h2>
+      <p class="muted">Keeps an encrypted copy of your data on a server you run, so a lost phone loses nothing. The server cannot read it. Paste the server address once; it is not stored in the app's files.</p>
+      <input id="sync-server" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://" aria-label="Sync server address">
+      <div class="row"><button type="button" data-act="sync-on">Turn on sync</button></div>
+      ${restore}
+      <p class="msg" id="sync-msg" role="alert"></p></section>`;
+  const key = L.syncKey(s.server, s.code);
+  return `<section class="panel sync"><h2>Sync</h2>
+      <p><b>Sync is on.</b></p>
+      <p class="${s.error ? 'msg' : 'muted'}" id="sync-status">${esc(syncStatus())}</p>
+      ${keyShown ? `<p class="muted">This sync key is the only way to restore your data on another phone. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
+      <code class="key" id="sync-key">${esc(key)}</code>` : ''}
+      <div class="row">${keyShown ? '<button type="button" class="quiet" data-act="sync-copy">Copy</button>' : ''}
+        <button type="button" class="quiet" data-act="sync-show">${keyShown ? 'Hide' : 'Show'} sync key</button>
+        <button type="button" class="quiet" data-act="sync-off">Turn off sync</button></div>
+      ${restore}
+      <p class="msg" id="sync-msg" role="alert"></p></section>`;
+};
+
+// refresh only the status line (an upload finished while Settings is open)
+export function refreshSyncStatus() {
+  const el = document.getElementById('sync-status'), s = syncState();
+  if (!el || !s) return;
+  el.textContent = syncStatus();
+  el.className = s.error ? 'msg' : 'muted';
 }
 
 // the stored value of a field (steppers start from it, not from what is typed)

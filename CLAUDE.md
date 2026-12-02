@@ -19,7 +19,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - `logic.js` pure functions, no DOM or clock (`today` is passed in); `logic.test.js` covers them.
 - `app.js` router and event wiring; one module per screen or concern (`home.js`, `shelf.js`, `stats.js`, `settings.js` goal, shortcuts and backup,
   `detail.js`, `add.js` (add and edit form), `lists.js` (genre and source pick lists), `sheet.js` one-book log window, `recap.js` finish recap and milestones, `ui.js` shared helpers
-  and toast, `store.js` the data blob); `index.html` shell and dialogs; `style.css`; `sw.js` offline cache
+  and toast, `store.js` the data blob); `index.html` shell and dialogs; `style.css`; `sync.js` encrypted sync client (key, upload, restore), `sync/` the Cloudflare Worker (`worker.js`, `worker.test.js`, `wrangler.example.toml`; the real `wrangler.toml` is gitignored); `sw.js` offline cache
   and update prompt (its `FILES` list must name every app file).
 - `test/` browser checks (`smoke.html`, refuses to run off localhost because it clears storage) and the
   Playwright runner. `openspec/` specs and changes. `docs/` design notes.
@@ -41,6 +41,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - **Audiobooks keep the page names.** For `format: 'audio'`, `totalPages` and `page` hold MINUTES (book length,
   position reached) and `read` (change in position) is minutes of audio. Entry `minutes` is time actually spent
   (it differs from the position change at 1.25x speed). Do not rename the fields; `logic.js` says the same.
+- **Sync side key.** `reading-tracker-sync` holds `{ server, code, lastOk, dirty, error }`: the sync key (`<https address>/#<code>`), outside the blob and never in an export. `sync.js` encrypts the whole blob (HKDF-SHA256 for id, write token and AES-GCM key; helpers in `logic.js`) and uploads it ~10 s after a save (`store.js` `hooks.saved`); the Worker only sees id, token and ciphertext. The Worker address is never in the repo or the site.
 - `toread` (shown "To read") is the pile: no entries, off Home, the log window, goals, stats and the shelf summary until
   Start (`setStatus` to `reading` sets `startedOn` to today if empty). Added without a version change: older blobs and exports stay valid.
 - `finished` is shown as "Read", `dnf` as "DNF"; `paused` hides a book until `pausedUntil`
@@ -59,6 +60,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - `node --test logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update]` browser checks in WebKit. One-time setup: `brew install miniserve`,
   `cd test && npm install && npx playwright install webkit`. `--update` also checks the update prompt.
+- `node --test sync/worker.test.js` Worker tests (in-memory KV). Deploy: `cd sync && npx wrangler deploy` (needs the gitignored `wrangler.toml` with the KV namespace id; allowed origins: `npx wrangler secret put ALLOWED_ORIGINS`). Never commit the Worker's URL, the account's subdomain or the namespace id.
 - `miniserve --index index.html -p 8000 .` to try it locally.
 - `node test/make-demo.mjs <YYYY-MM-DD> <out.json>` writes example data for a day (`docs/demo/reading-tracker-demo.json`
   is made for 2026-12-02: import it from Stats, then log today on the streak book and finish the near-done one).

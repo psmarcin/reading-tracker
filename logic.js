@@ -588,3 +588,84 @@ export const validateBlob = (x) => {
   for (const b of books.values()) if (bookLog(x, b).some((r) => r.read < 0)) return 'Export contains entries that go backwards.';
   return null;
 };
+
+// --- encrypted sync: code, sync key, key derivation, encryption (Web Crypto only; no clock, no DOM, no network) ---
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+// 16 random bytes as 26 base32 characters in groups of four: ABCD-EFGH-IJKL-MNOP-QRST-UV
+export const makeCode = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let bits = '';
+  for (const b of bytes) bits += b.toString(2).padStart(8, '0');
+  bits = bits.padEnd(130, '0');
+  let s = '';
+  for (let i = 0; i < 130; i += 5) s += B32[parseInt(bits.slice(i, i + 5), 2)];
+  return s.replace(/(.{4})(?=.)/g, '$1-');
+};
+
+// the code's 16 bytes, or null when the text is not a code (dashes, spaces and case are ignored)
+export const codeBytes = (text) => {
+  const s = String(text).replace(/[\s-]/g, '').toUpperCase();
+  if (!/^[A-Z2-7]{26}$/.test(s)) return null;
+  let bits = '';
+  for (const c of s) bits += B32.indexOf(c).toString(2).padStart(5, '0');
+  return Uint8Array.from({ length: 16 }, (_, i) => parseInt(bits.slice(i * 8, i * 8 + 8), 2));
+};
+export const cleanCode = (text) => {
+  const s = String(text).replace(/[\s-]/g, '').toUpperCase();
+  return codeBytes(s) ? s.replace(/(.{4})(?=.)/g, '$1-') : null;
+};
+
+// the server address as typed: an https address, reduced to its origin; null otherwise
+export const parseServer = (text) => {
+  try {
+    const u = new URL(String(text).trim());
+    return u.protocol === 'https:' && u.hostname.includes('.') && !u.username && !u.password ? u.origin : null;
+  } catch { return null; }
+};
+
+// the sync key is "<https address>/#<code>"; parse gives {server, code} or null
+export const syncKey = (server, code) => server + '/#' + code;
+export const parseSyncKey = (text) => {
+  const s = String(text).trim(), at = s.indexOf('#');
+  if (at < 0) return null;
+  const server = parseServer(s.slice(0, at)), code = cleanCode(s.slice(at + 1));
+  return server && code ? { server, code } : null;
+};
+
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// id and write token (hex) and the AES-GCM key, each from its own HKDF-SHA256 derivation of the code
+export const deriveSync = async (code) => {
+  const raw = codeBytes(code);
+  if (!raw) throw new Error('Not a sync code');
+  const base = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveBits']);
+  const bits = (info, n = 256) => crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode(info) }, base, n);
+  const [id, token, key] = await Promise.all([bits('id'), bits('write'), bits('key')]);
+  return { id: toHex(id), token: toHex(token), key: await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt', 'decrypt']) };
+};
+
+// body = 12-byte IV, then the ciphertext
+export const encryptText = async (key, text) => {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv); out.set(ct, 12);
+  return out;
+};
+export const decryptText = async (key, bytes) => {
+  const b = new Uint8Array(bytes);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)));
+};
+
+// "Last synced ..." from an ISO time and now (ms)
+export const syncAgo = (iso, now) => {
+  const s = Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
+  if (s < 60) return 'just now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + (m === 1 ? ' minute' : ' minutes') + ' ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + (h === 1 ? ' hour' : ' hours') + ' ago';
+  const d = Math.floor(h / 24);
+  return d + (d === 1 ? ' day' : ' days') + ' ago';
+};

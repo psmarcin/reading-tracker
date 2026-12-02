@@ -9,7 +9,7 @@ import { createServer } from 'node:net';
 import { webkit } from 'playwright';
 
 const root = new URL('..', import.meta.url).pathname;
-const APP_FILES = ['index.html', 'app.js', 'store.js', 'ui.js', 'home.js', 'shelf.js', 'stats.js', 'settings.js', 'detail.js', 'add.js', 'lists.js', 'sheet.js', 'log.js', 'recap.js', 'logic.js', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons'];
+const APP_FILES = ['index.html', 'app.js', 'store.js', 'ui.js', 'home.js', 'shelf.js', 'stats.js', 'settings.js', 'detail.js', 'add.js', 'lists.js', 'sheet.js', 'log.js', 'recap.js', 'logic.js', 'sync.js', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons'];
 
 // a free port each run, so checks from parallel sessions do not hit each other's server
 const freePort = () => new Promise((res, rej) => { const s = createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });

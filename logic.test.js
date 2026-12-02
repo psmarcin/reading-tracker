@@ -745,3 +745,57 @@ test('reading timer minutes and clock', () => {
   assert.equal(L.clockText(s, s + 3600000 + 61000), '1:01:01');
   assert.equal(L.clockText(s, s - 1000), '0:00');
 });
+
+test('sync code: 26 base32 characters in groups of four, 16 bytes, forgiving to parse', () => {
+  const c = L.makeCode();
+  assert.match(c, /^([A-Z2-7]{4}-){6}[A-Z2-7]{2}$/);
+  assert.notEqual(L.makeCode(), c);
+  assert.equal(L.codeBytes(c).length, 16);
+  assert.equal(L.cleanCode(c.toLowerCase().replaceAll('-', ' ')), c);
+  assert.equal(L.cleanCode('ABCD'), null);
+  assert.equal(L.cleanCode(c.replace(/^./, '1')), null); // 1 is not in the alphabet
+  assert.equal(L.cleanCode(c + 'A'), null);
+});
+
+test('sync key: https address and code, parsed both ways', () => {
+  const c = L.makeCode();
+  assert.equal(L.syncKey('https://sync.example', c), 'https://sync.example/#' + c);
+  assert.deepEqual(L.parseSyncKey('  https://sync.example/#' + c.toLowerCase() + ' '), { server: 'https://sync.example', code: c });
+  assert.deepEqual(L.parseSyncKey('https://sync.example/some/path#' + c), { server: 'https://sync.example', code: c });
+  for (const bad of ['', c, 'https://sync.example', 'http://sync.example/#' + c, 'sync.example/#' + c, 'https://sync.example/#ABCD', 'https://localhost/#' + c, 'https://u:p@sync.example/#' + c]) assert.equal(L.parseSyncKey(bad), null, bad);
+  assert.equal(L.parseServer('https://sync.example/'), 'https://sync.example');
+  assert.equal(L.parseServer('http://sync.example'), null);
+  assert.equal(L.parseServer('not an address'), null);
+});
+
+test('sync keys: three independent derivations, stable per code, and encryption round trip', async () => {
+  const c = L.makeCode(), a = await L.deriveSync(c), b = await L.deriveSync(c), other = await L.deriveSync(L.makeCode());
+  assert.match(a.id, /^[0-9a-f]{64}$/);
+  assert.match(a.token, /^[0-9a-f]{64}$/);
+  assert.equal(a.id, b.id);
+  assert.equal(a.token, b.token);
+  assert.notEqual(a.id, a.token);
+  assert.notEqual(a.id, other.id);
+  const text = JSON.stringify({ title: 'Secret book' });
+  const body = await L.encryptText(a.key, text);
+  assert.equal(new TextDecoder().decode(body).includes('Secret'), false);
+  assert.equal(body.length, 12 + new TextEncoder().encode(text).length + 16);
+  assert.equal(await L.decryptText(b.key, body), text); // same code, another derivation
+  assert.notDeepEqual(await L.encryptText(a.key, text), body); // fresh IV each time
+  await assert.rejects(L.decryptText(other.key, body)); // wrong code
+  const bent = body.slice(); bent[20] ^= 1;
+  await assert.rejects(L.decryptText(a.key, bent)); // changed in transit
+  await assert.rejects(L.deriveSync('nope'));
+});
+
+test('syncAgo reads as just now, minutes, hours, days', () => {
+  const t = Date.parse('2026-12-02T10:00:00Z'), at = (s) => L.syncAgo(new Date(t - s * 1000).toISOString(), t);
+  assert.equal(at(0), 'just now');
+  assert.equal(at(59), 'just now');
+  assert.equal(at(60), '1 minute ago');
+  assert.equal(at(600), '10 minutes ago');
+  assert.equal(at(3600), '1 hour ago');
+  assert.equal(at(7200), '2 hours ago');
+  assert.equal(at(86400 * 3), '3 days ago');
+  assert.equal(L.syncAgo(new Date(t + 5000).toISOString(), t), 'just now'); // clock a little ahead
+});

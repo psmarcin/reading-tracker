@@ -5,7 +5,8 @@ import { home } from './home.js';
 import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
 import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.js';
 import { resetStats, setPeriodKind, stepPeriod, openDay, stats } from './stats.js';
-import { settings, setField, fieldValue, applyTheme, setTheme } from './settings.js';
+import { settings, setField, fieldValue, applyTheme, setTheme, showKey, keyIsShown, refreshSyncStatus } from './settings.js';
+import * as Sync from './sync.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet, timerStart, timerDiscard } from './sheet.js';
 import { logScreen, logClick, saveEntry, resetLog, dlgEntry } from './log.js';
@@ -68,6 +69,28 @@ function pauseBook(next) {
 }
 
 const click = {
+  'sync-on'() {
+    const server = L.parseServer(document.getElementById('sync-server').value);
+    if (!server) return syncMsg('That is not an https address. Sync stays off.');
+    Sync.turnOn(server);
+    showKey(true);
+    render();
+  },
+  'sync-show'() { showKey(!keyIsShown()); render(); },
+  async 'sync-copy'() {
+    const el = document.getElementById('sync-key');
+    try { await navigator.clipboard.writeText(el.textContent); syncMsg('Copied.', true); } catch {
+      getSelection().selectAllChildren(el);
+      syncMsg('Could not copy by itself. The key is selected: copy it from the menu.');
+    }
+  },
+  'sync-off'() {
+    if (!confirm('Turn off sync? The copy on the server stays, but it can then only be restored with the sync key you saved.')) return;
+    Sync.turnOff();
+    showKey(false);
+    render();
+  },
+  'sync-restore': restoreSync,
   'shelf-view'(el) { setShelfView(el.dataset.view); render(); },
   ...logClick,
   'log-open'() { openSheet(); },
@@ -159,6 +182,32 @@ const click = {
   },
 };
 
+// replace everything with a checked blob (an import or a sync restore), after asking
+const replaceAll = (blob, from) => {
+  if (!confirm('Replace everything in the app with ' + plural(blob.books.length, 'book') + ' and ' + blob.entries.length + (blob.entries.length === 1 ? ' entry' : ' entries') + ' from ' + from + '?')) return false;
+  setData({ version: 2, settings: blob.settings, books: blob.books, entries: blob.entries });
+  save();
+  applyTheme(L.themeOf(data.settings));
+  return true;
+};
+
+const syncMsg = (text, ok = false) => { const m = document.getElementById('sync-msg'); m.className = ok ? 'msg ok' : 'msg'; m.textContent = text; };
+async function restoreSync() {
+  const key = L.parseSyncKey(document.getElementById('sync-restore').value);
+  if (!key) return syncMsg('That is not a sync key (server address, #, code). Nothing was changed.');
+  syncMsg('Looking for the copy…', true);
+  const got = await Sync.fetchCopy(key);
+  let blob, err = got.error;
+  if (!err) try { blob = JSON.parse(got.text); } catch { err = 'The copy is not readable data.'; }
+  err ||= L.validateBlob(blob);
+  if (err) return syncMsg(err + ' Nothing was changed.');
+  if (!replaceAll(blob, 'the sync copy')) return syncMsg('');
+  Sync.adopt(key.server, key.code); // after the save, which marked the data as changed: this phone now matches the copy
+  showKey(false);
+  render();
+  syncMsg('Restored. Sync is on with this key.', true);
+}
+
 async function importFile(input) {
   const msg = document.getElementById('backup-msg');
   const file = input.files[0];
@@ -168,10 +217,7 @@ async function importFile(input) {
   try { blob = JSON.parse(await file.text()); } catch { err = 'That file is not a Reading Tracker export.'; }
   err ||= L.validateBlob(blob);
   if (err) { msg.className = 'msg'; msg.textContent = err + ' Nothing was changed.'; return; }
-  if (!confirm('Replace everything in the app with ' + plural(blob.books.length, 'book') + ' and ' + blob.entries.length + (blob.entries.length === 1 ? ' entry' : ' entries') + ' from this file?')) return;
-  setData({ version: 2, settings: blob.settings, books: blob.books, entries: blob.entries });
-  save();
-  applyTheme(L.themeOf(data.settings));
+  if (!replaceAll(blob, 'this file')) return;
   render();
   const done = document.getElementById('backup-msg'); // render() replaced the old node
   done.className = 'msg ok';
@@ -248,6 +294,7 @@ addEventListener('hashchange', (e) => {
   const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open);
   const from = routeOf(e.oldURL), to = routeOf(e.newURL);
   resetStats();
+  showKey(false);
   setEditDay(null);
   setEditDate(null);
   resetLog();
@@ -300,6 +347,8 @@ textSize();
 applyTheme(L.themeOf(data.settings));
 returnPaused();
 render();
+Sync.onChange(refreshSyncStatus);
+Sync.start();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
   // a new version finished downloading while the app is open: offer a reload instead of waiting for a cold start
