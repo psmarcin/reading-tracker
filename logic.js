@@ -4,7 +4,7 @@
 export const NOON_CUTOFF = 12; // ponytail: guessed cutoff for preselecting Yesterday, tune after a week of real use
 // Data format version 2 (see CLAUDE.md). Field names are kept for audiobooks: `totalPages` and `page` then hold MINUTES
 // (book length, position reached), `read` is minutes listened, and entry `minutes` is time actually spent.
-export const STATUSES = ['reading', 'finished', 'paused', 'dnf']; // 'finished' is shown as "Read", 'dnf' as "DNF"
+export const STATUSES = ['reading', 'finished', 'paused', 'dnf', 'toread']; // 'finished' is shown as "Read", 'dnf' as "DNF", 'toread' as "To read"
 export const FORMATS = ['paper', 'ebook', 'audio'];
 const DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const isDate = (s) => typeof s === 'string' && DATE_RE.test(s) && !Number.isNaN(Date.parse(s));
@@ -137,6 +137,7 @@ const logStatus = (book, status, on, until) => ({
   status,
   pausedUntil: status === 'paused' ? until ?? null : null,
   finishedOn: status === 'finished' ? on : null,
+  startedOn: status === 'reading' && book.status === 'toread' && !book.startedOn ? on : book.startedOn, // Start on a To read book
   statusLog: [...book.statusLog, until ? { status, on, until } : { status, on }],
 });
 
@@ -422,6 +423,9 @@ export const paceNeeded = (data, book, today) => {
 
 // null when fine (an empty value clears the target), otherwise a message for the reader
 export const validateTarget = (on, today) => (on === '' || (isDate(on) && on >= today) ? null : 'Pick today or a later date.');
+
+// pause until a chosen day: tomorrow or later (the other pauses run from today)
+export const validatePauseDate = (on, today) => (isDate(on) && on > today ? null : 'Pick tomorrow or a later date.');
 
 // ponytail: 8 fixed cover colours picked by a title hash; real covers come with link import
 const COVERS = ['#2f4f6f', '#3d6b6b', '#6e4a87', '#1f6f8b', '#8c5a2b', '#a8433f', '#2d3a6b', '#4f6b3a'];

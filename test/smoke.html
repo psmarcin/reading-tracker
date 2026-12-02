@@ -310,8 +310,8 @@ try {
   await go('#/book/' + klara.id);
   ok('Pause button, no DNF button on a reading book', !!$('[data-act=pause]') && !$('[data-act=dnf]'));
   await click('[data-act=pause]');
-  ok('Pause options: 1 week, 1 month, Indefinitely, Quit reading', dlg('pause').open && [...dlg('pause').querySelectorAll('.opt b')].map((b) => b.textContent).join() === '1 week,1 month,Indefinitely,Quit reading');
-  ok('each option shows its return date', dlg('pause').textContent.includes(L.pauseEnd(today, 'week').slice(8).replace(/^0/, '')) && dlg('pause').querySelectorAll('.opt small').length === 4);
+  ok('Pause options: 1 week, 1 month, Indefinitely, Quit reading', dlg('pause').open && [...dlg('pause').querySelectorAll('.opt b')].map((b) => b.textContent).join() === '1 week,1 month,Indefinitely,Until a date,Quit reading');
+  ok('each option shows its return date', dlg('pause').textContent.includes(L.pauseEnd(today, 'week').slice(8).replace(/^0/, '')) && dlg('pause').querySelectorAll('.opt small').length === 5);
   await click('[data-kind=week]');
   ok('Pause for a week: leaves Home, returns in 7 days', !dlg('pause').open && !$$('button.book').length && store().books[1].status === 'paused' && store().books[1].pausedUntil === L.addDays(today, 7) && store().books[1].statusLog.at(-1).until === L.addDays(today, 7));
   await go('#/book/' + klara.id);
@@ -330,6 +330,24 @@ try {
   ok('Indefinite pause stores no return date', store().books[1].status === 'paused' && store().books[1].pausedUntil === null);
   await go('#/book/' + klara.id);
   ok('indefinite page says so', $('.pausenote').textContent.includes('until you resume'));
+
+  // --- pause until a date ---
+  await click('[data-act=resume]');
+  const pickPause = async (v) => { const i = dlg('pause').querySelector('input[data-act=pause-date]'); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); await tick(); };
+  await go('#/book/' + klara.id); await click('[data-act=pause]');
+  const pi = dlg('pause').querySelector('input[data-act=pause-date]');
+  ok('until a date: native date input, min tomorrow, transparent over a 44px row', pi.type === 'date' && pi.min === L.addDays(today, 1) && W().getComputedStyle(pi).opacity === '0' && pi.closest('label').getBoundingClientRect().height >= 44 && parseFloat(W().getComputedStyle(pi).fontSize) >= 16);
+  await pickPause(today);
+  ok('until a date: today refused with a message, book stays reading', dlg('pause').open && dlg('pause').querySelector('.msg').textContent.includes('tomorrow') && store().books[1].status === 'reading');
+  await pickPause('');
+  ok('until a date: an empty date is refused too', dlg('pause').open && store().books[1].status === 'reading' && dlg('pause').querySelector('.msg').textContent.length > 0);
+  const pdate = L.addDays(today, 18);
+  await pickPause(pdate);
+  ok('until a date: pauses, leaves Home, stores the date and logs it', !dlg('pause').open && !$$('button.book').length && store().books[1].status === 'paused' && store().books[1].pausedUntil === pdate && store().books[1].statusLog.at(-1).until === pdate);
+  await go('#/book/' + klara.id);
+  ok('until a date: the page says it returns on that date', $('.pausenote').textContent === 'Returns on ' + new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(pdate + 'T12:00')), $('.pausenote').textContent);
+  ok('until a date: returns on that day, not the day before', L.returnPaused(store(), L.addDays(pdate, -1)).returned.length === 0 && L.returnPaused(store(), pdate).returned[0] === klara.id);
+  await click('[data-act=resume]');
 
   // --- paused books return ---
   const paused = (specs) => { let d = v2(specs.map(([id, title]) => ({ id, title, totalPages: 200, createdOn: L.addDays(today, -30) })), []); for (const [id, , until] of specs) d = L.setStatus(d, id, 'paused', L.addDays(today, -7), until); return d; };
@@ -1118,6 +1136,76 @@ try {
     await seedR(null); localStorage.setItem(TK, '{not json'); await open('#/'); await openBook('Timed');
     ok('timer: a damaged value is ignored, Start offered', !!sh().querySelector('[data-act=timer-start]'));
     await click('[data-act=sheet-close]'); localStorage.removeItem(TK);
+  }
+  { // to read
+    const mkT = (id, title, author, extra = {}) => ({ id, title, author, totalPages: 300, createdOn: L.addDays(today, -9), ...extra });
+    const tr = (id, title, author) => mkT(id, title, author, { status: 'toread', statusLog: [{ status: 'toread', on: L.addDays(today, -3) }] });
+    const seedT = (books, entries = []) => { localStorage.setItem('reading-tracker', JSON.stringify(v2(books, entries))); return open('#/'); };
+    // add form
+    localStorage.clear(); await open('#/add'); form = $('form[data-act=add]');
+    ok('to read: add form offers Reading now / To read, Reading now by default, 44px choices', $$('[name=list]').map((r) => r.value).join() === 'reading,toread' && $('[name=list]:checked').value === 'reading' && $$('.seg.two span').every((s) => s.getBoundingClientRect().height >= 44) && $$('.seg.two span').map((s) => s.textContent).join() === 'Reading now,To read');
+    fill(form, { title: 'Default One', author: 'Ann', totalPages: '200' }); form.requestSubmit(); await tick();
+    ok('to read: default add is reading, as before', store().books[0].status === 'reading' && !store().books[0].statusLog.length && $$('button.book').length === 1 && W().location.hash === '#/');
+    await go('#/add'); form = $('form[data-act=add]'); await click('[name=list][value=toread]');
+    fill(form, { title: 'Pile One', author: 'Zed Writer', totalPages: '250' }); form.requestSubmit(); await tick();
+    const p1 = store().books[1];
+    ok('to read: add with To read saves the status, no start date, a log entry', p1.status === 'toread' && p1.startedOn === null && p1.finishedOn === null && p1.statusLog.length === 1 && p1.statusLog[0].status === 'toread' && p1.statusLog[0].on === today && L.validateBlob(store()) === null && store().version === 2, JSON.stringify(p1));
+    await go('#/');
+    ok('to read: Home is unchanged (only the reading book)', $$('button.book').length === 1 && !txt().includes('Pile One'));
+    await go('#/edit/' + p1.id);
+    ok('to read: the choice is only on add, not edit', !$('[name=list]'));
+    // shelf
+    await seedT([mkT('r1', 'Reading A', 'Ann'), tr('t1', 'Pile One', 'Zed Writer'), tr('t2', 'Pile Two', 'Yan Other'), mkT('f1', 'Done Book', 'Dee', { status: 'finished', finishedOn: yest, startedOn: d3 })]);
+    await go('#/shelf');
+    const heads2 = $$('main h2.year, main summary').map((e) => e.textContent.split(' · ')[0]);
+    ok('to read: Shelf shows To read (2) after Currently Reading, before Read', heads2.join('|').startsWith('Currently Reading|To read (2)|Read'), heads2.join('|'));
+    const sec = $$('.sec').find((s) => s.textContent.includes('To read ('));
+    ok('to read: both books with cover, title, author and a Start button', sec.querySelectorAll('.plain').length === 2 && sec.querySelectorAll('.plain .cover').length === 2 && sec.textContent.includes('Pile One') && sec.textContent.includes('Zed Writer') && sec.querySelectorAll('button[data-act=start]').length === 2 && /^#\/book\/t[12]$/.test(sec.querySelector('.plain a').getAttribute('href')));
+    ok('to read: Start is a 44px target and the section is open', [...sec.querySelectorAll('button[data-act=start]')].every((b) => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().width >= 44) && !sec.matches('details'));
+    ok('to read: not in the Read summary or list', $('.lead b').textContent === '1' && !$$('.grp').some((g) => g.textContent.includes('Pile')));
+    const q2 = async (v) => { const i = $('#shelf-q'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); await tick(); };
+    await q2('zed');
+    ok('to read: search by author keeps the book in To read, hides the other', !sec.querySelector('.plain[data-q*="zed"]').hidden && sec.querySelector('.plain[data-q*="yan"]').hidden && !sec.hidden);
+    await q2('nomatchatall');
+    ok('to read: no match hides the section', sec.hidden);
+    await q2('');
+    await seedT([mkT('r1', 'Reading A', 'Ann')]); await go('#/shelf');
+    ok('to read: with none the section is not shown', !txt().includes('To read'));
+    // book page
+    await seedT([mkT('r1', 'Reading A', 'Ann'), tr('t1', 'Pile One', 'Zed Writer')]); await go('#/book/t1');
+    ok('to read: page shows the status To read and Start reading', $('.pill').textContent === 'To read' && $('.pill').classList.contains('toread') && !!$('[data-act=start]') && $('[data-act=start]').textContent === 'Start reading');
+    ok('to read: page has no Log a day, Pause, Finish, Finish by', !$('[data-act=log-book]') && !$('[data-act=pause]') && !$('[data-act=finish]') && !$('#target') && !txt().includes('Finish by'));
+    ok('to read: page still offers Edit and Delete, Back goes to the Shelf', !!$('a[href="#/edit/t1"]') && !!$('[data-act=del-book]') && $('.back').getAttribute('href') === '#/shelf');
+    ok('to read: page shows no progress, log or start date', !$('.meter') && !$('details.log') && !txt().includes('0%'));
+    { const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number), lum = ([r, g, b]) => { const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+      const cs = W().getComputedStyle($('.pill')), a = lum(rgb(cs.color)), b = lum(rgb(cs.backgroundColor)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      ok('to read: pill text contrast at least 4.5:1', ratio >= 4.5, ratio.toFixed(2)); }
+    await click('[data-act=start]');
+    ok('to read: Start reading makes it reading from today and goes Home', store().books[1].status === 'reading' && store().books[1].startedOn === today && store().books[1].statusLog.at(-1).status === 'reading' && W().location.hash === '#/' && $$('button.book').length === 2 && L.validateBlob(store()) === null, JSON.stringify(store().books[1]));
+    await go('#/book/t1');
+    ok('to read: after Start the page is a reading book page', $('.pill').textContent === 'Reading' && !!$('[data-act=log-book]') && !!$('[data-act=pause]') && !$('[data-act=start]'));
+    // start from the shelf
+    await seedT([mkT('r1', 'Reading A', 'Ann'), tr('t1', 'Pile One', 'Zed Writer'), tr('t2', 'Pile Two', 'Yan Other')]); await go('#/shelf');
+    await click('button[data-act=start][data-id=t2]');
+    ok('to read: Start on the Shelf: reading, started today, on Home', store().books[2].status === 'reading' && store().books[2].startedOn === today && W().location.hash === '#/' && $$('button.book').some((b) => b.textContent.includes('Pile Two')) && !$$('button.book').some((b) => b.textContent.includes('Pile One')));
+    await go('#/shelf');
+    ok('to read: the shelf now counts one left', $$('.sec h2.year').some((h) => h.textContent === 'To read (1)'));
+    // leaks: Home, log window, goals, stats, summary, timer
+    await seedT([mkT('r1', 'Reading A', 'Ann'), mkT('r2', 'Reading B', 'Bob'), tr('t1', 'Pile One', 'Zed Writer')], [{ bookId: 'r1', date: yest, page: 40 }]);
+    const homeBefore = txt();
+    ok('to read: Home lists only reading books', $$('button.book').length === 2 && !homeBefore.includes('Pile One'));
+    await click('[data-act=log-open]');
+    ok('to read: the log window book list leaves it out', sh().open && $$('#log .pick, #log button.pick').length === 2 && !sh().textContent.includes('Pile One'), sh().textContent);
+    await click('[data-act=sheet-close]');
+    const withoutT = v2([mkT('r1', 'Reading A', 'Ann'), mkT('r2', 'Reading B', 'Bob')], [{ bookId: 'r1', date: yest, page: 40 }]);
+    ok('to read: goals, streaks and totals come out the same with and without it', JSON.stringify(L.dayProgress(store(), today)) === JSON.stringify(L.dayProgress(withoutT, today)) && JSON.stringify(L.pagesByDay(store())) === JSON.stringify(L.pagesByDay(withoutT)) && JSON.stringify(L.milestones(store(), today)) === JSON.stringify(L.milestones(withoutT, today)) && JSON.stringify(L.yearSummary(store(), today.slice(0, 4))) === JSON.stringify(L.yearSummary(withoutT, today.slice(0, 4))));
+    await go('#/stats');
+    ok('to read: Stats does not mention it', !txt().includes('Pile One'));
+    await go('#/book/t1');
+    ok('to read: the timer cannot run on it (no log button, liveTimer needs reading)', !$('[data-act=log-book]') && !$('[data-act=timer-start]'));
+    ok('to read: an export with the status imports (valid) and old blobs stay valid', L.validateBlob(store()) === null && L.validateBlob(withoutT) === null);
+    ok('to read: book page fits a narrow screen', D().documentElement.scrollWidth <= 390);
+    await go('#/shelf'); ok('to read: shelf fits a narrow screen', D().documentElement.scrollWidth <= 390);
   }
   await nativeChecks();
   { // Reduce Motion (this run): no transition at all
