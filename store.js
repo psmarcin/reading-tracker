@@ -39,6 +39,23 @@ export const save = () => {
 // live binding: other modules read `data` and replace it through setData
 export const setData = (next) => { data = next; };
 
+// reading timer: {bookId, start} (epoch ms) in its own key, outside the blob (exports and imports never carry it)
+export const TIMER = KEY + '-timer';
+export function timer() {
+  try {
+    const t = JSON.parse(localStorage.getItem(TIMER));
+    return t && typeof t.bookId === 'string' && Number.isFinite(t.start) ? t : null;
+  } catch { return null; }
+}
+export const startTimer = (bookId) => { try { localStorage.setItem(TIMER, JSON.stringify({ bookId, start: Date.now() })); } catch { /* ponytail: no storage, no timer */ } };
+export const clearTimer = () => { try { localStorage.removeItem(TIMER); } catch { /* nothing to clear */ } };
+// the timer, unless its book is gone or no longer being read: that one is removed
+export function liveTimer() {
+  const t = timer();
+  if (t && data.books.find((b) => b.id === t.bookId)?.status !== 'reading') { clearTimer(); return null; }
+  return t;
+}
+
 // last export date, kept outside the data blob so a backup never carries its own timestamp
 export const EXPORTED = KEY + '-exported';
 export const lastExport = () => { try { return localStorage.getItem(EXPORTED); } catch { return null; } };

@@ -700,3 +700,16 @@ test('base text size follows the phone body size within 16..20', () => {
   assert.ok(Math.abs(L.baseFontPx(19) - 17.88) < 0.01);
   assert.equal(L.baseFontPx(NaN), 16);
 });
+
+test('reading timer minutes and clock', () => {
+  const s = 1_000_000_000_000;
+  assert.equal(L.timerMinutes(s, s), 1); // 0 s counts as 1
+  assert.equal(L.timerMinutes(s, s + 32 * 60000), 32);
+  assert.equal(L.timerMinutes(s, s + 89 * 1000), 1); // 1.48 min
+  assert.equal(L.timerMinutes(s, s + 90 * 1000), 2); // 1.5 min rounds up
+  assert.equal(L.timerMinutes(s, s - 5000), 1); // clock moved back
+  assert.equal(L.clockText(s, s), '0:00');
+  assert.equal(L.clockText(s, s + 12 * 60000 + 5000), '12:05');
+  assert.equal(L.clockText(s, s + 3600000 + 61000), '1:01:01');
+  assert.equal(L.clockText(s, s - 1000), '0:00');
+});

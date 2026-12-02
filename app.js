@@ -7,7 +7,7 @@ import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.j
 import { resetStats, setPeriodKind, stepPeriod, openDay, stats } from './stats.js';
 import { settings, setField, fieldValue, applyTheme, setTheme } from './settings.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
-import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
+import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet, timerStart, timerDiscard } from './sheet.js';
 import { logScreen, logClick, saveEntry, resetLog, dlgEntry } from './log.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
 
@@ -71,6 +71,8 @@ const click = {
   date(el) { setDate(el.dataset.date); },
   short: shortcut,
   'log-finish': finishSheet,
+  'timer-start': timerStart,
+  'timer-discard': timerDiscard,
   reload() { location.reload(); },
   'edit-day'(el) { setEditDay({ id: el.dataset.id, date: el.dataset.date }); render(); app.querySelector('input[name=day]')?.focus(); },
   'edit-day-cancel'() { setEditDay(null); render(); },

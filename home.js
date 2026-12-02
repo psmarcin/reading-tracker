@@ -1,5 +1,5 @@
 import * as L from './logic.js';
-import { data, lastExport } from './store.js';
+import { data, lastExport, liveTimer } from './store.js';
 import { today, yesterday, esc, fmt, dayTitle, plural, pct, daysAgo, cover, hm, needLine } from './ui.js';
 
 const FORMAT = { paper: 'Paper', ebook: 'E-book', audio: 'Audiobook' };
@@ -7,13 +7,14 @@ const RING = 2 * Math.PI * 40; // circumference of the goal ring (r = 40)
 
 // Currently Reading: one card per reading book in a sideways row
 function readingRow(books, t) {
+  const running = liveTimer()?.bookId;
   const cards = books.map((b) => {
     const audio = b.format === 'audio', left = b.totalPages - L.currentPage(data, b), est = L.estimatedFinish(data, b, t), need = needLine(b, L.paceNeeded(data, b, t));
-    return `<button type="button" class="book card" data-act="log-book" data-id="${b.id}" aria-label="Log ${esc(b.title)}">${cover(b, 'm')}
+    return `<button type="button" class="book card" data-act="log-book" data-id="${b.id}" aria-label="Log ${esc(b.title)}${b.id === running ? ', timer running' : ''}">${cover(b, 'm')}
       <b class="title">${esc(b.title)}</b>
       <span class="sub"><span>${FORMAT[b.format]}</span><span class="pct">${pct(b)}%</span></span>
       <span class="meter"><i style="width: ${pct(b)}%"></i></span>
-      <small>${audio ? hm(left) : left} left${est ? ` · <span class="nw">about ${plural(est.days, 'day')}</span>` : ''}</small>${need ? `<small class="need">${need}</small>` : ''}</button>`;
+      <small>${audio ? hm(left) : left} left${est ? ` · <span class="nw">about ${plural(est.days, 'day')}</span>` : ''}</small>${need ? `<small class="need">${need}</small>` : ''}${b.id === running ? '<small class="timer-mark"><span aria-hidden="true">⏱</span> Timer running</small>' : ''}</button>`;
   }).join('');
   return `<h2 class="label sect">Currently reading</h2><div class="rail">${cards}</div>`;
 }
