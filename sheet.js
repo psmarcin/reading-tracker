@@ -1,78 +1,197 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { today, yesterday, esc, fmt, dayName, dayTitle, plural, find, clone, cover, showToast } from './ui.js';
+import { today, yesterday, esc, fmt, dayName, plural, int, hm, find, clone, cover, showToast } from './ui.js';
 import { render } from './app.js';
 import { setPending, celebrate, openRecap } from './recap.js';
 
-// --- log sheet: every book in progress, one day ---
+// --- log window: one book. A book list first when the reader did not tap a book and 2+ are in progress ---
 
 export const dlgLog = document.getElementById('log');
 const logForm = dlgLog.querySelector('form');
-export const sheet = { date: '', fromBar: false, focus: '', values: {}, errors: {}, note: '' };
-export const sheetVal = (b) => sheet.values[b.id] ?? L.prefillPage(data, b, sheet.date);
+// typed values stay strings; nothing is stored until Save or Finished
+const sheet = { id: '', date: '', fromBar: false, pos: '', h: '', m: '', minutes: '', touched: false, error: '' };
+let scrollY0 = 0, hashAtOpen = '';
 
-export function openSheet({ date, focus, fromBar = false } = {}) {
+const isAudio = (b) => b.format === 'audio';
+const posEmpty = (b) => (isAudio(b) ? !sheet.h && !sheet.m : !sheet.pos);
+// typed position (pages, or minutes for audiobooks); NaN when empty or not a number
+const typed = (b) => (isAudio(b) ? (posEmpty(b) ? NaN : int(sheet.h || '0') * 60 + int(sheet.m || '0')) : int(sheet.pos));
+const current = (b) => L.prefillPage(data, b, sheet.date); // where the day starts: that day's entry, else the page before
+const bounds = (b) => L.pageBounds(data, b, sheet.date);
+// the Minutes field: what the reader typed, else the prefill (audiobook change, book pace), else empty
+const minutesText = (b) => (sheet.touched ? sheet.minutes : String(L.prefillMinutes(data, b, sheet.date, typed(b)) ?? ''));
+const posText = (b, n) => (isAudio(b) ? hm(n) : 'page ' + n);
+
+export function openSheet({ date, id, fromBar = false } = {}) {
   const books = L.readingBooks(data);
   if (!books.length) { location.hash = '#/add'; return; }
-  Object.assign(sheet, { date: date ?? L.preselectDate(today(), new Date().getHours()), fromBar, focus: focus ?? books[0].id, values: {}, errors: {}, note: '' });
-  renderSheet();
+  Object.assign(sheet, { date: date ?? L.preselectDate(today(), new Date().getHours()), fromBar });
+  hashAtOpen = location.hash;
+  scrollY0 = scrollY;
+  document.documentElement.classList.add('locked'); // the page behind must not move (see the close handler)
+  start(id ?? (books.length === 1 ? books[0].id : ''));
   dlgLog.showModal();
+  focusPosition();
 }
 
-// pages read that the value implies: "+24 pages", "no change", or '' while it makes no sense yet
-export function implied(b, v) {
-  const base = L.pageBounds(data, b, sheet.date).min;
-  if (Number.isNaN(v) || v < base) return '';
-  return v === base ? 'no change' : '+' + plural(v - base, 'page');
+function start(id) {
+  Object.assign(sheet, { id, pos: '', h: '', m: '', minutes: '', touched: false, error: '' });
+  renderSheet();
 }
 
-function sheetRow(b) {
-  const v = sheetVal(b), base = L.pageBounds(data, b, sheet.date).min, err = sheet.errors[b.id];
-  const changed = b.id in sheet.values && v !== L.prefillPage(data, b, sheet.date);
-  if (b.id !== sheet.focus) {
-    return `<button type="button" class="lrow" data-act="focus" data-id="${b.id}"><span class="head">${cover(b, 's')}
-      <span class="info"><b>${esc(b.title)}</b><small>${err ? `<span class="msg">${esc(err)}</span>` : `was p. ${base} of ${b.totalPages}`}</small></span>
-      <span class="val"><b>${Number.isNaN(v) ? '–' : v}</b><output class="${changed ? 'on' : ''}">${implied(b, v)}</output></span></span></button>`;
+export function pickBook(id) { start(id); focusPosition(); }
+
+// preventScroll: focusing must not scroll the page behind, or the screen jumps
+function focusPosition() {
+  logForm.elements[sheet.id && isAudio(find(sheet.id)) ? 'h' : 'page']?.focus({ preventScroll: true });
+}
+
+export function setDate(date) {
+  Object.assign(sheet, { date: date && date <= today() ? date : today(), fromBar: false, error: '' });
+  renderSheet();
+}
+
+function renderSheet() {
+  const b = find(sheet.id);
+  if (!b) {
+    logForm.innerHTML = `<span class="grab" aria-hidden="true"></span>
+      <header><h2 id="log-title">Which book?</h2><button type="button" class="x" data-act="sheet-close" aria-label="Close">×</button></header>
+      <div class="picks">${L.readingBooks(data).map((x) => `<button type="button" class="pick" data-act="log-pick" data-id="${x.id}">${cover(x, 's')}
+        <span class="info"><b>${esc(x.title)}</b><small>${isAudio(x) ? hm(L.currentPage(data, x)) + ' of ' + hm(x.totalPages) : 'page ' + L.currentPage(data, x) + ' of ' + x.totalPages}</small></span></button>`).join('')}</div>`;
+    return;
   }
-  return `<div class="lrow focus" data-id="${b.id}"><div class="head">${cover(b, 's')}
-      <span class="info"><b>${esc(b.title)}</b><small>was p. ${base} of ${b.totalPages}</small></span>
-      <span class="val"><input name="page" data-id="${b.id}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Page reached in ${esc(b.title)}" value="${Number.isNaN(v) ? '' : v}"><output class="${changed ? 'on' : ''}">${implied(b, v)}</output></span></div>
-    <div class="steps">${[-1, 1, 10, 25].map((n) => `<button type="button" data-act="step" data-id="${b.id}" data-n="${n}" aria-label="${n > 0 ? 'Add' : 'Remove'} ${plural(Math.abs(n), 'page')}">${n > 0 ? '+' : '−'}${Math.abs(n)}</button>`).join('')}</div>
-    <p class="msg" role="alert">${esc(err || '')}</p>
-    <div class="more"><small>${b.totalPages - (Number.isNaN(v) ? base : v)} pages left</small><a href="#/book/${b.id}">Details</a></div></div>`;
-}
-
-export function renderSheet() {
-  const t = today(), other = sheet.date !== t && sheet.date !== yesterday();
+  const t = today(), other = sheet.date !== t && sheet.date !== yesterday(), base = current(b), audio = isAudio(b);
+  const logged = L.entriesOf(data, b.id).find((e) => e.date === sheet.date);
+  const steps = data.settings.shortcuts[audio ? 'audio' : 'book'];
   // ponytail: transparent native date input over a label, so iOS opens its own picker; no custom calendar
   logForm.innerHTML = `<span class="grab" aria-hidden="true"></span>
-    <header><h2 id="log-title">${sheet.fromBar ? dayTitle(sheet.date) : 'Log reading'}</h2><button type="button" class="x" data-act="sheet-close" aria-label="Close">×</button></header>
+    <header>${cover(b, 's')}<div class="who"><h2 id="log-title">${esc(b.title)}</h2><small>${audio ? 'At ' + hm(base) + ' of ' + hm(b.totalPages) : 'On page ' + base + ' of ' + b.totalPages}</small></div>
+      <button type="button" class="x" data-act="sheet-close" aria-label="Close">×</button></header>
     <div class="dates" role="group" aria-label="Day to log">
       <button type="button" data-act="date" data-date="${yesterday()}" aria-pressed="${sheet.date === yesterday()}">Yesterday</button>
       <button type="button" data-act="date" data-date="${t}" aria-pressed="${sheet.date === t}">Today</button>
       <label class="other${other ? ' on' : ''}"><span>${other ? fmt(sheet.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Other'}</span><input type="date" data-act="pick" aria-label="Other day" max="${t}" value="${sheet.date}"></label>
     </div>
-    ${L.readingBooks(data).map(sheetRow).join('')}
-    <p class="msg" role="alert">${esc(sheet.note)}</p>
-    <button class="save">Save for ${dayName(sheet.date)}</button>`;
+    ${logged ? `<p class="logged">Logged ${dayName(sheet.date)}: ${posText(b, logged.page)}${logged.minutes == null ? '' : ' · ' + logged.minutes + ' min'}. Saving replaces the ${audio ? 'position' : 'page'} and adds the minutes.</p>` : ''}
+    <div class="field"><span class="label" id="pos-label">${audio ? 'Current position' : 'Page'}</span>
+      ${audio
+        ? `<div class="hm" role="group" aria-labelledby="pos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" placeholder="${Math.floor(base / 60)}" value="${esc(sheet.h)}"><span>h</span>
+          <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" placeholder="${String(base % 60).padStart(2, '0')}" value="${esc(sheet.m)}"><span>min</span></div>`
+        : `<input name="page" class="pos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${esc(sheet.pos)}">`}
+    </div>
+    <div class="shorts">${steps.map((n) => `<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`).join('')}</div>
+    <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${esc(minutesText(b))}"></label>
+    <p class="calc" id="calc" aria-live="polite"></p>
+    <p class="msg" role="alert">${esc(sheet.error)}</p>
+    <div class="actions"><button type="button" class="quiet" data-act="log-finish">Finished</button><button class="save">Save</button></div>`;
+  updateCalc();
+}
+
+// everything that follows the typed values, without redrawing (the keyboard stays up)
+function updateCalc() {
+  const b = find(sheet.id);
+  if (!b) return;
+  if (!sheet.touched) logForm.elements.minutes.value = minutesText(b);
+  const v = typed(b), read = v - current(b), m = int(logForm.elements.minutes.value);
+  let text = '';
+  if (!Number.isNaN(read) && read >= 0) {
+    const share = L.entryProgress({ minutes: Number.isNaN(m) ? null : m }, read, b, L.goalOn(data.settings, sheet.date));
+    text = (read === 0 ? 'No change' : '+' + (isAudio(b) ? read + ' min' : plural(read, 'page'))) + ' · adds ' + Math.round(share * 100) + '% of the goal';
+  }
+  logForm.querySelector('#calc').textContent = text;
+  logForm.querySelector('.msg').textContent = sheet.error;
+}
+
+function setPosition(b, n) {
+  if (isAudio(b)) {
+    Object.assign(sheet, { h: String(Math.floor(n / 60)), m: String(n % 60) });
+    logForm.elements.h.value = sheet.h;
+    logForm.elements.m.value = sheet.m;
+  } else {
+    sheet.pos = String(n);
+    logForm.elements.page.value = sheet.pos;
+  }
+}
+
+export function shortcut(el) {
+  const b = find(sheet.id), v = typed(b);
+  setPosition(b, L.applyShortcut(Number.isNaN(v) ? current(b) : v, Number(el.dataset.n), bounds(b)));
+  sheet.error = '';
+  updateCalc();
+}
+
+dlgLog.addEventListener('input', (e) => {
+  const { name, value } = e.target;
+  if (name === 'minutes') Object.assign(sheet, { minutes: value, touched: value !== '' }); // typed values are never overwritten by a prefill
+  else if (name === 'page') sheet.pos = value;
+  else if (name === 'h' || name === 'm') sheet[name] = value;
+  else return;
+  sheet.error = '';
+  updateCalc();
+});
+
+// the reason a position cannot be stored, or null
+function problem(b, v, minutes) {
+  const err = L.validatePage(data, b, sheet.date, v, today());
+  if (Number.isNaN(minutes)) return 'Minutes must be a whole number.';
+  if (!err || !isAudio(b)) return err;
+  const { min, max } = bounds(b);
+  if (Number.isNaN(v)) return 'Enter whole hours and minutes.';
+  return err.startsWith('Page') ? `Position must be ${min === max ? hm(min) : 'between ' + hm(min) + ' and ' + hm(max)} for that day.` : err;
+}
+
+// stores the typed entry: {before, ms, read}, 'same' when nothing changed and the reader is finishing, or false with the reason shown
+function commit(b, finishing) {
+  const fail = (msg) => { sheet.error = msg; updateCalc(); return false; };
+  if (posEmpty(b)) return finishing ? 'same' : fail(isAudio(b) ? 'Enter where you are in the audiobook.' : 'Enter the page you reached.');
+  const v = typed(b), raw = logForm.elements.minutes.value.trim(), minutes = raw === '' ? null : int(raw);
+  const err = problem(b, v, minutes);
+  if (err) return fail(err);
+  if (v === current(b) && minutes == null) return finishing ? 'same' : fail('Nothing changed yet. Enter the page you reached.');
+  const read = v - current(b), before = clone(data), ms = L.milestones(data, today());
+  setData(L.logEntry(data, b.id, sheet.date, v, minutes));
+  save();
+  return { before, ms, read };
+}
+
+function afterSave(b, r) {
+  showToast('Saved · +' + (isAudio(b) ? r.read + ' min' : plural(r.read, 'page')) + ' in ' + b.title, r.before);
+  render();
+  return L.crossed(r.ms, L.milestones(data, today()));
 }
 
 export function saveSheet() {
-  const res = L.applyLog(data, sheet.date, sheet.values, today());
-  if (res.errors) {
-    Object.assign(sheet, { errors: res.errors, focus: Object.keys(res.errors)[0], note: '' });
-    return renderSheet();
-  }
-  if (!res.changed.length) { sheet.note = 'Nothing changed yet. Use the buttons or type the page you reached.'; return renderSheet(); }
-  const before = clone(data), date = sheet.date, ms = L.milestones(data, today());
-  setData(res.data);
-  save();
+  const b = find(sheet.id), r = b && commit(b, false);
+  if (!r) return;
+  const date = sheet.date;
   dlgLog.close();
-  const reads = res.changed.map((id) => [find(id), L.bookLog(data, find(id)).find((r) => r.date === date).read]);
-  const total = reads.reduce((n, [, r]) => n + r, 0);
-  showToast('Saved · +' + plural(total, 'page') + ' in ' + (reads.length === 1 ? reads[0][0].title : reads.length + ' books'), before);
-  render();
-  const done = reads.map(([b]) => b).find((b) => L.entriesOf(data, b.id).find((e) => e.date === date)?.page === b.totalPages);
-  const reached = L.crossed(ms, L.milestones(data, today()));
-  if (done) { setPending(reached); openRecap(done, date); } else celebrate(reached);
+  const reached = afterSave(b, r);
+  if (L.entriesOf(data, b.id).find((e) => e.date === date)?.page === b.totalPages) { setPending(reached); openRecap(b, date); } else celebrate(reached);
 }
+
+// Finished: saves what the reader typed if it changed, then the recap with the selected day as finish date
+export function finishSheet() {
+  const b = find(sheet.id), r = b && commit(b, true);
+  if (!r) return;
+  const date = sheet.date;
+  dlgLog.close();
+  const reached = r === 'same' ? null : afterSave(b, r);
+  setPending(reached);
+  openRecap(b, date);
+}
+
+// --- still page behind the window ---
+
+dlgLog.addEventListener('close', () => {
+  document.documentElement.classList.remove('locked');
+  dlgLog.style.removeProperty('--kb');
+  scrollTo(0, location.hash === hashAtOpen ? scrollY0 : 0); // a route change has its own scroll
+});
+
+// iOS leaves the layout viewport under the keyboard: lift the sheet above it, only while the keyboard is up (unverified on their iOS)
+const lift = () => {
+  const kb = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop);
+  dlgLog.style.setProperty('--kb', (kb > 120 ? kb : 0) + 'px');
+};
+visualViewport?.addEventListener('resize', lift);
+visualViewport?.addEventListener('scroll', lift);

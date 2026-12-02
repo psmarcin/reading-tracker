@@ -56,6 +56,6 @@ export function renderRecap() {
     : `<p class="recap-title" style="color: var(--text); font-size: 2.2rem">How was it?</p>${cover(b, 'm')}
       ${rateButtons(recap.rating, 'recap-rate')}<small>Optional. You can change it later.</small>
       <label>Finished on <input type="date" id="recap-date" max="${today()}" value="${recap.date}"></label>
-      <div class="recap-actions"><button type="button" data-act="recap-done">Add to shelf</button>${later}</div>`;
+      <div class="recap-actions"><button type="button" data-act="recap-done">Done</button>${later}</div>`;
   dlgRecap.innerHTML = `<div>${dots}${body}</div>`;
 }

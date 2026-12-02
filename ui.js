@@ -10,6 +10,8 @@ export const fmt = (d, opts = { day: 'numeric', month: 'short', year: 'numeric' 
   new Date(d + 'T12:00:00').toLocaleDateString('en-GB', opts);
 export const dayName = (d) => (d === today() ? 'today' : d === yesterday() ? 'yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }));
 export const dayTitle = (d) => fmt(d, { weekday: 'long' }) + ', ' + fmt(d, { day: 'numeric', month: 'short' });
+// audiobook position in minutes as "2 h 05 min"
+export const hm = (n) => Math.floor(n / 60) + ' h ' + String(n % 60).padStart(2, '0') + ' min';
 export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const ordinal = (n) => n + ((n % 10 === 1 && n % 100 !== 11) ? 'st' : (n % 10 === 2 && n % 100 !== 12) ? 'nd' : (n % 10 === 3 && n % 100 !== 13) ? 'rd' : 'th');
 export const int = (s) => (/^[0-9]+$/.test(String(s).trim()) ? Number(s) : NaN);

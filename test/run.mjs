@@ -69,5 +69,7 @@ try {
 const bad = lines.filter((l) => l.startsWith('FAIL') || l.startsWith('ERROR'));
 const pass = lines.filter((l) => l.startsWith('PASS')).length;
 for (const l of bad) console.log(l);
+const at = lines.findIndex((l) => l.startsWith('ERROR')); // the stack follows on the next lines
+if (at >= 0) console.log(lines.slice(at + 1).join('\n'));
 console.log(`${pass} passed, ${bad.length} failed`);
 process.exit(bad.length || !lines.includes('DONE') ? 1 : 0);

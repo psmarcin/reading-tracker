@@ -18,7 +18,11 @@ const fill = (form, vals) => { for (const [k, v] of Object.entries(vals)) form.e
 const today = L.localDate(new Date()), yest = L.addDays(today, -1), d2 = L.addDays(today, -2), d3 = L.addDays(today, -3);
 // a complete version 2 blob from short descriptions
 const v2 = (books, entries) => ({ version: 2, settings: L.defaultSettings(), books: books.map((b) => L.newBook(b)), entries: entries.map((e) => ({ minutes: null, ...e })) });
-const val = (id) => sh().querySelector('.lrow[data-id="' + id + '"] input, .lrow[data-id="' + id + '"] .val b');
+const type = (name, v) => { const i = sh().querySelector('[name="' + name + '"]'); i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true })); };
+const calc = () => sh().querySelector('#calc').textContent, msg = () => sh().querySelector('.msg').textContent;
+const openBook = (title) => click($$('button.book').find((b) => b.textContent.includes(title)));
+const setDay = async (d) => { if (d === today || d === yest) await click('[data-act=date][data-date="' + d + '"]'); else { const o = sh().querySelector('.dates input'); o.value = d; o.dispatchEvent(new Event('change', { bubbles: true })); await tick(); } };
+const pressed = () => sh().querySelector('.dates [aria-pressed=true]')?.textContent;
 const save = async () => { sh().querySelector('form').requestSubmit(); await tick(); };
 try {
   localStorage.clear();
@@ -34,64 +38,82 @@ try {
   const [wind, klara] = store().books;
   ok('two books listed, escaped, cover colour stable', $$('button.book').length === 2 && txt().includes('Klara <i>') && $('button.book .cover').getAttribute('style').includes(L.coverColor(wind.title)) || $$('button.book .cover')[1].getAttribute('style').includes(L.coverColor(wind.title)));
 
-  // open from a book: focused
-  await click($$('button.book').find((b) => b.textContent.includes('Wind')));
-  ok('opened from a book focuses it', sh().open && sh().querySelector('.lrow.focus').dataset.id === wind.id);
-  ok('day defaults by clock', sh().querySelector('.dates [aria-pressed=true]').textContent === (new Date().getHours() < 12 ? 'Yesterday' : 'Today'));
-  await click('[data-act=date][data-date="' + yest + '"]');
-  await click('[data-act=step][data-n="25"]'); await click('[data-act=step][data-n="-1"]');
-  ok('steps', val(wind.id).value === '424' && sh().querySelector('.lrow.focus output').textContent === '+24 pages', sh().querySelector('.lrow.focus output').textContent);
-  // focus the other book: typed value kept
-  await click('.lrow[data-id="' + klara.id + '"]');
-  ok('choosing the book keeps the other value', sh().querySelector('.lrow.focus').dataset.id === klara.id && val(wind.id).textContent === '424');
-  const inp = val(klara.id); inp.value = '40'; inp.dispatchEvent(new Event('input', { bubbles: true }));
-  ok('live pages read', sh().querySelector('.lrow.focus output').textContent === '+40 pages');
-  inp.value = '400'; inp.dispatchEvent(new Event('input', { bubbles: true }));
-  await save();
-  ok('one invalid row blocks all', sh().open && store().entries.length === 0 && sh().querySelector('.lrow.focus .msg').textContent.includes('between 0 and 303'), sh().querySelector('.lrow.focus .msg')?.textContent);
-  const inp2 = val(klara.id); inp2.value = '40'; inp2.dispatchEvent(new Event('input', { bubbles: true }));
-  await save();
-  ok('two books at once', !sh().open && store().entries.length === 2 && store().entries.every((e) => e.date === yest));
-  ok('toast with undo', !toast().hidden && toast().textContent.includes('+64 pages in 2 books'), toast().textContent);
+  // --- log window: one book ---
+  await openBook('Wind');
+  ok('opened from a book: that book, no list', sh().open && sh().querySelector('h2').textContent === 'Wind' && !sh().querySelector('.picks'));
+  const seq = [...sh().querySelectorAll('.dates, [name=page], .shorts, [name=minutes], #calc, [data-act=log-finish], .save')].map((e) => (e.matches('.dates') ? 'date' : e.name === 'page' ? 'page' : e.matches('.shorts') ? 'short' : e.name === 'minutes' ? 'min' : e.id === 'calc' ? 'calc' : e.matches('.save') ? 'save' : 'fin'));
+  ok('form order', seq.join() === 'date,page,short,min,calc,fin,save', seq.join());
+  ok('Finished and Save side by side, no steppers', sh().querySelector('.actions [data-act=log-finish]') && sh().querySelector('.actions .save') && !sh().querySelector('[data-n="-1"], [data-n="1"]'));
+  ok('day defaults by clock', pressed() === (new Date().getHours() < 12 ? 'Yesterday' : 'Today'));
+  ok('no future dates', sh().querySelector('.dates input').max === today);
+  ok('shortcuts from settings', sh().querySelector('.shorts').textContent.replace(/\s+/g, '') === '+10+25');
+  ok('minutes start empty without pace', sh().querySelector('[name=minutes]').value === '');
+  await setDay(yest);
+  await click('[data-act=short][data-n="25"]');
+  ok('shortcut adds to the current position', sh().querySelector('[name=page]').value === '425' && calc().startsWith('+25 pages'), calc());
+  type('page', 410); await click('[data-act=short][data-n="10"]');
+  ok('shortcut adds to the typed value', sh().querySelector('[name=page]').value === '420');
+  type('page', 650); await click('[data-act=short][data-n="25"]');
+  ok('shortcut clamps to the last page', sh().querySelector('[name=page]').value === '662');
+  type('page', 414);
+  ok('live pages read and goal share', calc().includes('+14 pages') && calc().includes('140%'), calc());
+  type('page', 424); type('minutes', 30);
+  ok('typed minutes count toward the share', calc().includes('+24 pages') && calc().includes('300%'), calc());
+  type('page', 700); await save();
+  ok('invalid page stores nothing and shows the range', sh().open && store().entries.length === 0 && msg().includes('between 400 and 662'), msg());
+  type('page', 424); type('minutes', 'x'); await save();
+  ok('invalid minutes stores nothing', sh().open && store().entries.length === 0 && msg().includes('Minutes'), msg());
+  type('minutes', 30); await save();
+  ok('save stores page and minutes', !sh().open && JSON.stringify(store().entries) === JSON.stringify([{ bookId: wind.id, date: yest, page: 424, minutes: 30 }]), JSON.stringify(store().entries));
+  ok('toast with undo', !toast().hidden && toast().textContent.includes('+24 pages'), toast().textContent);
   await click('[data-act=undo]');
   ok('undo a log', store().entries.length === 0 && toast().hidden);
 
-  // nothing changed note
+  // nothing typed: no save
+  await openBook('Klara'); await save();
+  ok('nothing typed is not saved', sh().open && store().entries.length === 0 && msg().includes('Enter the page'), msg());
+  await click('[data-act=sheet-close]');
+
+  // two books: each by its own Save; the list puts the most recently logged first
+  await openBook('Klara'); await setDay(d2); type('page', 40); await save();
+  await openBook('Wind'); await setDay(yest); type('page', 424); await save();
+  ok('two books, each by its own Save', store().entries.length === 2 && store().entries.find((e) => e.bookId === klara.id).date === d2 && store().entries.find((e) => e.bookId === wind.id).date === yest);
   await click('nav .fab');
-  ok('Log button focuses a book', sh().open && !!sh().querySelector('.lrow.focus'));
-  await save();
-  ok('nothing changed note', sh().open && sh().querySelector('form > .msg').textContent.includes('Nothing changed'));
+  ok('Log button lists the books, most recently logged first', !!sh().querySelector('.picks') && $$('#log .pick').map((p) => p.querySelector('b').textContent).join() === 'Wind,Klara <i>', $$('#log .pick').map((p) => p.textContent).join());
+  await click($$('#log .pick')[1]);
+  ok('choosing the second book opens its window', sh().querySelector('h2').textContent === 'Klara <i>' && !sh().querySelector('.picks'));
   await click('[data-act=sheet-close]');
 
   // build days: d3, d2 then yesterday open
+  localStorage.setItem('reading-tracker', JSON.stringify({ ...store(), entries: [] })); await open('#/');
   for (const [d, p] of [[d3, 410], [d2, 420]]) {
-    await click('nav .fab'); const o = sh().querySelector('.dates input'); o.value = d; o.dispatchEvent(new Event('change', { bubbles: true })); await tick();
-    await click('.lrow[data-id="' + wind.id + '"]'.replace('.lrow', '.lrow')).catch(() => {});
-    if (sh().querySelector('.lrow.focus').dataset.id !== wind.id) await click('.lrow[data-id="' + wind.id + '"]');
-    const i = val(wind.id); i.value = String(p); i.dispatchEvent(new Event('input', { bubbles: true })); await save();
+    await openBook('Wind'); await setDay(d); type('page', p); await save();
   }
-  ok('older dates saved', store().entries.filter((e) => e.bookId === wind.id).map((e) => e.page).join() === '410,420');
+  ok('older dates saved', store().entries.filter((e) => e.bookId === wind.id).map((e) => e.page).join() === '410,420' && store().entries.every((e) => e.date !== yest));
   ok('yesterday open bar + nudge tile', !!$('.bars .open') && txt().includes('yesterday still counts') && $('.hero .status').textContent.includes('is open'), txt());
   await click('.bars .open');
-  ok('tap a day opens sheet titled with it', sh().open && sh().querySelector('h2').textContent === L.addDays(today, -1) && false || sh().querySelector('h2').textContent.includes(',') && sh().querySelector('.dates [aria-pressed=true]').textContent === 'Yesterday');
+  ok('day bar asks which book first', !!sh().querySelector('.picks') && $$('#log .pick').length === 2);
+  await click($$('#log .pick')[0]);
+  ok('then opens with that day selected', pressed() === 'Yesterday' && sh().querySelector('h2').textContent === 'Wind');
   await click('[data-act=sheet-close]');
   const tiles = $$('.tiles b').map((b) => b.textContent).join();
   const days = L.pagesByDay(store()), goal = L.dayProgress(store());
   ok('home tiles', tiles === [days[today] || 0, L.currentStreak(goal, today).count, L.daysReadInYear(goal, today)].join() && L.currentStreak(goal, today).count === 2, tiles);
 
   // finish via last page: decline, then finish with rating, undo
-  const logPage = async (p) => { await click($$('button.book').find((b) => b.textContent.includes('Wind'))); await click('[data-act=date][data-date="' + yest + '"]'); const i = val(wind.id); i.value = String(p); i.dispatchEvent(new Event('input', { bubbles: true })); await save(); };
+  const logPage = async (p) => { await openBook('Wind'); await setDay(yest); type('page', p); await save(); };
   await logPage(662);
   ok('recap opens on last page', rc().open && rc().textContent.includes('Finished.'));
   await click('[data-act=recap-cancel]');
   ok('declines the prompt', !rc().open && store().books[0].status === 'reading' && store().entries.some((e) => e.date === yest && e.page === 662));
-  await click($$('button.book').find((b) => b.textContent.includes('Wind'))); await click('[data-act=sheet-close]');
+  await openBook('Wind'); await click('[data-act=sheet-close]');
   await go('#/book/' + wind.id); await click('[data-act=finish]');
   ok('manual finish opens recap with last entry date', rc().open);
   await click('[data-act=recap-next]');
   ok('recap numbers', rc().textContent.includes('262') && rc().textContent.includes('Reading days'), rc().textContent.replace(/\s+/g, ' '));
   await click('[data-act=recap-next]');
   ok('recap date defaults to last entry', $('#recap-date').value === yest);
+  ok('recap ends with Done', $('[data-act=recap-done]').textContent === 'Done');
   await click('[data-act=recap-rate][data-n="4"]');
   await click('[data-act=recap-done]');
   ok('finish with rating', store().books[0].status === 'finished' && store().books[0].rating === 4 && store().books[0].finishedOn === yest && !rc().open);
@@ -107,7 +129,7 @@ try {
   await go('#/shelf');
   ok('rating from detail shows on shelf', $('.lead').textContent.includes('average ★ 5') && $$('.grid .stars').length === 1);
   await click('nav .fab');
-  ok('Log from shelf', sh().open); await click('[data-act=sheet-close]');
+  ok('Log from shelf', sh().open && sh().querySelector('h2').textContent === 'Klara <i>'); await click('[data-act=sheet-close]');
   const readingNow = $$('h2.year').find((h) => h.textContent === 'Reading now');
   ok('shelf shows reading now, not counted', !!readingNow && readingNow.nextElementSibling.querySelectorAll('a').length === 1 && $('.lead b').textContent === '1');
   await click(readingNow.nextElementSibling.querySelector('a'));
@@ -181,11 +203,113 @@ try {
   await click('tr[data-date="' + d3 + '"] button.cell'); f2 = $('form[data-act=edit-day-save]'); f2.day.value = '310'; f2.requestSubmit(); await tick();
   ok('edit: minutes stay when only the page changes', store().entries.find((e) => e.date === d3).page === 310 && store().entries.find((e) => e.date === d3).minutes === 40);
 
+  // --- log window details ---
+  const seed = (books, entries, settings) => { const d = v2(books, entries); if (settings) d.settings = { ...d.settings, ...settings }; localStorage.setItem('reading-tracker', JSON.stringify(d)); return open('#/'); };
+  // one book in progress: no list
+  await seed([{ id: 'p', title: 'Pace', totalPages: 662, createdOn: L.addDays(today, -9) }],
+    [{ bookId: 'p', date: d3, page: 100, minutes: 40 }, { bookId: 'p', date: d2, page: 120, minutes: 30 }, { bookId: 'p', date: yest, page: 140, minutes: 30 }]);
+  await click('nav .fab');
+  ok('one book in progress: Log opens its window, no list', sh().open && !sh().querySelector('.picks') && sh().querySelector('h2').textContent === 'Pace');
+  await setDay(today);
+  type('page', 160);
+  ok('pace prefill', sh().querySelector('[name=minutes]').value === '30' && calc().includes('+20 pages'), sh().querySelector('[name=minutes]').value);
+  type('minutes', 45); type('page', 170);
+  ok('a typed value is never overwritten', sh().querySelector('[name=minutes]').value === '45');
+  type('minutes', ''); type('page', 180);
+  ok('clearing the minutes lets the pace prefill again', sh().querySelector('[name=minutes]').value === '60');
+  type('page', 650); await click('[data-act=short][data-n="25"]');
+  ok('shortcut clamps in the window', sh().querySelector('[name=page]').value === '662');
+  await click('[data-act=sheet-close]');
+
+  // no pace yet; goal of the selected day
+  await seed([{ id: 'n', title: 'Plain', totalPages: 300, createdOn: L.addDays(today, -9) }, { id: 'o', title: 'Other', totalPages: 300, createdOn: L.addDays(today, -8) }], [{ bookId: 'n', date: d3, page: 100 }],
+    { goals: [{ from: null, pages: 10, minutes: 10 }, { from: today, pages: 20, minutes: 20 }], shortcuts: { book: [5, 50], audio: [15, 30] } });
+  await openBook('Plain'); await setDay(yest);
+  ok('shortcuts follow the settings', sh().querySelector('.shorts').textContent.replace(/\s+/g, '') === '+5+50');
+  type('page', 114);
+  ok('no pace: minutes empty', sh().querySelector('[name=minutes]').value === '');
+  ok('share of the selected day goal (yesterday: 10 pages)', calc().includes('140%'), calc());
+  await setDay(today);
+  ok('share follows the day (today: 20 pages)', calc().includes('70%'), calc());
+  await setDay(d2); await setDay('1999-01-01');
+  ok('Other date chip shows the picked day', pressed() === undefined && sh().querySelector('.dates .other.on'));
+  await setDay(d2);
+  type('page', 99); await save();
+  ok('before the page already reached is refused', sh().open && msg().includes('between 100') , msg());
+  await click('[data-act=sheet-close]');
+
+  // audiobooks: position in hours and minutes
+  await seed([{ id: 'a', title: 'Long', format: 'audio', totalPages: 970, createdOn: L.addDays(today, -9) }, { id: 'b', title: 'Short', format: 'audio', totalPages: 600, createdOn: L.addDays(today, -8) }],
+    [{ bookId: 'a', date: d2, page: 312 }, { bookId: 'b', date: d2, page: 120 }]);
+  await openBook('Long'); await setDay(yest);
+  ok('audiobook: position in hours and minutes, no page field', !!sh().querySelector('[name=h]') && !!sh().querySelector('[name=m]') && !sh().querySelector('[name=page]') && sh().textContent.includes('Current position'));
+  ok('audiobook shortcuts in minutes', sh().querySelector('.shorts').textContent.replace(/\s+/g, '') === '+15min+30min');
+  await click('[data-act=short][data-n="30"]');
+  ok('audiobook shortcut adds to the current position', sh().querySelector('[name=h]').value === '5' && sh().querySelector('[name=m]').value === '42' && sh().querySelector('[name=minutes]').value === '30');
+  type('h', 16); type('m', 30); await save();
+  ok('audiobook beyond the end refused', sh().open && msg().includes('16 h 10 min') && store().entries.length === 2, msg());
+  type('h', 5); type('m', 37);
+  ok('audiobook minutes prefill with the change', sh().querySelector('[name=minutes]').value === '25' && calc().includes('+25 min'), calc());
+  type('minutes', 20); await save();
+  ok('audiobook saved as minutes with time spent', !sh().open && JSON.stringify(store().entries.find((e) => e.bookId === 'a' && e.date === yest)) === JSON.stringify({ bookId: 'a', date: yest, page: 337, minutes: 20 }), JSON.stringify(store().entries));
+  ok('audiobook toast in minutes', toast().textContent.includes('+25 min'), toast().textContent);
+  await openBook('Short'); await setDay(yest);
+  ok('audiobook placeholder shows where it stands', sh().querySelector('[name=h]').placeholder === '2' && sh().querySelector('[name=m]').placeholder === '00');
+  type('h', 2); type('m', 25);
+  ok('audiobook prefill 2 h 00 to 2 h 25', sh().querySelector('[name=minutes]').value === '25');
+  await click('[data-act=sheet-close]');
+
+  // the same book on the same day again
+  await seed([{ id: 's', title: 'Same', totalPages: 662, createdOn: L.addDays(today, -9) }], [{ bookId: 's', date: today, page: 120, minutes: 15 }]);
+  await click('nav .fab'); await setDay(today);
+  ok('same day: existing entry shown with the rule', sh().querySelector('.logged')?.textContent.includes('Logged today: page 120 · 15 min') && sh().querySelector('.logged').textContent.includes('replaces the page and adds the minutes'), sh().querySelector('.logged')?.textContent);
+  await setDay(yest);
+  ok('no notice on a day without an entry', !sh().querySelector('.logged'));
+  await setDay(today); type('page', 140); type('minutes', 20); await save();
+  ok('same day: one entry, latest page, minutes added', JSON.stringify(store().entries) === JSON.stringify([{ bookId: 's', date: today, page: 140, minutes: 35 }]), JSON.stringify(store().entries));
+
+  // Finished from the window
+  const fin = () => seed([{ id: 'f', title: 'Fin', totalPages: 662, createdOn: L.addDays(today, -9) }, { id: 'g', title: 'Gee', totalPages: 300, createdOn: L.addDays(today, -8) }], [{ bookId: 'f', date: d2, page: 600 }]);
+  await fin(); await openBook('Fin'); await setDay(yest); type('page', 650); type('minutes', 20);
+  await click('[data-act=log-finish]');
+  ok('Finished saves the typed entry and opens the recap', !sh().open && rc().open && store().entries.some((e) => e.bookId === 'f' && e.date === yest && e.page === 650 && e.minutes === 20) && store().books[0].status === 'reading');
+  await click('[data-act=recap-next]'); await click('[data-act=recap-next]');
+  ok('recap finish date is the selected day, last button Done', $('#recap-date').value === yest && $('[data-act=recap-done]').textContent === 'Done');
+  await click('[data-act=recap-done]');
+  ok('Done finishes with that date', store().books[0].status === 'finished' && store().books[0].finishedOn === yest && !rc().open);
+  await fin(); await openBook('Fin'); await setDay(d2);
+  await click('[data-act=log-finish]');
+  ok('Finished with nothing typed saves nothing', rc().open && store().entries.length === 1);
+  await click('[data-act=recap-cancel]');
+  await openBook('Fin'); type('page', 700); await click('[data-act=log-finish]');
+  ok('Finished with an invalid page blocks', sh().open && !rc().open && msg().includes('between'), msg());
+  await click('[data-act=sheet-close]');
+  await openBook('Fin'); await setDay(yest); type('page', 662); await save();
+  ok('saving the last page still opens the recap', rc().open && store().books[0].status === 'reading'); await click('[data-act=recap-cancel]');
+
+  // the page behind the window stays still
+  await seed(Array.from({ length: 12 }, (_, i) => ({ id: 'k' + i, title: 'Book ' + i, totalPages: 300, createdOn: L.addDays(today, -i - 1) })), []);
+  const doc = () => W().document.documentElement, barsTop = () => $('.bars').getBoundingClientRect().top;
+  W().scrollTo(0, 150); await tick();
+  const y0 = W().scrollY, top0 = barsTop();
+  ok('home is scrollable for the check', y0 > 0, String(y0));
+  await openBook('Book 10');
+  ok('page scroll locked while open', doc().classList.contains('locked') && W().getComputedStyle(doc()).overflow === 'hidden' && W().scrollY === y0, W().scrollY + '');
+  type('page', 12); await tick();
+  ok('typing does not move the page', W().scrollY === y0 && barsTop() === top0, W().scrollY + ' ' + barsTop());
+  sh().style.setProperty('--kb', '300px');
+  ok('keyboard lift moves the sheet up', W().getComputedStyle(sh()).marginBottom === '300px', W().getComputedStyle(sh()).marginBottom);
+  await click('[data-act=sheet-close]');
+  ok('closing restores scroll and layout', !doc().classList.contains('locked') && W().scrollY === y0 && barsTop() === top0 && sh().style.getPropertyValue('--kb') === '', W().scrollY + ' ' + barsTop());
+  W().scrollTo(0, 0); await tick();
+  await click('nav .fab'); await click('#log .pick'); type('page', 5); await click('[data-act=sheet-close]');
+  ok('from the top: unchanged', W().scrollY === 0);
+
   // --- milestones ---
   const ms = (n, gapYesterday) => v2([{ id: 'm', title: 'Mile', totalPages: 900, createdOn: L.addDays(today, -20) }],
     Array.from({ length: n }, (_, i) => ({ bookId: 'm', date: L.addDays(today, i - n - (gapYesterday ? 1 : 0)), page: 10 * (i + 1) })));
   const mileOpen = () => D().getElementById('milestone').open;
-  const logFor = async (day, page) => { await click('nav .fab'); await click('[data-act=date][data-date="' + day + '"]'); const i = val('m'); i.value = String(page); i.dispatchEvent(new Event('input', { bubbles: true })); await save(); };
+  const logFor = async (day, page) => { await click('nav .fab'); await setDay(day); type('page', page); await save(); };
   localStorage.setItem('reading-tracker', JSON.stringify(ms(6, false))); await open('#/');
   await logFor(today, 70);
   ok('milestone: seventh day', mileOpen() && D().getElementById('milestone').textContent.includes('days in a row') && D().getElementById('milestone').textContent.includes('7'));

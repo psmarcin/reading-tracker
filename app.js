@@ -6,7 +6,7 @@ import { addBook } from './add.js';
 import { shelfScreen } from './shelf.js';
 import { statsMonth, setStatsMonth, stats } from './stats.js';
 import { setEditDay, detail } from './detail.js';
-import { dlgLog, sheet, sheetVal, openSheet, implied, renderSheet, saveSheet } from './sheet.js';
+import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
 
 const app = document.getElementById('app');
@@ -58,18 +58,13 @@ const submit = {
 
 const click = {
   'log-open'() { openSheet(); },
-  'log-book'(el) { openSheet({ focus: el.dataset.id }); },
+  'log-book'(el) { openSheet({ id: el.dataset.id }); },
+  'log-pick'(el) { pickBook(el.dataset.id); },
   'log-day'(el) { openSheet({ date: el.dataset.date, fromBar: true }); },
   'sheet-close'() { dlgLog.close(); },
-  focus(el) { sheet.focus = el.dataset.id; renderSheet(); },
-  date(el) { Object.assign(sheet, { date: el.dataset.date, fromBar: false, errors: {}, note: '' }); renderSheet(); },
-  step(el, book) {
-    const { min, max } = L.pageBounds(data, book, sheet.date), v = sheetVal(book);
-    sheet.values[book.id] = Math.min(max, Math.max(min, (Number.isNaN(v) ? min : v) + Number(el.dataset.n)));
-    delete sheet.errors[book.id];
-    sheet.note = '';
-    renderSheet();
-  },
+  date(el) { setDate(el.dataset.date); },
+  short: shortcut,
+  'log-finish': finishSheet,
   reload() { location.reload(); },
   'edit-day'(el) { setEditDay({ id: el.dataset.id, date: el.dataset.date }); render(); app.querySelector('input[name=day]')?.focus(); },
   'edit-day-cancel'() { setEditDay(null); render(); },
@@ -165,22 +160,9 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'import') importFile(e.target);
   if (e.target.dataset.act === 'pick') {
-    const v = e.target.value;
-    Object.assign(sheet, { date: v && v <= today() ? v : today(), fromBar: false, errors: {}, note: '' });
-    renderSheet();
+    setDate(e.target.value);
   }
 });
-document.addEventListener('input', (e) => {
-  if (e.target.name !== 'page' || !dlgLog.contains(e.target)) return;
-  const b = find(e.target.dataset.id), v = int(e.target.value);
-  sheet.values[b.id] = v;
-  delete sheet.errors[b.id];
-  const out = e.target.nextElementSibling;
-  out.textContent = implied(b, v);
-  out.className = v !== L.prefillPage(data, b, sheet.date) ? 'on' : '';
-});
-// select the prefilled page on focus so typing replaces it
-document.addEventListener('focusin', (e) => { if (e.target.name === 'page') setTimeout(() => e.target.select(), 0); });
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
 addEventListener('hashchange', () => {
   setStatsMonth(null);
@@ -189,11 +171,6 @@ addEventListener('hashchange', () => {
   render();
   scrollTo(0, 0);
 });
-// iOS leaves the layout viewport under the keyboard: lift the sheet above it (unverified on their iOS)
-window.visualViewport?.addEventListener('resize', () => {
-  dlgLog.style.marginBottom = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px';
-});
-
 // Reopening after a while (next morning): refresh "today" on screen.
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {

@@ -116,36 +116,42 @@ nav svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; strok
 nav .fab { width: 3.6rem; height: 3.6rem; margin: -1.6rem .5rem 0; border-radius: 1.25rem; padding: 0; box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 45%, transparent); }
 nav .fab svg { stroke-width: 2.4; width: 1.6rem; height: 1.6rem; }
 
+/* the log window is open: the page behind stays where it is */
+html.locked { overflow: hidden; }
+
 /* dialogs */
 dialog { border: 0; padding: 0; color: var(--text); background: var(--card); }
 dialog::backdrop { background: rgb(5 8 16 / .55); }
-dialog.sheet { margin: auto auto 0; width: 100%; overflow-x: hidden; max-width: 34rem; max-height: 90vh; border-radius: 1.8rem 1.8rem 0 0; overflow: auto; }
+/* --kb is set by sheet.js while the keyboard is up: the sheet sits above it */
+dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden; max-width: 34rem; max-height: calc(90vh - var(--kb, 0px)); overscroll-behavior: contain; border-radius: 1.8rem 1.8rem 0 0; overflow: auto; }
 .sheet form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: .6rem 1rem calc(env(safe-area-inset-bottom) + 1rem); }
 .sheet .grab { width: 2.4rem; height: .3rem; border-radius: 1rem; background: var(--line); justify-self: center; }
 .sheet header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-.sheet header h2 { font-size: 1.6rem; font-weight: 800; }
 .x { width: 2.4rem; height: 2.4rem; min-height: 0; padding: 0; border-radius: 1rem; background: var(--card2); color: var(--muted); font-size: 1.3rem; font-weight: 500; }
 .dates { display: flex; gap: .5rem; }
 .dates button, .dates .other { flex: 1; min-height: 2.6rem; border-radius: .9rem; background: var(--card2); color: var(--text); font-weight: 700; font-size: .95rem; }
 .dates [aria-pressed="true"], .dates .other.on { background: var(--accent); color: var(--accent-text); }
 .dates .other { position: relative; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 .dates .other input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; min-height: 0; border: 0; padding: 0; }
-.lrow { display: block; width: 100%; text-align: left; background: var(--card2); color: var(--text); border-radius: 1.2rem; padding: .7rem .8rem; font-weight: 400; }
-.lrow.focus { outline: 2px solid var(--accent); }
-.lrow .head { display: flex; align-items: center; gap: .7rem; }
-.lrow .info { flex: 1; min-width: 0; }
-.lrow .info b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.25; }
-.lrow .info small { font-size: .8rem; }
-.lrow .val { text-align: right; }
-.lrow .val b { display: block; font: 800 1.6rem/1 var(--num); font-variant-numeric: tabular-nums; }
-.lrow .val small, .lrow .val output { font-size: .75rem; font-weight: 700; color: var(--muted); }
-.lrow .val output.on { color: var(--ok); }
-.lrow input[name=page] { width: 6.2rem; min-height: 2.6rem; text-align: right; font: 800 1.6rem var(--num); padding: 0 .5rem; background: var(--card); }
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-top: .6rem; }
-.steps button { min-height: 2.6rem; background: var(--card); color: var(--text); border: 1px solid var(--line); font: 700 1rem var(--num); }
-.lrow .more { display: flex; justify-content: space-between; align-items: center; margin-top: .2rem; font-size: .85rem; }
-.lrow .more a { color: var(--accent); font-weight: 600; padding: .5rem 0; }
-.sheet .save { min-height: 3.3rem; font-size: 1.05rem; font-weight: 800; border-radius: 1.1rem; }
+.sheet header .who { flex: 1; min-width: 0; }
+.sheet header h2 { font-size: 1.3rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sheet header small { font-size: .85rem; }
+.picks { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.pick { justify-content: flex-start; gap: .8rem; min-height: 3.6rem; padding: .5rem .8rem; background: var(--card2); color: var(--text); font-weight: 400; text-align: left; border-radius: 1.2rem; }
+.pick .info { flex: 1; min-width: 0; }
+.pick b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.25; }
+.pick small { font-size: .8rem; }
+.logged { margin: 0; padding: .6rem .8rem; border-radius: .9rem; background: var(--card2); color: var(--text); font-size: .9rem; }
+.field { display: grid; gap: .3rem; min-width: 0; }
+.sheet .pos { font: 800 1.6rem var(--num); min-height: 3.3rem; }
+.hm { display: flex; align-items: center; gap: .5rem; }
+.hm input { flex: 1; font: 800 1.6rem var(--num); min-height: 3.3rem; }
+.hm span { color: var(--muted); font-weight: 600; }
+.shorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.shorts button { font: 700 1rem var(--num); border: 1px solid var(--line); }
+.calc { margin: 0; min-height: 1.4rem; font-weight: 700; color: var(--ok); }
+.actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.sheet .actions button { min-height: 3.3rem; font-size: 1.05rem; font-weight: 800; border-radius: 1.1rem; }
 
 /* finish recap */
 #recap, #milestone { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; background: radial-gradient(120% 70% at 50% 25%, var(--card2), var(--bg) 70%); }
