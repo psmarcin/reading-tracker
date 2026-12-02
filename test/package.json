@@ -1,0 +1,9 @@
+{
+  "name": "reading-tracker-checks",
+  "private": true,
+  "type": "module",
+  "description": "Browser checks only; the app itself has no dependencies.",
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

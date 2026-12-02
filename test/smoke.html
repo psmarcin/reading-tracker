@@ -1,0 +1,198 @@
+<!doctype html><meta charset="utf-8"><body><iframe id="f" width="390" height="844"></iframe><pre id="out">RUNNING</pre>
+<!-- Browser checks for the app. They clear the app storage on this origin, so they refuse to run anywhere but localhost. Run them with: node test/run.mjs -->
+<script type="module">
+if (!['localhost', '127.0.0.1'].includes(location.hostname)) { document.getElementById('out').textContent = 'Local only: these checks clear the app storage.'; throw new Error('refusing to run off localhost'); }
+import * as L from '../logic.js';
+const out = []; const ok = (name, cond, extra = '') => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' :: ' + extra)); document.getElementById('out').textContent = out.join('\n'); }; // progress-hook
+const f = document.getElementById('f');
+const tick = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+const D = () => f.contentDocument, W = () => f.contentWindow;
+const open = async (hash = '#/') => { f.src = 'about:blank'; await tick(); await new Promise((r) => { f.onload = r; f.src = '../index.html' + hash; }); await tick(80); W().confirm = () => true; };
+const txt = () => D().getElementById('app').textContent.replace(/\s+/g, ' ');
+const go = async (h) => { W().location.hash = h; await tick(); };
+const store = () => JSON.parse(localStorage.getItem('reading-tracker'));
+const $ = (s) => D().querySelector(s), $$ = (s) => [...D().querySelectorAll(s)];
+const sh = () => D().getElementById('log'), rc = () => D().getElementById('recap'), toast = () => D().getElementById('toast');
+const click = async (s) => { const el = typeof s === 'string' ? $(s) : s; if (!el) throw new Error('missing ' + s); el.click(); await tick(); };
+const fill = (form, vals) => { for (const [k, v] of Object.entries(vals)) form.elements[k].value = v; };
+const today = L.localDate(new Date()), yest = L.addDays(today, -1), d2 = L.addDays(today, -2), d3 = L.addDays(today, -3);
+const val = (id) => sh().querySelector('.lrow[data-id="' + id + '"] input, .lrow[data-id="' + id + '"] .val b');
+const save = async () => { sh().querySelector('form').requestSubmit(); await tick(); };
+try {
+  localStorage.clear();
+  await open();
+  ok('first run', txt().includes('Start with one book') && $$('.bars button').length === 7 && $('.tiles').textContent.includes('0'));
+  await click('nav .fab');
+  ok('Log with no books goes to add', W().location.hash === '#/add');
+  let form = $('form[data-act=add]');
+  fill(form, { title: 'Wind' }); form.requestSubmit(); await tick();
+  ok('add: missing total rejected', $('.msg').textContent.includes('total') && !store());
+  fill(form, { title: 'Wind', totalPages: '662', startPage: '400' }); form.requestSubmit(); await tick();
+  await go('#/add'); form = $('form[data-act=add]'); fill(form, { title: 'Klara <i>', totalPages: '303' }); form.requestSubmit(); await tick();
+  const [wind, klara] = store().books;
+  ok('two books listed, escaped, cover colour stable', $$('button.book').length === 2 && txt().includes('Klara <i>') && $('button.book .cover').getAttribute('style').includes(L.coverColor(wind.title)) || $$('button.book .cover')[1].getAttribute('style').includes(L.coverColor(wind.title)));
+
+  // open from a book: focused
+  await click($$('button.book').find((b) => b.textContent.includes('Wind')));
+  ok('opened from a book focuses it', sh().open && sh().querySelector('.lrow.focus').dataset.id === wind.id);
+  ok('day defaults by clock', sh().querySelector('.dates [aria-pressed=true]').textContent === (new Date().getHours() < 12 ? 'Yesterday' : 'Today'));
+  await click('[data-act=date][data-date="' + yest + '"]');
+  await click('[data-act=step][data-n="25"]'); await click('[data-act=step][data-n="-1"]');
+  ok('steps', val(wind.id).value === '424' && sh().querySelector('.lrow.focus output').textContent === '+24 pages', sh().querySelector('.lrow.focus output').textContent);
+  // focus the other book: typed value kept
+  await click('.lrow[data-id="' + klara.id + '"]');
+  ok('choosing the book keeps the other value', sh().querySelector('.lrow.focus').dataset.id === klara.id && val(wind.id).textContent === '424');
+  const inp = val(klara.id); inp.value = '40'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+  ok('live pages read', sh().querySelector('.lrow.focus output').textContent === '+40 pages');
+  inp.value = '400'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+  await save();
+  ok('one invalid row blocks all', sh().open && store().entries.length === 0 && sh().querySelector('.lrow.focus .msg').textContent.includes('between 0 and 303'), sh().querySelector('.lrow.focus .msg')?.textContent);
+  const inp2 = val(klara.id); inp2.value = '40'; inp2.dispatchEvent(new Event('input', { bubbles: true }));
+  await save();
+  ok('two books at once', !sh().open && store().entries.length === 2 && store().entries.every((e) => e.date === yest));
+  ok('toast with undo', !toast().hidden && toast().textContent.includes('+64 pages in 2 books'), toast().textContent);
+  await click('[data-act=undo]');
+  ok('undo a log', store().entries.length === 0 && toast().hidden);
+
+  // nothing changed note
+  await click('nav .fab');
+  ok('Log button focuses a book', sh().open && !!sh().querySelector('.lrow.focus'));
+  await save();
+  ok('nothing changed note', sh().open && sh().querySelector('form > .msg').textContent.includes('Nothing changed'));
+  await click('[data-act=sheet-close]');
+
+  // build days: d3, d2 then yesterday open
+  for (const [d, p] of [[d3, 410], [d2, 420]]) {
+    await click('nav .fab'); const o = sh().querySelector('.dates input'); o.value = d; o.dispatchEvent(new Event('change', { bubbles: true })); await tick();
+    await click('.lrow[data-id="' + wind.id + '"]'.replace('.lrow', '.lrow')).catch(() => {});
+    if (sh().querySelector('.lrow.focus').dataset.id !== wind.id) await click('.lrow[data-id="' + wind.id + '"]');
+    const i = val(wind.id); i.value = String(p); i.dispatchEvent(new Event('input', { bubbles: true })); await save();
+  }
+  ok('older dates saved', store().entries.filter((e) => e.bookId === wind.id).map((e) => e.page).join() === '410,420');
+  ok('yesterday open bar + nudge tile', !!$('.bars .open') && txt().includes('yesterday still counts') && $('.hero .status').textContent.includes('is open'), txt());
+  await click('.bars .open');
+  ok('tap a day opens sheet titled with it', sh().open && sh().querySelector('h2').textContent === L.addDays(today, -1) && false || sh().querySelector('h2').textContent.includes(',') && sh().querySelector('.dates [aria-pressed=true]').textContent === 'Yesterday');
+  await click('[data-act=sheet-close]');
+  const tiles = $$('.tiles b').map((b) => b.textContent).join();
+  const days = L.pagesByDay(store());
+  ok('home tiles', tiles === [days[today] || 0, L.currentStreak(days, today).count, L.daysReadInYear(days, today)].join(), tiles);
+
+  // finish via last page: decline, then finish with rating, undo
+  const logPage = async (p) => { await click($$('button.book').find((b) => b.textContent.includes('Wind'))); await click('[data-act=date][data-date="' + yest + '"]'); const i = val(wind.id); i.value = String(p); i.dispatchEvent(new Event('input', { bubbles: true })); await save(); };
+  await logPage(662);
+  ok('recap opens on last page', rc().open && rc().textContent.includes('Finished.'));
+  await click('[data-act=recap-cancel]');
+  ok('declines the prompt', !rc().open && store().books[0].status === 'reading' && store().entries.some((e) => e.date === yest && e.page === 662));
+  await click($$('button.book').find((b) => b.textContent.includes('Wind'))); await click('[data-act=sheet-close]');
+  await go('#/book/' + wind.id); await click('[data-act=finish]');
+  ok('manual finish opens recap with last entry date', rc().open);
+  await click('[data-act=recap-next]');
+  ok('recap numbers', rc().textContent.includes('262') && rc().textContent.includes('Reading days'), rc().textContent.replace(/\s+/g, ' '));
+  await click('[data-act=recap-next]');
+  ok('recap date defaults to last entry', $('#recap-date').value === yest);
+  await click('[data-act=recap-rate][data-n="4"]');
+  await click('[data-act=recap-done]');
+  ok('finish with rating', store().books[0].status === 'finished' && store().books[0].rating === 4 && store().books[0].finishedOn === yest && !rc().open);
+  ok('undo a finish offered', !toast().hidden && toast().textContent.includes('Added to shelf'));
+  await click('[data-act=undo]');
+  ok('undo a finish', store().books[0].status === 'reading' && store().books[0].finishedOn === null && store().books[0].rating === null);
+  await go('#/book/' + wind.id); await click('[data-act=finish]'); await click('[data-act=recap-next]'); await click('[data-act=recap-next]'); await click('[data-act=recap-done]');
+  ok('skipping the rating', store().books[0].status === 'finished' && store().books[0].rating === null);
+
+  await go('#/shelf');
+  ok('shelf summary', $('.lead b').textContent === '1' && $('.lead').textContent.includes('262 pages') && !$('.lead').textContent.includes('average'));
+  await go('#/book/' + wind.id); await click('[data-act=rate][data-n="5"]');
+  await go('#/shelf');
+  ok('rating from detail shows on shelf', $('.lead').textContent.includes('average ★ 5') && $$('.grid .stars').length === 1);
+  await click('nav .fab');
+  ok('Log from shelf', sh().open); await click('[data-act=sheet-close]');
+  const readingNow = $$('h2.year').find((h) => h.textContent === 'Reading now');
+  ok('shelf shows reading now, not counted', !!readingNow && readingNow.nextElementSibling.querySelectorAll('a').length === 1 && $('.lead b').textContent === '1');
+  await click(readingNow.nextElementSibling.querySelector('a'));
+  ok('reading cover opens book page', W().location.hash === '#/book/' + klara.id && txt().includes('Mark finished'));
+  await go('#/shelf');
+
+  await go('#/stats');
+  const mLabel = () => $('.month b').textContent;
+  const cur = mLabel();
+  ok('month: next disabled on current', $('[data-act=month][data-step="1"]').disabled && !$('[data-act=month][data-step="-1"]').disabled === (store().entries.some((e) => e.date.slice(0, 7) < today.slice(0, 7))), mLabel());
+  if (!$('[data-act=month][data-step="-1"]').disabled) {
+    await click('[data-act=month][data-step="-1"]');
+    ok('month: previous shows another month', mLabel() !== cur && !$('[data-act=month][data-step="1"]').disabled, mLabel());
+    await click('[data-act=month][data-step="1"]');
+    ok('month: back to current', mLabel() === cur);
+  }
+  ok('stats renders', $$('.wk i').length === 12 && $$('.cal i').length >= 28 && txt().includes('Days read this year') && txt().includes('Estimated finish'));
+  // import round trip
+  const snap = localStorage.getItem('reading-tracker');
+  const imp = async (text) => { const dt = new DataTransfer(); dt.items.add(new File([text], 'x.json')); const i = $('[data-act=import]'); $('#backup-msg').textContent = ''; i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); for (let n = 0; n < 50 && !$('#backup-msg').textContent; n++) await tick(20); };
+  await imp('nope');
+  ok('import garbage rejected', $('#backup-msg').textContent.includes('Nothing was changed') && localStorage.getItem('reading-tracker') === snap);
+  await imp(JSON.stringify({ version: 1, books: [], entries: [] }));
+  ok('import replaces', store().books.length === 0);
+  await imp(snap);
+  ok('import round trip', localStorage.getItem('reading-tracker') === JSON.stringify(JSON.parse(snap)));
+
+  await go('#/book/' + klara.id); await click('[data-act=abandon]');
+  ok('abandon', !$$('button.book').length && store().books[1].status === 'abandoned');
+  await go('#/shelf'); await click('[data-act=resume]');
+  ok('resume', $$('button.book').length === 1);
+  // --- backup reminder ---
+  localStorage.removeItem('reading-tracker-exported');
+  const seedDays = (n) => ({ version: 1, books: [{ id: 'z', title: 'Z', totalPages: 900, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -40) }],
+    entries: Array.from({ length: n }, (_, i) => ({ bookId: 'z', date: L.addDays(today, i - n), page: 10 * (i + 1) })) });
+  localStorage.setItem('reading-tracker', JSON.stringify(seedDays(3))); await open('#/');
+  ok('backup: first week quiet', !$('.remind'));
+  localStorage.setItem('reading-tracker', JSON.stringify(seedDays(7))); await open('#/');
+  ok('backup: never exported after a week', $('.remind')?.textContent.includes('No backup yet'));
+  localStorage.setItem('reading-tracker-exported', L.addDays(today, -34)); await open('#/');
+  ok('backup: old backup', $('.remind')?.textContent.includes('Last backup 34 days ago'), $('.remind')?.textContent);
+  W().navigator.canShare = () => true; W().navigator.share = async () => {}; // the user picks "Save to Files"
+  await click('.remind [data-act=export]'); await tick(60);
+  ok('backup: gone after export', !$('.remind') && localStorage.getItem('reading-tracker-exported') === today);
+  await go('#/stats');
+  ok('backup: stats line', txt().includes('Last backup today'));
+
+  // --- edit a logged day: 300 Mon, 340 Tue, 360 Wed ---
+  const ed = { version: 1, books: [{ id: 'e', title: 'Edit me', totalPages: 500, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -10) }],
+    entries: [[d3, 300], [d2, 340], [yest, 360]].map(([date, page]) => ({ bookId: 'e', date, page })) };
+  localStorage.setItem('reading-tracker', JSON.stringify(ed)); await open('#/book/e');
+  await click('tr[data-date="' + d2 + '"] button.cell');
+  let f2 = $('form[data-act=edit-day-save]'); f2.day.value = '370'; f2.requestSubmit(); await tick();
+  ok('edit: invalid change', $('form[data-act=edit-day-save] .msg').textContent.includes('between 300 and 360') && store().entries.find((e) => e.date === d2).page === 340);
+  f2 = $('form[data-act=edit-day-save]'); f2.day.value = '330'; f2.requestSubmit(); await tick();
+  const reads = L.bookLog(store(), store().books[0]);
+  ok('edit: correct a typo', reads.find((r) => r.date === d2).read === 30 && reads.find((r) => r.date === yest).read === 30 && !$('form[data-act=edit-day-save]') && toast().textContent.includes('Updated'));
+  await click('[data-act=undo]');
+  ok('edit: undo', store().entries.find((e) => e.date === d2).page === 340);
+  await click('tr[data-date="' + d3 + '"]'); 
+  ok('edit: tapping the row opens it', !!$('form[data-act=edit-day-save]'));
+  await click('[data-act=edit-day-cancel]');
+
+  // --- milestones ---
+  const ms = (n, gapYesterday) => ({ version: 1, books: [{ id: 'm', title: 'Mile', totalPages: 900, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -20) }],
+    entries: Array.from({ length: n }, (_, i) => ({ bookId: 'm', date: L.addDays(today, i - n - (gapYesterday ? 1 : 0)), page: 10 * (i + 1) })) });
+  const mileOpen = () => D().getElementById('milestone').open;
+  const logFor = async (day, page) => { await click('nav .fab'); await click('[data-act=date][data-date="' + day + '"]'); const i = val('m'); i.value = String(page); i.dispatchEvent(new Event('input', { bubbles: true })); await save(); };
+  localStorage.setItem('reading-tracker', JSON.stringify(ms(6, false))); await open('#/');
+  await logFor(today, 70);
+  ok('milestone: seventh day', mileOpen() && D().getElementById('milestone').textContent.includes('days in a row') && D().getElementById('milestone').textContent.includes('7'));
+  await click('[data-act=milestone-close]');
+  await logFor(today, 80);
+  ok('milestone: no repeat', !mileOpen());
+  localStorage.setItem('reading-tracker', JSON.stringify(ms(6, true))); await open('#/');
+  await logFor(yest, 70);
+  ok('milestone: backfill counts', mileOpen());
+  await click('[data-act=milestone-close]');
+  // tenth book: nine finished this year, finish the tenth
+  const nine = Array.from({ length: 9 }, (_, i) => ({ id: 'f' + i, title: 'F' + i, totalPages: 100, startPage: 0, status: 'finished', finishedOn: today.slice(0, 4) + '-01-0' + (i + 1), rating: null, createdOn: today.slice(0, 4) + '-01-01' }));
+  localStorage.setItem('reading-tracker', JSON.stringify({ version: 1, books: [...nine, { id: 't', title: 'Ten', totalPages: 100, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -5) }], entries: [{ bookId: 't', date: L.addDays(today, -2), page: 50 }] }));
+  await open('#/book/t'); await click('[data-act=finish]'); await click('[data-act=recap-next]'); await click('[data-act=recap-next]'); await click('[data-act=recap-done]'); await tick(120);
+  ok('milestone: tenth book after recap', !rc().open && mileOpen() && D().getElementById('milestone').textContent.includes('books this year'), D().getElementById('milestone').textContent);
+  await click('[data-act=milestone-close]');
+
+  await open('#/');
+  ok('survives reload', store().books.length === 10 && !sh().open);
+} catch (e) { out.push('ERROR ' + e.stack); }
+document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+</script>

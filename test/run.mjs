@@ -1,0 +1,73 @@
+// Browser checks in WebKit (Safari's engine), against the app served locally with miniserve.
+// Usage (from the repo root): node test/run.mjs [--update]
+//   --update  also runs the service-worker update check (copies the app to a temp dir)
+import { spawn } from 'node:child_process';
+import { cpSync, mkdtempSync, appendFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { webkit } from 'playwright';
+
+const root = new URL('..', import.meta.url).pathname;
+const APP_FILES = ['index.html', 'app.js', 'logic.js', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons'];
+
+async function serve(dir, port) {
+  const proc = spawn('miniserve', ['--index', 'index.html', '-p', String(port), '-i', '127.0.0.1', dir], { stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(`http://127.0.0.1:${port}/`)).ok) return proc; } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  proc.kill();
+  throw new Error('miniserve did not start (brew install miniserve)');
+}
+
+async function smoke(browser) {
+  const page = await browser.newPage();
+  page.on('dialog', (d) => { console.log('dialog:', d.message()); d.dismiss(); });
+  page.on('pageerror', (e) => console.log('page error:', e.message));
+  await page.goto('http://127.0.0.1:8799/test/smoke.html');
+  await page.waitForFunction(() => document.getElementById('out').textContent.includes('DONE'), null, { timeout: 120000 }).catch(() => {});
+  const lines = (await page.textContent('#out')).split('\n');
+  await page.close();
+  return lines;
+}
+
+// a deploy must show "New version ready", Reload must start it, and nothing else may prompt
+async function update(browser) {
+  const dir = mkdtempSync(join(tmpdir(), 'rt-update-'));
+  for (const f of APP_FILES) cpSync(join(root, f), join(dir, f), { recursive: true });
+  const server = await serve(dir, 8798), out = [];
+  const ok = (n, c) => out.push((c ? 'PASS ' : 'FAIL ') + 'update: ' + n);
+  const page = await (await browser.newContext()).newPage();
+  const shown = () => page.evaluate(() => !document.getElementById('update').hidden);
+  try {
+    await page.goto('http://127.0.0.1:8798/');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) await page.reload();
+    ok('controlled by the service worker', await page.evaluate(() => !!navigator.serviceWorker.controller));
+    await page.reload(); await page.waitForTimeout(2500);
+    ok('no prompt without a deploy', !(await shown()));
+    appendFileSync(join(dir, 'style.css'), '\n/* deploy-marker */\n');
+    await page.reload();
+    await page.waitForFunction(() => !document.getElementById('update').hidden, null, { timeout: 10000 }).catch(() => {});
+    ok('prompt after a deploy', await shown());
+    await Promise.all([page.waitForNavigation(), page.click('#update button')]);
+    await page.waitForTimeout(1500);
+    ok('reload starts the new version', await page.evaluate(async () => (await (await caches.open('reading-tracker')).match(new URL('style.css', location.href).pathname).then((r) => r.text())).includes('deploy-marker')));
+    await page.reload(); await page.waitForTimeout(2500);
+    ok('no prompt on the next open', !(await shown()));
+  } finally { server.kill(); rmSync(dir, { recursive: true, force: true }); }
+  return out;
+}
+
+const server = await serve(root, 8799);
+const browser = await webkit.launch();
+let lines = [];
+try {
+  lines = await smoke(browser);
+  if (process.argv.includes('--update')) lines.push(...(await update(browser)));
+} finally { await browser.close(); server.kill(); }
+const bad = lines.filter((l) => l.startsWith('FAIL') || l.startsWith('ERROR'));
+const pass = lines.filter((l) => l.startsWith('PASS')).length;
+for (const l of bad) console.log(l);
+console.log(`${pass} passed, ${bad.length} failed`);
+process.exit(bad.length || !lines.includes('DONE') ? 1 : 0);

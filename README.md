@@ -22,11 +22,13 @@ developing, reload twice to see a change, or tick "Bypass for network" in the br
 ## Test
 
 ```sh
-node --test
+node --test                  # logic.js: pages, streaks, totals, estimates, milestones, import
+node test/run.mjs --update   # browser checks in WebKit, plus the update prompt
 ```
 
-Covers `logic.js`: pages per day, validation, streaks, totals, shelf and import validation. The
-UI is checked by hand.
+One-time setup for the browser checks: `brew install miniserve`, then
+`cd test && npm install && npx playwright install webkit`. The checks clear the app storage, so
+`test/smoke.html` refuses to run anywhere but localhost.
 
 ## Deploy
 
