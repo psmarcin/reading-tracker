@@ -41,7 +41,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
   position reached) and `read` (change in position) is minutes of audio. Entry `minutes` is time actually spent
   (it differs from the position change at 1.25x speed). Do not rename the fields; `logic.js` says the same.
 - `finished` is shown as "Read", `dnf` as "DNF"; `paused` hides a book until `pausedUntil`
-  (`returnPaused`/`setStatus` are logic only so far).
+  (`setStatus`, `returnPaused`, `pauseEnd` in `logic.js`; the pause sheet is in `detail.js`, the return runs in `app.js`).
 - Daily goal: an entry counts `max(pages read / goal pages, minutes / goal minutes)`; audiobook entries count minutes
   only (entry minutes, or the position change when empty); a day sums its entries and is met at >= 100%.
   Each day uses the goal that applied then (`goalOn`). Streaks, longest streak, days read this year, streak

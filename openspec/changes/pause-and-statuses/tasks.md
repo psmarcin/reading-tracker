@@ -12,4 +12,4 @@
 
 ## 3. Ship
 
-- [ ] 3.1 Tests pass (unit, `node test/run.mjs --update`, `openspec validate pause-and-statuses --strict`); screenshots at 390px of the options sheet and the return message in light and dark
+- [x] 3.1 Tests pass (unit, `node test/run.mjs --update`, `openspec validate pause-and-statuses --strict`); screenshots at 390px of the options sheet and the return message in light and dark
