@@ -5,3 +5,7 @@ CLAUDE.local.md
 # private notes and research stay local
 docs/reports/
 docs/research_notes/
+
+sync/wrangler.toml
+.wrangler/
+test/node_modules
