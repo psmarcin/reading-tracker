@@ -7,14 +7,19 @@ Lets the reader take all their data out of the app and put it back, so a lost or
 ## Requirements
 
 ### Requirement: Export all data
-The reader SHALL be able to export all books, entries and settings (daily goal history and log shortcuts) as a single JSON file saved or shared from the device.
+The reader SHALL be able to export all books, entries and settings (daily goal history, log shortcuts and theme) as a single JSON file saved or shared from the device.
 
 #### Scenario: Export
 - **WHEN** the reader taps Export
 - **THEN** the reader receives a JSON file containing every book, entry and setting
 
+#### Scenario: Theme in export
+- **GIVEN** the reader chose Dark
+- **WHEN** the reader exports
+- **THEN** the file records the theme as dark
+
 ### Requirement: Import replaces all data
-The reader SHALL be able to import a previously exported file in the current format. The system SHALL validate the file before changing anything, ask for confirmation, and then replace all existing data with the file's contents.
+The reader SHALL be able to import a previously exported file in the current format. The system SHALL validate the file before changing anything, ask for confirmation, and then replace all existing data with the file's contents. A file without a theme SHALL import and mean System.
 
 #### Scenario: Round trip
 - **GIVEN** an export taken earlier
@@ -33,6 +38,11 @@ The reader SHALL be able to import a previously exported file in the current for
 - **GIVEN** an export file from before this change
 - **WHEN** the reader imports it
 - **THEN** an error says it is not a Reading Tracker export and existing data is unchanged
+
+#### Scenario: Export without a theme
+- **GIVEN** a current-format export that has no theme
+- **WHEN** the reader imports it and confirms
+- **THEN** it imports and the theme is System
 
 ### Requirement: Backup reminder
 The home screen SHALL show a quiet one-line reminder with an Export button when the last export is more than 30 days old, or when no export was ever made and reading was logged on at least 7 days. It SHALL disappear once an export is made.

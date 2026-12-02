@@ -37,33 +37,6 @@ The stats screen SHALL show the current streak and the longest streak.
 - **GIVEN** a current streak of 5 and a longest streak of 20
 - **THEN** the stats screen shows both numbers
 
-### Requirement: Pages per week chart
-The stats screen SHALL show pages read per Monday-to-Sunday week for the last 12 weeks, the current week highlighted, with the current week total, and the change of the last full week against the first week when both have reading.
-
-#### Scenario: Twelve weeks
-- **GIVEN** reading in each of the last 12 weeks
-- **THEN** twelve bars are shown, the last one highlighted and labelled with this week's total
-
-#### Scenario: Week just started
-- **GIVEN** it is Tuesday morning with nothing read this week
-- **THEN** the headline shows 0 this week and the change compares last week with the first week
-
-### Requirement: Month calendar
-The stats screen SHALL show a month as a calendar where each day with reading is filled with an intensity that grows with pages read, and SHALL state how many days of the month had reading and the pages read in it. It SHALL open on the current month, and previous and next buttons SHALL switch months, from the month of the first entry up to the current month.
-
-#### Scenario: Partial month
-- **GIVEN** reading on 3 of the first 4 days of the month
-- **THEN** three days are filled and the calendar says "3 of 4 days"
-
-#### Scenario: Previous month
-- **GIVEN** entries since September and today in December
-- **WHEN** the reader taps the previous-month button
-- **THEN** the calendar shows November with its reading days out of 30, and next is enabled
-
-#### Scenario: Limits
-- **GIVEN** the calendar on the current month
-- **THEN** next is disabled, and previous is disabled once the month of the first entry is shown
-
 ### Requirement: Estimated finish per book
 The stats screen SHALL list each book in progress with an estimated finish date from its recent pace, or "no recent reading" when there is too little to go on. Pace SHALL be pages read in that book over the last 14 days divided by 14. No estimate SHALL be shown with fewer than 3 reading days in that window or when it is more than 60 days away.
 
@@ -74,3 +47,82 @@ The stats screen SHALL list each book in progress with an estimated finish date 
 #### Scenario: Too far to be useful
 - **GIVEN** a book with 652 pages left and 20 pages read in it over the last 14 days
 - **THEN** no estimate is shown
+
+### Requirement: Period switch
+The stats screen SHALL offer Day, Week (Monday to Sunday), Month and Year, defaulting to Week and the current period. Previous and next buttons SHALL move one period at a time; next SHALL be disabled when the shown period contains today, and previous SHALL be disabled when the shown period starts on or before the first entry. The choice SHALL reset when the reader leaves Stats.
+
+#### Scenario: Default
+- **WHEN** the reader opens Stats
+- **THEN** Week is selected and shows the current Monday-to-Sunday week
+
+#### Scenario: Move back
+- **GIVEN** entries since September and today in December
+- **WHEN** the reader selects Month and taps previous
+- **THEN** November is shown and next is enabled
+
+#### Scenario: Never into the future
+- **GIVEN** the current period is shown
+- **THEN** next is disabled
+
+#### Scenario: Switch keeps the place
+- **GIVEN** a past week shown
+- **WHEN** the reader selects Month
+- **THEN** the month of that week's last day is shown
+
+### Requirement: Period figures
+For the selected period the stats screen SHALL show pages read (paper and e-books), audiobook minutes listened, minutes spent (the sum of entry minutes), the number of days the goal was met out of the days in the period up to today, and the books finished in the period with their covers.
+
+#### Scenario: Week figures
+- **GIVEN** this week 30 pages of a paper book on Monday and 20 minutes of an audiobook on Tuesday, each meeting the goal
+- **THEN** the week shows 30 pages, 20 minutes listened and 2 days with the goal met
+
+#### Scenario: Days so far
+- **GIVEN** it is Wednesday and the goal was met on Monday
+- **THEN** the week shows 1 of 3 days
+
+#### Scenario: Books finished
+- **GIVEN** two books finished in November and one in December
+- **WHEN** the reader views November
+- **THEN** two covers are shown with a count of 2
+
+### Requirement: Period chart
+The stats screen SHALL chart the selected period: Week as seven day bars, Month as one bar per day, Year as twelve month bars, and Day as that day's entries with book, pages or minutes listened, and minutes spent. Pages of paper and e-books and minutes listened to audiobooks SHALL be separate series, each scaled to its own maximum; the minutes series is shown only when the period has audiobook minutes. Today's bar SHALL be highlighted.
+
+#### Scenario: Week bars
+- **WHEN** the reader views a week
+- **THEN** seven bars are shown with weekday initials
+
+#### Scenario: Month bars
+- **GIVEN** the month of December
+- **THEN** 31 bars are shown
+
+#### Scenario: Year bars
+- **WHEN** the reader views a year
+- **THEN** twelve bars are shown, one per month
+
+#### Scenario: Day entries
+- **GIVEN** two entries on the selected day
+- **THEN** both are listed with their book and amount
+
+#### Scenario: Audio series
+- **GIVEN** a week with audiobook minutes
+- **THEN** a second series of minutes is shown below the pages
+
+### Requirement: Reading versus listening
+The stats screen SHALL show, for the selected period, pages and audiobook minutes side by side with the number of days with each out of the days in the period, and a split bar dividing in the ratio of those two day counts. Pages and minutes SHALL NOT be converted into one another.
+
+#### Scenario: Split
+- **GIVEN** four days with pages and one day with audiobook minutes in a week
+- **THEN** the split shows 4 days of reading and 1 day of listening and the bar is divided 4 to 1
+
+### Requirement: Top genres and authors
+For Month and Year the stats screen SHALL list the top genres and top authors among the books finished in the period, with the number of books, ignoring books without that field.
+
+#### Scenario: Year genres
+- **GIVEN** three fantasy books and one crime book finished this year
+- **WHEN** the reader views Year
+- **THEN** Fantasy is listed with 3 above Crime with 1
+
+#### Scenario: Not on Day and Week
+- **WHEN** the reader views Week
+- **THEN** no genre or author list is shown

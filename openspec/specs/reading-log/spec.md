@@ -73,7 +73,7 @@ A saved page SHALL be a whole number that is at least the previous entry's page 
 - **THEN** the save is rejected with a message
 
 ### Requirement: In-progress books on the home screen
-The home screen SHALL list each book with status reading, most recently logged first, with its cover, title, percent, progress bar, pages left and, when the book has recent reading, an estimated number of days to finish. Tapping a book SHALL open the log sheet with that book focused.
+The home screen SHALL list each book with status reading, most recently logged first, with its cover, title, percent, progress bar, pages left and, when the book has recent reading, an estimated number of days to finish. A book with a Finish by target SHALL also show the daily amount needed, or "Target passed". Tapping a book SHALL open the log sheet with that book focused.
 
 #### Scenario: Two books in progress
 - **GIVEN** two reading books, the second logged more recently
@@ -87,6 +87,10 @@ The home screen SHALL list each book with status reading, most recently logged f
 #### Scenario: No recent reading
 - **GIVEN** a book with no pages read in the last 14 days, fewer than 3 reading days in them, or an estimate over 60 days
 - **THEN** it shows pages left without an estimate
+
+#### Scenario: Target on the card
+- **GIVEN** a reading book with 180 pages left and a target 10 days ahead including today
+- **THEN** its card also shows "18 pages a day to finish by" followed by the date
 
 ### Requirement: Log sheet
 Logging SHALL happen in one sheet listing every book in progress for one chosen day, each prefilled with its current page for that day. The focused book SHALL offer −1, +1, +10 and +25 steps and a typeable page; every row SHALL show the pages read its value implies, or "no change". Save SHALL store every changed book; if any changed row is invalid, nothing SHALL be saved and that row SHALL show the reason.
