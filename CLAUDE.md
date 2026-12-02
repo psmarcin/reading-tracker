@@ -22,8 +22,10 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
   `detail.js`, `add.js` (add and edit form), `lists.js` (genre and source pick lists), `sheet.js` one-book log window, `recap.js` finish recap and milestones, `ui.js` shared helpers
   and toast, `store.js` the data blob); `index.html` shell and dialogs; `style.css`; `sync.js` encrypted sync client (key, upload, restore), `sync/` the Cloudflare Worker (`worker.js`, `worker.test.js`, `wrangler.example.toml`; the real `wrangler.toml` is gitignored); `sw.js` offline cache
   and update prompt (its `FILES` list must name every app file).
-- `test/` browser checks (`smoke.html`, refuses to run off localhost because it clears storage) and the
-  Playwright runner. `openspec/` specs and changes. `docs/` design notes.
+- `test/` browser checks and the Playwright runner: `smoke.html` is the page shell (refuses to run off localhost because it
+  clears storage) and runs the modules in `test/checks/` (one per area, shared helpers in `helpers.js`; each default-exports an async
+  function). A module that throws or fails to load is one FAIL line naming it, the run still ends with DONE, and a last check
+  requires every module to have run and made checks. A new module goes in the `ALL` list in `smoke.html`. `openspec/` specs and changes. `docs/` design notes.
 
 ## Data shape (version 2)
 
@@ -63,10 +65,11 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 
 - `just` lists the recipes below (`just setup`, `test`, `check`, `ci`, `serve`, `demo <day> <out>`).
 - `node --test js/logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
-- `node test/run.mjs [--update]` browser checks in WebKit. One-time setup: `brew install miniserve`,
-  `cd test && npm install && npx playwright install webkit`. `--update` also checks the update prompt.
+- `node test/run.mjs [--update]` browser checks in WebKit. One-time setup:
+  `cd test && npm install && npx playwright install webkit` (it serves the app with its own small node server). `--update` also checks the update prompt.
+  CI (`.github/workflows/checks.yml`) runs the two `node --test` commands and this one on every push and pull request.
 - `node --test sync/worker.test.js` Worker tests (in-memory KV). Deploy: `cd sync && npx wrangler deploy` (needs the gitignored `wrangler.toml` with the KV namespace id; allowed origins: `npx wrangler secret put ALLOWED_ORIGINS`). Never commit the Worker's URL, the account's subdomain or the namespace id.
-- `miniserve --index index.html -p 8000 .` to try it locally.
+- `miniserve --index index.html -p 8000 .` to try it locally (`brew install miniserve`; the tests do not need it).
 - `node test/make-demo.mjs <YYYY-MM-DD> <out.json>` writes example data for a day (`docs/demo/reading-tracker-demo.json`
   is made for 2026-12-02: import it from Stats, then log today on the streak book and finish the near-done one).
 
@@ -76,7 +79,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - One change per session, on a branch named for the change, ideally in its own worktree. Do not merge to
   `main` yourself unless asked: the coordinating session orders merges, because a merge deploys.
 - Before handing back: `node --test js/logic.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
-  in `test/smoke.html`, and screenshots at 390px in light and dark look right.
+  in a `test/checks/` module, and screenshots at 390px in light and dark look right.
 
 ## iPhone gotchas found so far
 

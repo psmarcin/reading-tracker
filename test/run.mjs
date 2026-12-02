@@ -1,11 +1,12 @@
-// Browser checks in WebKit (Safari's engine), against the app served locally with miniserve.
+// Browser checks in WebKit (Safari's engine), against the app served locally by a small node:http server.
 // Usage (from the repo root): node test/run.mjs [--update]
 //   --update  also runs the service-worker update check (copies the app to a temp dir)
-import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, appendFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { webkit } from 'playwright';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -14,14 +15,23 @@ const APP_FILES = ['index.html', 'js', 'style.css', 'sw.js', 'manifest.webmanife
 // a free port each run, so checks from parallel sessions do not hit each other's server
 const freePort = () => new Promise((res, rej) => { const s = createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
 
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+// a tiny static server: no caching headers beyond no-cache, so the service-worker update check sees each file as it is on disk
 async function serve(dir, port) {
-  const proc = spawn('miniserve', ['--index', 'index.html', '-p', String(port), '-i', '127.0.0.1', dir], { stdio: 'ignore' });
-  for (let i = 0; i < 50; i++) {
-    try { if ((await fetch(`http://127.0.0.1:${port}/`)).ok) return proc; } catch { /* not up yet */ }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  proc.kill();
-  throw new Error('miniserve did not start (brew install miniserve)');
+  const base = resolve(dir);
+  const server = createHttpServer(async (req, res) => {
+    try {
+      let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (path.endsWith('/')) path += 'index.html';
+      const file = resolve(base, '.' + path);
+      if (file !== base && !file.startsWith(base + sep)) throw new Error('outside');
+      const body = await readFile(file);
+      res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(body);
+    } catch { res.writeHead(404).end('not found'); }
+  });
+  await new Promise((res, rej) => { server.on('error', rej); server.listen(port, '127.0.0.1', res); });
+  return { kill: () => { server.close(); server.closeAllConnections(); } };
 }
 
 async function smoke(browser, query = '', colorScheme = 'light', reducedMotion = 'reduce') {

@@ -27,9 +27,10 @@ node --test js/logic.test.js # logic.js: pages, streaks, totals, estimates, mile
 node test/run.mjs --update   # browser checks in WebKit, plus the update prompt
 ```
 
-One-time setup for the browser checks: `brew install miniserve`, then
-`cd test && npm install && npx playwright install webkit`. The checks clear the app storage, so
-`test/smoke.html` refuses to run anywhere but localhost.
+One-time setup for the browser checks: `cd test && npm install && npx playwright install webkit`
+(the runner serves the app itself; miniserve is only for trying the app by hand). The checks live in
+`test/checks/`, one module per area, run by `test/smoke.html`. They clear the app storage, so
+`smoke.html` refuses to run anywhere but localhost. GitHub Actions runs all three commands on every push and pull request.
 
 ## Deploy
 

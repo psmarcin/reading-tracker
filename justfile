@@ -4,7 +4,7 @@
 default:
     @just --list
 
-# one-time setup: miniserve, Playwright and WebKit for the browser checks
+# one-time setup: Playwright and WebKit for the browser checks (miniserve, for `just serve`: brew install miniserve)
 setup:
     brew install miniserve
     cd test && npm install && npx playwright install webkit
