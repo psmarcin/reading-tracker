@@ -4,7 +4,7 @@ import { today, fmt, plural, int, find, clone, undoData, showToast, hideToast, s
 import { home } from './home.js';
 import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
 import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.js';
-import { statsMonth, setStatsMonth, stats } from './stats.js';
+import { resetStats, setPeriodKind, stepPeriod, stats } from './stats.js';
 import { settings, setField, fieldValue, applyTheme, setTheme } from './settings.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
@@ -78,7 +78,8 @@ const click = {
   'target-clear'(el, book) { delete book.target; save(); render(); },
   'cover-remove'(el) { removeCover(el.form); },
   'milestone-close'() { dlgMile.close(); },
-  month(el) { setStatsMonth(L.addMonths(statsMonth ?? today().slice(0, 7), Number(el.dataset.step))); render(); },
+  period(el) { setPeriodKind(el.dataset.kind); render(); },
+  'period-step'(el) { stepPeriod(Number(el.dataset.step)); render(); },
   undo() {
     if (!undoData) return;
     setData(undoData);
@@ -210,7 +211,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => { if (e.target.dataset.act === 'recap-note') recap.note = e.target.value; });
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
 addEventListener('hashchange', () => {
-  setStatsMonth(null);
+  resetStats();
   setEditDay(null);
   setEditDate(null);
   resetLog();

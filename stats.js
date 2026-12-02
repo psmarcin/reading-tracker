@@ -1,33 +1,64 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, esc, fmt, plural } from './ui.js';
+import { today, esc, fmt, plural, cover } from './ui.js';
 
-export let statsMonth = null; // month shown in the stats calendar; null = this month, reset when leaving Stats
-export const setStatsMonth = (m) => { statsMonth = m; };
+let view = { kind: 'week', date: null }; // period shown on Stats; date null = today; reset when leaving Stats
+export const resetStats = () => { view = { kind: 'week', date: null }; };
+// keep the reader's place: the period of the same time, or of today when that is still ahead
+export const setPeriodKind = (kind) => { const t = today(), to = L.periodRange(view.kind, view.date ?? t).to; view = { kind, date: to < t ? to : t }; };
+export const stepPeriod = (n) => { const from = L.shiftPeriod(view.kind, L.periodRange(view.kind, view.date ?? today()).from, n); if (from <= today()) view = { ...view, date: from }; };
+
+const dm = { day: 'numeric', month: 'short' };
+const range = (r) => (r.from === r.to ? fmt(r.from, dm) : fmt(r.from, dm) + ' – ' + fmt(r.to, dm));
+const KINDS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
+
+function heading(kind, r, t) {
+  const cur = r.from <= t && t <= r.to, lastWeek = r.to === L.addDays(L.weekStart(t), -1);
+  if (kind === 'day') return [cur ? 'Today' : r.from === L.addDays(t, -1) ? 'Yesterday' : fmt(r.from, { weekday: 'long' }), fmt(r.from)];
+  if (kind === 'week') return [cur ? 'This week' : lastWeek ? 'Last week' : range(r), cur || lastWeek ? range(r) : r.to.slice(0, 4)];
+  if (kind === 'month') return [fmt(r.from, { month: 'long' }), r.from.slice(0, 4)];
+  return [r.from.slice(0, 4), cur ? 'so far' : ''];
+}
+
+// bars of one series; bar heights share the series' own maximum
+const bars = (series, key, kind, t, label) => {
+  const max = Math.max(1, ...series.map((b) => b[key])), total = series.reduce((n, b) => n + b[key], 0);
+  const name = (b) => (kind === 'year' ? fmt(b.from, { month: 'long' }) : fmt(b.from, { weekday: 'short', day: 'numeric', month: 'short' }));
+  const tag = (b, i) => (kind === 'week' ? 'MTWTFSS'[i] : kind === 'year' ? 'JFMAMJJASOND'[i] : i % 7 === 0 ? Number(b.from.slice(8)) : '');
+  return `<div class="pchart ${key}"><span class="label">${label}</span>
+    <div class="pbars" style="--n: ${series.length}" role="img" aria-label="${label} per ${kind === 'year' ? 'month' : 'day'}, ${total} in all">${series.map((b) =>
+      `<i class="${b.from <= t && t <= b.to ? 'now' : ''}${b.future ? ' future' : ''}" style="height: ${Math.max(2, (b[key] / max) * 100)}%" title="${name(b)}: ${b[key]}"></i>`).join('')}</div>
+    <div class="paxis" style="--n: ${series.length}" aria-hidden="true">${series.map((b, i) => `<span>${tag(b, i)}</span>`).join('')}</div></div>`;
+};
+
+const list = (title, rows) => (rows.length ? `<section class="panel lines"><div><span class="label">${title}</span></div>${rows.map((r) => `<div><span>${esc(r.name)}</span><span>${r.count}</span></div>`).join('')}</section>` : '');
 
 export function stats() {
   const t = today(), days = L.pagesByDay(data), goal = L.dayProgress(data), tot = L.totals(days, t);
-  const wk = L.weeklyTotals(days, t, 12), wmax = Math.max(1, ...wk.map((w) => w.pages)), first = wk[0].pages, now = wk.at(-1).pages, last = wk.at(-2).pages;
-  // compare the last full week, not the week that may have just started
-  const change = first && last ? Math.round(((last - first) / first) * 100) : null;
-  const month = statsMonth ?? t.slice(0, 7), firstMonth = data.entries.reduce((m, e) => (e.date < m ? e.date : m), t).slice(0, 7);
-  const md = L.monthDays(days, t, month), past = md.filter((x) => !x.future), mmax = Math.max(1, ...md.map((x) => x.pages));
-  const monthPages = md.reduce((n, x) => n + x.pages, 0);
-  const monthName = fmt(month + '-01', month.slice(0, 4) === t.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
-  const books = L.readingBooks(data);
+  const { kind } = view, r = L.periodRange(kind, view.date ?? t), s = L.periodStats(data, kind, r.from, t), series = L.periodSeries(data, kind, r.from, t);
+  const first = data.entries.reduce((m, e) => (e.date < m ? e.date : m), t), [title, sub] = heading(kind, r, t);
+  const books = L.readingBooks(data), sh = s.pageDays + s.audioDays;
+  const chart = kind === 'day'
+    ? `<section class="panel lines" id="dayentries">${L.dayEntries(data, r.from).map((e) => { const a = e.book.format === 'audio';
+        return `<div><span>${esc(e.book.title)}</span><span>${a ? (e.minutes ?? e.read) + ' min listened' : plural(e.read, 'page') + (e.minutes ? ' · ' + e.minutes + ' min' : '')}</span></div>`; }).join('') || '<div><span class="label">Nothing logged this day</span></div>'}</section>`
+    : `<section class="panel">${bars(series, 'pages', kind, t, 'Pages')}${s.audio ? bars(series, 'audio', kind, t, 'Minutes listened') : ''}</section>`;
   return `<h1>Stats</h1>
     <a class="panel logrow" href="#/log"><span>Reading log</span><span aria-hidden="true">›</span></a>
-    <section class="panel"><div class="row" style="justify-content: space-between"><span class="label">Pages per week</span><span class="label">last 12 weeks</span></div>
-      <div><span class="num" style="font-size: 2.1rem">${now}</span> <span class="label">this week</span>
-        ${change === null ? '' : `<br><span class="${change > 0 ? 'pos' : 'label'}">Last week ${change >= 0 ? '+' : ''}${change}% vs ${fmt(wk[0].from, { day: 'numeric', month: 'short' })}</span>`}</div>
-      <div class="wk" role="img" aria-label="Pages per week for 12 weeks, this week ${now}">${wk.map((w, i) => `<i class="${i === 11 ? 'now' : ''}" style="height: ${Math.max(2, (w.pages / wmax) * 100)}%"></i>`).join('')}</div>
-      <div class="axis"><span>${fmt(wk[0].from, { day: 'numeric', month: 'short' })}</span><span>this week</span></div></section>
+    <div class="seg pseg" role="group" aria-label="Period">${KINDS.map(([k, l]) => `<button type="button" class="quiet" data-act="period" data-kind="${k}" aria-pressed="${k === kind}">${l}</button>`).join('')}</div>
     <section class="panel"><div class="month">
-        <button type="button" class="x" data-act="month" data-step="-1" aria-label="Previous month" ${month <= firstMonth ? 'disabled' : ''}>‹</button>
-        <span><b>${monthName}</b><small>${past.filter((x) => x.pages).length} of ${plural(past.length, 'day')} · ${plural(monthPages, 'page')}</small></span>
-        <button type="button" class="x" data-act="month" data-step="1" aria-label="Next month" ${month >= t.slice(0, 7) ? 'disabled' : ''}>›</button></div>
-      <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}${'<span></span>'.repeat(L.weekdayIndex(md[0].date))}${md.map((x) =>
-        `<i class="${x.pages ? 'on' : ''}${x.future ? ' future' : ''}" style="--k: ${(0.35 + (0.65 * x.pages) / mmax).toFixed(2)}" title="${fmt(x.date)}: ${plural(x.pages, 'page')}"></i>`).join('')}</div></section>
+        <button type="button" class="x" data-act="period-step" data-step="-1" aria-label="Previous ${kind}" ${r.from <= first ? 'disabled' : ''}>‹</button>
+        <span><b>${title}</b><small>${sub}</small></span>
+        <button type="button" class="x" data-act="period-step" data-step="1" aria-label="Next ${kind}" ${r.to >= t ? 'disabled' : ''}>›</button></div>
+      <div class="pfig">${[[s.pages.toLocaleString('en-GB'), 'pages read'], [s.audio.toLocaleString('en-GB'), 'min listened'], [s.spent.toLocaleString('en-GB'), 'min spent'], [s.goalDays + ' of ' + s.days, 'days goal met']]
+        .map(([n, l]) => `<div><b class="num">${n}</b><span class="label">${l}</span></div>`).join('')}</div></section>
+    ${chart}
+    <section class="panel"><span class="label">Reading vs listening</span>
+      <div class="split" role="img" aria-label="Reading on ${plural(s.pageDays, 'day')}, listening on ${plural(s.audioDays, 'day')}">${sh ? `<i class="r" style="flex: ${s.pageDays}"></i><i class="a" style="flex: ${s.audioDays}"></i>` : ''}</div>
+      <div class="splitkey"><div class="r"><b>Reading</b><span>${plural(s.pages, 'page')} · ${s.pageDays} of ${plural(s.days, 'day')}</span></div>
+        <div class="a"><b>Listening</b><span>${s.audio} min · ${s.audioDays} of ${plural(s.days, 'day')}</span></div></div></section>
+    <section class="panel statfin"><div class="row" style="justify-content: space-between"><span class="label">Books finished</span><b class="num">${s.finished.length}</b></div>
+      ${s.finished.length ? `<div class="covers">${s.finished.map((b) => `<a href="#/book/${b.id}" aria-label="${esc(b.title)}">${cover(b)}</a>`).join('')}</div>` : '<p class="muted">None in this period.</p>'}</section>
+    ${kind === 'month' || kind === 'year' ? list('Top genres', s.genres) + list('Top authors', s.authors) : ''}
     ${books.length ? `<section class="panel lines"><div><span class="label">Estimated finish</span></div>${books.map((b) => { const e = L.estimatedFinish(data, b, t);
       return `<div><span>${esc(b.title)}</span><span>${e ? 'done ~' + fmt(e.date, { day: 'numeric', month: 'short' }) : 'no recent reading'}</span></div>`; }).join('')}</section>` : ''}
     <section class="panel lines">${[['Pages this week', tot.week], ['This month', tot.month], ['This year', tot.year], ['All time', tot.all],

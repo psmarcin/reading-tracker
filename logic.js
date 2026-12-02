@@ -247,6 +247,77 @@ export const monthDays = (days, today, month = today.slice(0, 7)) => {
   return out;
 };
 
+// --- statistics periods (statistics-v2) ---
+export const PERIODS = ['day', 'week', 'month', 'year'];
+
+// {from, to} of the day, Monday-to-Sunday week, calendar month or calendar year containing `date`
+export const periodRange = (kind, date) => {
+  if (kind === 'day') return { from: date, to: date };
+  if (kind === 'week') { const from = weekStart(date); return { from, to: addDays(from, 6) }; }
+  if (kind === 'month') { const m = date.slice(0, 7); return { from: m + '-01', to: addDays(addMonths(m, 1) + '-01', -1) }; }
+  return { from: date.slice(0, 4) + '-01-01', to: date.slice(0, 4) + '-12-31' };
+};
+
+// the first day of the period n periods after the one starting on `from`
+export const shiftPeriod = (kind, from, n) =>
+  kind === 'day' ? addDays(from, n) : kind === 'week' ? addDays(from, 7 * n) : kind === 'month' ? addMonths(from.slice(0, 7), n) + '-01' : `${Number(from.slice(0, 4)) + n}-01-01`;
+
+// {date: {pages, audio, spent}}: pages of paper and e-books, audiobook minutes (entry minutes, else the position change),
+// minutes spent (entry minutes of every book)
+export const dayTotals = (data) => {
+  const days = {};
+  for (const book of data.books)
+    for (const r of bookLog(data, book)) {
+      const t = (days[r.date] ||= { pages: 0, audio: 0, spent: 0 });
+      if (book.format === 'audio') t.audio += r.minutes ?? r.read;
+      else t.pages += r.read;
+      t.spent += r.minutes ?? 0;
+    }
+  return days;
+};
+
+// [{name, count}] biggest first, ties by name; books without the field are skipped
+export const topCounts = (books, field, n = 5) => {
+  const c = new Map();
+  for (const b of books) if (b[field]) c.set(b[field], (c.get(b[field]) || 0) + 1);
+  return [...c].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, n);
+};
+
+// figures for the period containing `date`. `days` counts the period's days up to today.
+export const periodStats = (data, kind, date, today) => {
+  const { from, to } = periodRange(kind, date), last = to < today ? to : today;
+  const totals = dayTotals(data), goal = dayProgress(data);
+  const s = { from, to, days: Math.max(0, diffDays(from, last) + 1), pages: 0, audio: 0, spent: 0, goalDays: 0, pageDays: 0, audioDays: 0 };
+  for (const [d, t] of Object.entries(totals)) {
+    if (d < from || d > to) continue;
+    s.pages += t.pages; s.audio += t.audio; s.spent += t.spent;
+    if (t.pages > 0) s.pageDays++;
+    if (t.audio > 0) s.audioDays++;
+    if (isMet(goal[d] || 0)) s.goalDays++;
+  }
+  s.finished = data.books.filter((b) => b.status === 'finished' && b.finishedOn >= from && b.finishedOn <= to).sort((a, b) => a.finishedOn.localeCompare(b.finishedOn));
+  s.genres = topCounts(s.finished, 'genre');
+  s.authors = topCounts(s.finished, 'author');
+  return s;
+};
+
+// bars for the period: [{from, to, pages, audio, future}]; a week and a month have one per day, a year one per month, a day none
+export const periodSeries = (data, kind, date, today) => {
+  if (kind === 'day') return [];
+  const { from, to } = periodRange(kind, date), totals = dayTotals(data), out = [];
+  const step = kind === 'year' ? (d) => addMonths(d.slice(0, 7), 1) + '-01' : (d) => addDays(d, 1);
+  for (let d = from; d <= to; d = step(d)) {
+    const end = kind === 'year' ? periodRange('month', d).to : d, b = { from: d, to: end, pages: 0, audio: 0, future: d > today };
+    for (const [k, t] of Object.entries(totals)) if (k >= d && k <= end) { b.pages += t.pages; b.audio += t.audio; }
+    out.push(b);
+  }
+  return out;
+};
+
+// one day's entries, oldest book first: [{book, read, minutes}] (read is pages, or minutes of audio)
+export const dayEntries = (data, date) =>
+  data.books.flatMap((book) => bookLog(data, book).filter((r) => r.date === date).map((r) => ({ book, read: r.read, minutes: r.minutes })));
+
 // a book's first entry is skipped for pace: it often holds a catch-up, not one day of reading
 const laterLog = (data, book) => bookLog(data, book).slice(1);
 

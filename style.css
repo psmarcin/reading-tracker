@@ -397,3 +397,29 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 #target { width: auto; flex: 1 1 8rem; min-height: 2.75rem; }
 .drow label { color: var(--muted); }
 .bdates .need { margin: 0 0 .4rem; }
+
+/* statistics-v2: period switch, figures, charts, split bar, finished covers */
+.pseg { margin-bottom: .8rem; }
+.pseg button { flex: 1; min-width: 0; padding: 0 .3rem; }
+.pfig { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem .8rem; margin-top: 1rem; }
+.pfig b { display: block; font-size: 1.7rem; line-height: 1.1; }
+.pchart + .pchart { margin-top: 1.1rem; }
+.pbars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .2rem; align-items: end; height: 6rem; margin-top: .6rem; }
+.pbars i { display: block; border-radius: .3rem; min-height: 2px; background: color-mix(in srgb, var(--accent) 35%, var(--card2)); }
+.pbars i.now { background: var(--accent); }
+.pbars i.future { opacity: .35; }
+.pchart.audio .pbars i { background: color-mix(in srgb, var(--today) 35%, var(--card2)); }
+.pchart.audio .pbars i.now { background: var(--today); }
+.paxis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .2rem; margin-top: .3rem; font-size: .72rem; color: var(--muted); text-align: center; }
+.paxis span { white-space: nowrap; }
+.split { display: flex; gap: 2px; height: .7rem; margin: .7rem 0; border-radius: 1rem; overflow: hidden; background: var(--card2); }
+.split .r { background: var(--accent); }
+.split .a { background: var(--today); }
+.splitkey { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; font-size: .9rem; }
+.splitkey div { display: grid; gap: .1rem; }
+.splitkey span { color: var(--muted); }
+.splitkey b::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .4rem; border-radius: 50%; background: var(--accent); }
+.splitkey .a b::before { background: var(--today); }
+.statfin .covers { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.statfin .cover { --w: 3.4rem; }
+.statfin a { touch-action: manipulation; }
