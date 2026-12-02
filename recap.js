@@ -1,0 +1,61 @@
+import * as L from './logic.js';
+import { data } from './store.js';
+import { today, esc, fmt, ordinal, find, cover, rateButtons } from './ui.js';
+
+// --- milestone card: one at a time, only when newly reached ---
+
+export const dlgMile = document.getElementById('milestone');
+export let pending = null; // milestone waiting for the finish recap to close
+export const setPending = (k) => { pending = k; };
+
+const MILESTONE_TEXT = {
+  streak: (n) => [n, 'days in a row', { 7: 'A whole week of reading.', 30: 'A month without missing a day.', 100: 'A hundred days. Remarkable.', 365: 'A full year, every single day.' }[n]],
+  pages: (n) => [n.toLocaleString('en-GB'), 'pages read', 'Counted since you started tracking.'],
+  books: (n) => [n, 'books this year', n === 10 ? 'Double digits.' : 'What a year.'],
+};
+
+export function celebrate(key) {
+  if (!key) return;
+  const [kind, ...rest] = key.split(':');
+  const [big, unit, line] = MILESTONE_TEXT[kind](Number(rest.at(-1)));
+  dlgMile.innerHTML = `<div><span class="label">Milestone</span><p class="recap-big">${big}</p><h2>${unit}</h2><p class="muted">${line}</p>
+    <div class="recap-actions"><button type="button" data-act="milestone-close">Continue</button></div></div>`;
+  dlgMile.showModal();
+}
+
+// --- finish recap: finished, numbers, rating ---
+
+export const dlgRecap = document.getElementById('recap');
+dlgRecap.addEventListener('close', () => { const k = pending; pending = null; if (k) setTimeout(() => celebrate(k), 50); });
+export const recap = { id: '', step: 1, date: '', rating: null };
+
+export function openRecap(book, date) {
+  Object.assign(recap, { id: book.id, step: 1, date, rating: book.rating ?? null });
+  renderRecap();
+  dlgRecap.showModal();
+}
+
+export function renderRecap() {
+  const b = find(recap.id);
+  if (!b) return;
+  const s = L.finishStats(data, b, recap.date);
+  const dots = `<div class="dots" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= recap.step ? 'on' : ''}"></i>`).join('')}</div>`;
+  const later = '<button type="button" class="link" data-act="recap-cancel">Not finished yet</button>';
+  const body = recap.step === 1
+    ? `${cover(b, 'xl')}<p class="recap-title">Finished.</p><h2>${esc(b.title)}</h2>
+      <div class="recap-actions"><button type="button" data-act="recap-next">Continue</button>${later}</div>`
+    : recap.step === 2
+    ? `<span class="label">You read it in</span><p class="recap-big">${s.days}</p><h2>${s.days === 1 ? 'day' : 'days'}</h2>
+      <div class="recap-tiles">
+        <div><span class="label">Pages</span><b>${s.pages}</b><small>about ${s.perDay} a day</small></div>
+        <div><span class="label">Best day</span><b>${s.best?.read ?? 0}</b><small>${s.best ? fmt(s.best.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'not logged'}</small></div>
+        <div><span class="label">Reading days</span><b>${s.readingDays}</b><small>of ${s.days}</small></div>
+        <div><span class="label">This year</span><b>${ordinal(s.nth)}</b><small>book finished</small></div>
+      </div>
+      <div class="recap-actions"><button type="button" data-act="recap-next">Continue</button></div>`
+    : `<p class="recap-title" style="color: var(--text); font-size: 2.2rem">How was it?</p>${cover(b, 'm')}
+      ${rateButtons(recap.rating, 'recap-rate')}<small>Optional. You can change it later.</small>
+      <label>Finished on <input type="date" id="recap-date" max="${today()}" value="${recap.date}"></label>
+      <div class="recap-actions"><button type="button" data-act="recap-done">Add to shelf</button>${later}</div>`;
+  dlgRecap.innerHTML = `<div>${dots}${body}</div>`;
+}
