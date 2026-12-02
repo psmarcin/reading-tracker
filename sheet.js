@@ -1,5 +1,5 @@
 import * as L from './logic.js';
-import { data, save, setData } from './store.js';
+import { data, save, setData, liveTimer, startTimer, clearTimer } from './store.js';
 import { today, yesterday, esc, fmt, dayName, plural, int, hm, find, clone, cover, showToast } from './ui.js';
 import { render } from './app.js';
 import { setPending, celebrate, openRecap } from './recap.js';
@@ -19,7 +19,29 @@ const typed = (b) => (isAudio(b) ? (posEmpty(b) ? NaN : int(sheet.h || '0') * 60
 const current = (b) => L.prefillPage(data, b, sheet.date); // where the day starts: that day's entry, else the page before
 const bounds = (b) => L.pageBounds(data, b, sheet.date);
 // the Minutes field: what the reader typed, else the prefill (audiobook change, book pace), else empty
-const minutesText = (b) => (sheet.touched ? sheet.minutes : String(L.prefillMinutes(data, b, sheet.date, typed(b)) ?? ''));
+// a running timer on this book fills it until the reader types
+const minutesText = (b) => {
+  if (sheet.touched) return sheet.minutes;
+  const t = liveTimer();
+  return t?.bookId === b.id ? String(L.timerMinutes(t.start, Date.now())) : String(L.prefillMinutes(data, b, sheet.date, typed(b)) ?? '');
+};
+let ticker = 0; // 1 s clock while the window shows a running timer; no re-render, so the keyboard stays up
+const stopTicker = () => { clearInterval(ticker); ticker = 0; };
+function timerRow(b) {
+  const t = liveTimer();
+  if (!t) return b.status === 'reading' ? '<button type="button" class="quiet timer-start" data-act="timer-start">Start timer</button>' : '';
+  if (t.bookId !== b.id) return `<p class="timer-other">Timer running on <b>${esc(find(t.bookId).title)}</b></p>`;
+  return `<div class="timer"><b class="num" id="elapsed" role="timer">${L.clockText(t.start, Date.now())}</b><span>Timer running</span><button type="button" class="quiet" data-act="timer-discard">Discard</button></div>`;
+}
+export function timerStart() { const b = find(sheet.id); if (b && !liveTimer()) { startTimer(b.id); renderSheet(); } }
+export function timerDiscard() { clearTimer(); renderSheet(); }
+const stopTimerOf = (b) => { if (liveTimer()?.bookId === b.id) clearTimer(); };
+function tickTimer() {
+  const t = liveTimer(), b = find(sheet.id), el = logForm.querySelector('#elapsed');
+  if (!dlgLog.open || !t || t.bookId !== b?.id || !el) { stopTicker(); return; }
+  el.textContent = L.clockText(t.start, Date.now());
+  updateCalc();
+}
 const posText = (b, n) => (isAudio(b) ? hm(n) : 'page ' + n);
 
 export function openSheet({ date, id, fromBar = false } = {}) {
@@ -52,6 +74,7 @@ export function setDate(date) {
 }
 
 function renderSheet() {
+  stopTicker();
   const b = find(sheet.id);
   if (!b) {
     logForm.innerHTML = `<span class="grab" aria-hidden="true"></span>
@@ -81,10 +104,12 @@ function renderSheet() {
     </div>
     <div class="shorts">${steps.map((n) => `<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`).join('')}</div>
     <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${esc(minutesText(b))}"></label>
+    ${timerRow(b)}
     <p class="calc" id="calc" aria-live="polite"></p>
     <p class="msg" role="alert">${esc(sheet.error)}</p>
     <div class="actions"><button type="button" class="quiet" data-act="log-finish">Finished</button><button class="save">Save</button></div>`;
   updateCalc();
+  if (liveTimer()?.bookId === b.id) ticker = setInterval(tickTimer, 1000);
 }
 
 // everything that follows the typed values, without redrawing (the keyboard stays up)
@@ -163,6 +188,7 @@ function afterSave(b, r) {
 export function saveSheet() {
   const b = find(sheet.id), r = b && commit(b, false);
   if (!r) return;
+  stopTimerOf(b);
   const date = sheet.date;
   dlgLog.close();
   const reached = afterSave(b, r);
@@ -173,6 +199,7 @@ export function saveSheet() {
 export function finishSheet() {
   const b = find(sheet.id), r = b && commit(b, true);
   if (!r) return;
+  stopTimerOf(b);
   const date = sheet.date;
   dlgLog.close();
   const reached = r === 'same' ? null : afterSave(b, r);
@@ -183,6 +210,7 @@ export function finishSheet() {
 // --- still page behind the window ---
 
 dlgLog.addEventListener('close', () => {
+  stopTicker();
   document.documentElement.classList.remove('locked');
   dlgLog.style.removeProperty('--kb');
   scrollTo(0, location.hash === hashAtOpen ? scrollY0 : 0); // a route change has its own scroll

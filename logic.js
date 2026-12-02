@@ -102,6 +102,14 @@ export const prefillMinutes = (data, book, date, position) => {
   return pace == null ? null : Math.round(read * pace) || null;
 };
 
+// reading timer: whole minutes since the stored start, at least 1 (the clock is passed in)
+export const timerMinutes = (start, now) => Math.max(1, Math.round((now - start) / 60000));
+// elapsed time as m:ss, or h:mm:ss from an hour
+export const clockText = (start, now) => {
+  const s = Math.max(0, Math.floor((now - start) / 1000)), h = Math.floor(s / 3600), p = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+};
+
 // a log shortcut: add `step` to the position (typed one, else the current one), kept inside {min, max}
 export const applyShortcut = (position, step, { min, max }) => Math.min(max, Math.max(min, position + step));
 
