@@ -22,6 +22,7 @@ developing, reload twice to see a change, or tick "Bypass for network" in the br
 ## Test
 
 ```sh
+node --test sync/worker.test.js  # the sync Worker
 node --test logic.test.js    # logic.js: pages, streaks, totals, estimates, milestones, import
 node test/run.mjs --update   # browser checks in WebKit, plus the update prompt
 ```
@@ -40,8 +41,36 @@ Reload button. Without tapping it, the new version starts on the next cold start
 
 - `logic.js`: pure functions, no DOM or clock; everything derived from the stored entries
 - `app.js`: screens, events, storage (one JSON blob in `localStorage`)
+- `sync.js`, `sync/`: encrypted sync client and its Cloudflare Worker
 - `sw.js`, `manifest.webmanifest`, `icons/`: installable, offline
 - `openspec/`: specs and change history; `docs/`: design notes
+
+## Sync
+
+Optional, off by default. Settings → Sync keeps an encrypted copy of the data on a small Cloudflare Worker (`sync/`, free plan, Workers KV), so a lost phone loses nothing. The Worker stores one blob per anonymous id and cannot read it. Turn on asks once for the Worker's address and shows the sync key (`<address>/#<code>`): save it somewhere safe, it is the only way to restore. The address is never in this repo or the site.
+
+While sync is on, a save uploads about 10 seconds later; a failed or offline upload retries when the app opens or comes back online. The server keeps the latest copy and one per day for 7 days. On a new phone: Settings → Sync → Restore from sync, paste the sync key.
+
+Set up your own Worker:
+
+```sh
+cd sync
+cp wrangler.example.toml wrangler.toml     # gitignored; put your KV namespace id in it
+npx wrangler kv namespace create SYNC      # prints the id
+npx wrangler deploy
+printf 'https://<you>.github.io' | npx wrangler secret put ALLOWED_ORIGINS
+```
+
+Restoring a day copy by hand (from this folder, with a placeholder address and your code):
+
+```sh
+CODE=ABCD-EFGH-IJKL-MNOP-QRST-UV
+ID=$(node -e "import('./logic.js').then(async (L) => console.log((await L.deriveSync(process.argv[1])).id))" $CODE)
+curl https://<worker-address>/d/$ID/2026-12-01 -o copy.bin    # the last 7 days; /v/$ID is the latest
+node -e "import('./logic.js').then(async (L) => { const k = await L.deriveSync(process.argv[1]); process.stdout.write(await L.decryptText(k.key, require('fs').readFileSync('copy.bin'))); })" $CODE > restored.json
+```
+
+Then Stats → Import on `restored.json`. The copy is a 12-byte IV followed by the AES-GCM ciphertext; the id, write token and key are separate HKDF-SHA256 derivations of the code.
 
 ## Backup
 

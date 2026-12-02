@@ -27,13 +27,17 @@ function load() {
 }
 
 export let data = load();
+// hooks.saved: set by sync.js, called after every successful save; its failure never affects saving
+export const hooks = { saved: null };
 export const save = () => {
   hideToast(); // any later change makes the offered undo stale
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch (e) {
     alert('Could not save: ' + e.message);
+    return;
   }
+  try { hooks.saved?.(); } catch { /* sync must never break saving */ }
 };
 
 // live binding: other modules read `data` and replace it through setData
