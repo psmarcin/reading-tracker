@@ -333,6 +333,16 @@ test('pace and estimates skip each book\'s first entry; minutes per unit', () =>
   assert.deepEqual(L.estimatedFinish(four, b, '2026-12-03', 5), { days: Math.ceil(282 / 16), date: L.addDays('2026-12-03', Math.ceil(282 / 16)) });
 });
 
+test('pauseEnd: a week, and a month clamped to the month end', () => {
+  assert.equal(L.pauseEnd('2026-12-02', 'week'), '2026-12-09');
+  assert.equal(L.pauseEnd('2026-12-28', 'week'), '2027-01-04');
+  assert.equal(L.pauseEnd('2026-12-02', 'month'), '2027-01-02');
+  assert.equal(L.pauseEnd('2027-01-31', 'month'), '2027-02-28');
+  assert.equal(L.pauseEnd('2028-01-31', 'month'), '2028-02-29');
+  assert.equal(L.pauseEnd('2026-03-31', 'month'), '2026-04-30');
+  assert.equal(L.pauseEnd('2026-12-31', 'month'), '2027-01-31');
+});
+
 test('statuses: setStatus keeps a log, returnPaused brings books back', () => {
   const d = mk([book(), book({ id: 'b' }), book({ id: 'c' }), book({ id: 'd' })], []);
   let e = L.setStatus(d, 'a', 'paused', T, L.addDays(T, 7)); // a 1-week pause

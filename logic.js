@@ -121,6 +121,13 @@ export const setStatus = (data, bookId, status, today, until = null) => ({
   books: data.books.map((b) => (b.id === bookId ? logStatus(b, status, today, until) : b)),
 });
 
+// end of a pause from `today`: 'week' = 7 days, 'month' = same day next month (clamped to month end)
+export const pauseEnd = (today, kind) => {
+  if (kind === 'week') return addDays(today, 7);
+  const m = addMonths(today.slice(0, 7), 1), last = addDays(addMonths(m, 1) + '-01', -1).slice(8);
+  return m + '-' + String(Math.min(Number(today.slice(8)), Number(last))).padStart(2, '0');
+};
+
 // paused books whose date has come are reading again: {data, returned: [bookId]}
 export const returnPaused = (data, today) => {
   const returned = data.books.filter((b) => b.status === 'paused' && b.pausedUntil && b.pausedUntil <= today).map((b) => b.id);

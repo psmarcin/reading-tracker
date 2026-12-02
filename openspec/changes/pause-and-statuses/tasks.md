@@ -2,7 +2,7 @@
 
 ## 1. Logic
 
-- [ ] 1.1 Pause end dates for 1 week and 1 month (month clamping); verify `node --test logic.test.js` cases incl. 31 Jan + 1 month
+- [x] 1.1 Pause end dates for 1 week and 1 month (month clamping); verify `node --test logic.test.js` cases incl. 31 Jan + 1 month
 
 ## 2. Screens
 
