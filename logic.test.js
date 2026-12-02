@@ -674,3 +674,11 @@ test('dayEntries', () => {
   assert.deepEqual(e.map((x) => [x.book.id, x.read, x.minutes]), [['p', 5, null], ['u', 25, 20]]);
   assert.deepEqual(L.dayEntries(pdata(), '2026-12-01'), []);
 });
+
+test('base text size follows the phone body size within 16..20', () => {
+  assert.equal(L.baseFontPx(17), 16); // the iPhone default
+  assert.equal(L.baseFontPx(13), 16); // desktop WebKit: clamped up
+  assert.equal(L.baseFontPx(23), 20); // a large setting is capped
+  assert.ok(Math.abs(L.baseFontPx(19) - 17.88) < 0.01);
+  assert.equal(L.baseFontPx(NaN), 16);
+});

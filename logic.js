@@ -26,6 +26,8 @@ export const defaultSettings = () => ({
 // the reader's theme choice; a settings object without one (older data and exports) means 'system'
 export const THEMES = ['system', 'light', 'dark'];
 export const themeOf = (settings) => settings.theme ?? 'system';
+// base text size from the phone's body text size: the iPhone default (17 px) gives 16, kept within 16..20
+export const baseFontPx = (bodyPx) => (Number.isFinite(bodyPx) ? Math.min(20, Math.max(16, (bodyPx * 16) / 17)) : 16);
 export const emptyData = () => ({ version: 2, settings: defaultSettings(), books: [], entries: [] });
 
 // a complete v2 book from the few fields a form knows; `id` and `createdOn` are required

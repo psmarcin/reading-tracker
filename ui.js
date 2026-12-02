@@ -57,4 +57,34 @@ export function showToast(text, snapshot) {
 }
 export function hideToast() { toastEl.hidden = true; undoData = null; }
 
+// Swipe down on a sheet's top strip (.grab) closes it: past a quarter of its height, or on a quick flick; otherwise it snaps back.
+// Delegated on the dialog because sheet.js re-renders the grab bar. dlg.close() runs the existing close handlers.
+export function swipeDown(dlg) {
+  let drag = null;
+  const place = (y) => { dlg.style.transform = y ? 'translateY(' + y + 'px)' : ''; };
+  const snap = () => {
+    dlg.style.transition = 'transform .2s';
+    place(0);
+    setTimeout(() => { dlg.style.transition = ''; }, 220);
+  };
+  dlg.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.grab')) return;
+    drag = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0 };
+    dlg.style.transition = '';
+  });
+  dlg.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.dy = Math.max(0, e.clientY - drag.y);
+    place(drag.dy);
+  });
+  dlg.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = Math.max(0, e.clientY - drag.y), ms = Math.max(1, e.timeStamp - drag.t);
+    drag = null;
+    if (dy > dlg.offsetHeight / 4 || (dy >= 40 && dy / ms > 0.5)) dlg.close(); else snap();
+  });
+  dlg.addEventListener('pointercancel', () => { if (drag) { drag = null; snap(); } });
+  dlg.addEventListener('close', () => { drag = null; dlg.style.transition = ''; place(0); });
+}
+
 export const setMsg = (el, text) => { const m = el.querySelector('.msg'); m.className = 'msg'; m.textContent = text; };

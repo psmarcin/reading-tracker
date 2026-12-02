@@ -24,8 +24,9 @@ async function serve(dir, port) {
   throw new Error('miniserve did not start (brew install miniserve)');
 }
 
-async function smoke(browser, query = '', colorScheme = 'light') {
-  const page = await (await browser.newContext({ colorScheme })).newPage();
+async function smoke(browser, query = '', colorScheme = 'light', reducedMotion = 'reduce') {
+  // reduced motion keeps the main checks off the screen slide (it runs async); ?motion checks the slide itself
+  const page = await (await browser.newContext({ colorScheme, reducedMotion })).newPage();
   page.on('dialog', (d) => { console.log('dialog:', d.message()); d.dismiss(); });
   page.on('pageerror', (e) => console.log('page error:', e.message));
   await page.goto(`http://127.0.0.1:${MAIN_PORT}/test/smoke.html${query}`);
@@ -70,6 +71,7 @@ let lines = [];
 try {
   lines = await smoke(browser);
   lines.push(...(await smoke(browser, '?themes', 'dark')).filter((l) => l !== 'DONE')); // the theme checks again, in a phone set to dark
+  lines.push(...(await smoke(browser, '?motion', 'light', 'no-preference')).filter((l) => l !== 'DONE')); // the screen slide, with motion allowed
   if (process.argv.includes('--update')) lines.push(...(await update(browser)));
 } finally { await browser.close(); server.kill(); }
 const bad = lines.filter((l) => l.startsWith('FAIL') || l.startsWith('ERROR'));
