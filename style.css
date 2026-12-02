@@ -350,3 +350,19 @@ main [hidden] { display: none !important; }
 .fold { margin-top: 1.2rem; }
 .fold summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font: 700 .9rem system-ui, sans-serif; color: var(--muted); }
 .plain .info small { overflow-wrap: anywhere; }
+/* --- reading-log-view: Reading log screen, entry edit sheet, Stats link, Home goal card link --- */
+a.gtop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .9rem; align-items: center; color: inherit; min-height: 2.75rem; touch-action: manipulation; }
+.logrow { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; font-weight: 700; touch-action: manipulation; }
+.logrow span:last-child { color: var(--muted); font-size: 1.4rem; }
+button.back { background: none; color: var(--accent); padding: 0 .2rem; font-weight: 600; min-height: 2.75rem; }
+.logday { padding: .8rem 1rem .4rem; }
+.logday header { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .2rem; }
+.logday .share { font: 700 .95rem var(--num); color: var(--muted); font-variant-numeric: tabular-nums; }
+.logday .share.met { color: var(--ok); }
+button.entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .8rem; width: 100%; min-height: 3.2rem; padding: .4rem 0; border-radius: .6rem; background: none; color: var(--text); font-weight: 400; text-align: left; border-top: 1px solid var(--line); border-radius: 0; touch-action: manipulation; }
+button.entry .info { display: grid; min-width: 0; }
+button.entry .info b { overflow-wrap: anywhere; font-weight: 700; line-height: 1.25; }
+button.entry .info small { font-size: .85rem; }
+button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#entry .x { width: 2.75rem; height: 2.75rem; }
+#entry .del { background: var(--card2); color: var(--bad); }

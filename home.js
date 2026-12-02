@@ -29,13 +29,13 @@ function goalCard(goal, books, t) {
       <span class="mark">${met ? '✓' : open ? 'log' : ''}</span><span class="d">${fmt(date, { weekday: 'narrow' })}</span></button>`;
   }).join('');
   return `<section class="goal panel" aria-label="Today's goal">
-      <div class="gtop">
+      <a class="gtop" href="#/log">
         <div class="ring" role="img" aria-label="${Math.round(p * 100)}% of today's goal"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40"${p ? '' : ' stroke-opacity="0"'} stroke-dasharray="${(Math.min(1, p) * RING).toFixed(1)} ${RING.toFixed(1)}"/></svg><b class="num">${Math.round(p * 100)}%</b></div>
         <div class="gtext"><span class="label">Today</span>
           <b class="counted">${counted || 'Nothing logged yet'}</b>
           <small>Goal ${g.pages} pages or ${g.minutes} min</small></div>
         <div class="streak"><b class="num">${s.count}</b><small>${s.count === 1 ? 'day' : 'days'} streak${s.nudge ? '<br>yesterday counts' : ''}</small></div>
-      </div>
+      </a>
       <div class="dots7" role="group" aria-label="Last 7 days">${dots}</div></section>`;
 }
 

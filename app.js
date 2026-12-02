@@ -8,6 +8,7 @@ import { statsMonth, setStatsMonth, stats } from './stats.js';
 import { settings, setField, fieldValue } from './settings.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
+import { logScreen, logClick, saveEntry, resetLog, dlgEntry } from './log.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
 
 const app = document.getElementById('app');
@@ -15,7 +16,7 @@ const dlgPause = document.getElementById('pause'), dlgBack = document.getElement
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
-  const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, stats, settings, book: () => detail(id) }[route] || home;
+  const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, log: logScreen, stats, settings, book: () => detail(id) }[route] || home;
   app.innerHTML = screen();
   if (route === 'shelf') filterShelf(app);
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats', settings: '#/settings' }[route];
@@ -50,12 +51,14 @@ const submit = {
     setEditDate(null);
     render();
   },
+  'entry-save': saveEntry,
   add: saveBook,
   edit: saveBook,
 };
 
 const click = {
   'shelf-view'(el) { setShelfView(el.dataset.view); render(); },
+  ...logClick,
   'log-open'() { openSheet(); },
   'log-book'(el) { openSheet({ id: el.dataset.id }); },
   'log-pick'(el) { pickBook(el.dataset.id); },
@@ -199,7 +202,8 @@ addEventListener('hashchange', () => {
   setStatsMonth(null);
   setEditDay(null);
   setEditDate(null);
-  for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause]) if (dlg.open) dlg.close();
+  resetLog();
+  for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry]) if (dlg.open) dlg.close();
   render();
   scrollTo(0, 0);
 });
