@@ -508,7 +508,7 @@ export const validateFinished = (data, book, on, today) => {
 
 // --- backup reminder ---
 
-export const BACKUP_MAX_DAYS = 30; // ponytail: tunable; remind once the last export is older than this
+export const BACKUP_MAX_DAYS = 7; // ponytail: tunable; remind once the last export is older than this
 export const BACKUP_MIN_READING_DAYS = 7; // never exported: stay quiet during the first week of use
 
 // {due, days}: days since the last export (null when never exported)
