@@ -16,6 +16,8 @@ const sh = () => D().getElementById('log'), rc = () => D().getElementById('recap
 const click = async (s) => { const el = typeof s === 'string' ? $(s) : s; if (!el) throw new Error('missing ' + s); el.click(); await tick(); };
 const fill = (form, vals) => { for (const [k, v] of Object.entries(vals)) form.elements[k].value = v; };
 const today = L.localDate(new Date()), yest = L.addDays(today, -1), d2 = L.addDays(today, -2), d3 = L.addDays(today, -3);
+// a complete version 2 blob from short descriptions
+const v2 = (books, entries) => ({ version: 2, settings: L.defaultSettings(), books: books.map((b) => L.newBook(b)), entries: entries.map((e) => ({ minutes: null, ...e })) });
 const val = (id) => sh().querySelector('.lrow[data-id="' + id + '"] input, .lrow[data-id="' + id + '"] .val b');
 const save = async () => { sh().querySelector('form').requestSubmit(); await tick(); };
 try {
@@ -74,8 +76,8 @@ try {
   ok('tap a day opens sheet titled with it', sh().open && sh().querySelector('h2').textContent === L.addDays(today, -1) && false || sh().querySelector('h2').textContent.includes(',') && sh().querySelector('.dates [aria-pressed=true]').textContent === 'Yesterday');
   await click('[data-act=sheet-close]');
   const tiles = $$('.tiles b').map((b) => b.textContent).join();
-  const days = L.pagesByDay(store());
-  ok('home tiles', tiles === [days[today] || 0, L.currentStreak(days, today).count, L.daysReadInYear(days, today)].join(), tiles);
+  const days = L.pagesByDay(store()), goal = L.dayProgress(store());
+  ok('home tiles', tiles === [days[today] || 0, L.currentStreak(goal, today).count, L.daysReadInYear(goal, today)].join() && L.currentStreak(goal, today).count === 2, tiles);
 
   // finish via last page: decline, then finish with rating, undo
   const logPage = async (p) => { await click($$('button.book').find((b) => b.textContent.includes('Wind'))); await click('[data-act=date][data-date="' + yest + '"]'); const i = val(wind.id); i.value = String(p); i.dispatchEvent(new Event('input', { bubbles: true })); await save(); };
@@ -128,21 +130,29 @@ try {
   const imp = async (text) => { const dt = new DataTransfer(); dt.items.add(new File([text], 'x.json')); const i = $('[data-act=import]'); $('#backup-msg').textContent = ''; i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); for (let n = 0; n < 50 && !$('#backup-msg').textContent; n++) await tick(20); };
   await imp('nope');
   ok('import garbage rejected', $('#backup-msg').textContent.includes('Nothing was changed') && localStorage.getItem('reading-tracker') === snap);
-  await imp(JSON.stringify({ version: 1, books: [], entries: [] }));
-  ok('import replaces', store().books.length === 0);
+  const oldExport = JSON.stringify({ version: 1, books: [{ id: 'o', title: 'Old', totalPages: 100, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: today }], entries: [] });
+  await imp(oldExport);
+  ok('old export rejected', $('#backup-msg').textContent.includes('wrong version') && $('#backup-msg').textContent.includes('Nothing was changed') && localStorage.getItem('reading-tracker') === snap, $('#backup-msg').textContent);
+  await imp(JSON.stringify(L.emptyData()));
+  ok('import replaces', store().books.length === 0 && store().version === 2);
   await imp(snap);
   ok('import round trip', localStorage.getItem('reading-tracker') === JSON.stringify(JSON.parse(snap)));
 
-  await go('#/book/' + klara.id); await click('[data-act=abandon]');
-  ok('abandon', !$$('button.book').length && store().books[1].status === 'abandoned');
-  await go('#/shelf'); await click('[data-act=resume]');
-  ok('resume', $$('button.book').length === 1);
+  await go('#/book/' + klara.id); await click('[data-act=dnf]');
+  ok('DNF', !$$('button.book').length && store().books[1].status === 'dnf' && store().books[1].statusLog.at(-1).status === 'dnf');
+  await go('#/shelf');
+  ok('shelf shows DNF', $$('h2.year').some((x) => x.textContent === 'DNF'));
+  await click('[data-act=resume]');
+  ok('resume', $$('button.book').length === 1 && store().books[1].status === 'reading');
   // --- backup reminder ---
   localStorage.removeItem('reading-tracker-exported');
-  const seedDays = (n) => ({ version: 1, books: [{ id: 'z', title: 'Z', totalPages: 900, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -40) }],
-    entries: Array.from({ length: n }, (_, i) => ({ bookId: 'z', date: L.addDays(today, i - n), page: 10 * (i + 1) })) });
+  // 10 pages a day: each day meets the 10-page goal
+  const seedDays = (n, pagesADay = 10) => v2([{ id: 'z', title: 'Z', totalPages: 900, createdOn: L.addDays(today, -40) }],
+    Array.from({ length: n }, (_, i) => ({ bookId: 'z', date: L.addDays(today, i - n), page: pagesADay * (i + 1) })));
   localStorage.setItem('reading-tracker', JSON.stringify(seedDays(3))); await open('#/');
   ok('backup: first week quiet', !$('.remind'));
+  localStorage.setItem('reading-tracker', JSON.stringify(seedDays(7, 5))); await open('#/');
+  ok('backup: days under the goal do not count', !$('.remind'));
   localStorage.setItem('reading-tracker', JSON.stringify(seedDays(7))); await open('#/');
   ok('backup: never exported after a week', $('.remind')?.textContent.includes('No backup yet'));
   localStorage.setItem('reading-tracker-exported', L.addDays(today, -34)); await open('#/');
@@ -154,8 +164,8 @@ try {
   ok('backup: stats line', txt().includes('Last backup today'));
 
   // --- edit a logged day: 300 Mon, 340 Tue, 360 Wed ---
-  const ed = { version: 1, books: [{ id: 'e', title: 'Edit me', totalPages: 500, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -10) }],
-    entries: [[d3, 300], [d2, 340], [yest, 360]].map(([date, page]) => ({ bookId: 'e', date, page })) };
+  const ed = v2([{ id: 'e', title: 'Edit me', totalPages: 500, createdOn: L.addDays(today, -10) }],
+    [[d3, 300, 40], [d2, 340], [yest, 360]].map(([date, page, minutes = null]) => ({ bookId: 'e', date, page, minutes })));
   localStorage.setItem('reading-tracker', JSON.stringify(ed)); await open('#/book/e');
   await click('tr[data-date="' + d2 + '"] button.cell');
   let f2 = $('form[data-act=edit-day-save]'); f2.day.value = '370'; f2.requestSubmit(); await tick();
@@ -168,10 +178,12 @@ try {
   await click('tr[data-date="' + d3 + '"]'); 
   ok('edit: tapping the row opens it', !!$('form[data-act=edit-day-save]'));
   await click('[data-act=edit-day-cancel]');
+  await click('tr[data-date="' + d3 + '"] button.cell'); f2 = $('form[data-act=edit-day-save]'); f2.day.value = '310'; f2.requestSubmit(); await tick();
+  ok('edit: minutes stay when only the page changes', store().entries.find((e) => e.date === d3).page === 310 && store().entries.find((e) => e.date === d3).minutes === 40);
 
   // --- milestones ---
-  const ms = (n, gapYesterday) => ({ version: 1, books: [{ id: 'm', title: 'Mile', totalPages: 900, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -20) }],
-    entries: Array.from({ length: n }, (_, i) => ({ bookId: 'm', date: L.addDays(today, i - n - (gapYesterday ? 1 : 0)), page: 10 * (i + 1) })) });
+  const ms = (n, gapYesterday) => v2([{ id: 'm', title: 'Mile', totalPages: 900, createdOn: L.addDays(today, -20) }],
+    Array.from({ length: n }, (_, i) => ({ bookId: 'm', date: L.addDays(today, i - n - (gapYesterday ? 1 : 0)), page: 10 * (i + 1) })));
   const mileOpen = () => D().getElementById('milestone').open;
   const logFor = async (day, page) => { await click('nav .fab'); await click('[data-act=date][data-date="' + day + '"]'); const i = val('m'); i.value = String(page); i.dispatchEvent(new Event('input', { bubbles: true })); await save(); };
   localStorage.setItem('reading-tracker', JSON.stringify(ms(6, false))); await open('#/');
@@ -185,14 +197,34 @@ try {
   ok('milestone: backfill counts', mileOpen());
   await click('[data-act=milestone-close]');
   // tenth book: nine finished this year, finish the tenth
-  const nine = Array.from({ length: 9 }, (_, i) => ({ id: 'f' + i, title: 'F' + i, totalPages: 100, startPage: 0, status: 'finished', finishedOn: today.slice(0, 4) + '-01-0' + (i + 1), rating: null, createdOn: today.slice(0, 4) + '-01-01' }));
-  localStorage.setItem('reading-tracker', JSON.stringify({ version: 1, books: [...nine, { id: 't', title: 'Ten', totalPages: 100, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -5) }], entries: [{ bookId: 't', date: L.addDays(today, -2), page: 50 }] }));
+  const nine = Array.from({ length: 9 }, (_, i) => ({ id: 'f' + i, title: 'F' + i, totalPages: 100, status: 'finished', finishedOn: today.slice(0, 4) + '-01-0' + (i + 1), createdOn: today.slice(0, 4) + '-01-01' }));
+  localStorage.setItem('reading-tracker', JSON.stringify(v2([...nine, { id: 't', title: 'Ten', totalPages: 100, createdOn: L.addDays(today, -5) }], [{ bookId: 't', date: L.addDays(today, -2), page: 50 }])));
   await open('#/book/t'); await click('[data-act=finish]'); await click('[data-act=recap-next]'); await click('[data-act=recap-next]'); await click('[data-act=recap-done]'); await tick(120);
   ok('milestone: tenth book after recap', !rc().open && mileOpen() && D().getElementById('milestone').textContent.includes('books this year'), D().getElementById('milestone').textContent);
   await click('[data-act=milestone-close]');
 
   await open('#/');
   ok('survives reload', store().books.length === 10 && !sh().open);
+
+  // --- old data (version 1) is set aside, never deleted or converted ---
+  const aside = () => Object.keys(localStorage).filter((k) => k.startsWith('reading-tracker-unreadable-'));
+  for (const k of aside()) localStorage.removeItem(k);
+  const v1 = JSON.stringify({ version: 1, books: [{ id: 'o', title: 'Old book', totalPages: 300, startPage: 0, status: 'reading', finishedOn: null, rating: null, createdOn: L.addDays(today, -9) }], entries: [{ bookId: 'o', date: yest, page: 120 }] });
+  localStorage.setItem('reading-tracker', v1); await open('#/');
+  ok('old data: app starts empty', txt().includes('Start with one book') && store().version === 2 && store().books.length === 0 && store().entries.length === 0);
+  ok('old data: kept aside untouched', aside().length === 1 && localStorage.getItem(aside()[0]) === v1);
+  await open('#/');
+  ok('old data: set aside once', aside().length === 1 && txt().includes('Start with one book'));
+  for (const k of aside()) localStorage.removeItem(k);
+
+  // --- the example data file imports and shows what it promises ---
+  localStorage.clear(); await open('#/stats');
+  const demo = await (await fetch('../docs/demo/reading-tracker-demo.json')).text();
+  await imp(demo);
+  ok('example file imports', $('#backup-msg').textContent === 'Imported.' && store().books.length === JSON.parse(demo).books.length && !L.validateBlob(store()), $('#backup-msg').textContent);
+  ok('example file covers formats and statuses', new Set(store().books.map((b) => b.format)).size === 3 && ['reading', 'finished', 'paused', 'dnf'].every((s) => store().books.some((b) => b.status === s)) && store().entries.some((e) => e.minutes != null) && store().settings.goals.length === 2);
+  await go('#/'); ok('example file renders home', $$('button.book').length === 3 && txt().includes('Reading now'));
+  await go('#/shelf'); ok('example file renders shelf', $$('.grid a').length >= 9 && $$('h2.year').some((x) => x.textContent === 'DNF'));
 } catch (e) { out.push('ERROR ' + e.stack); }
 document.getElementById('out').textContent = out.join('\n') + '\nDONE';
 </script>
