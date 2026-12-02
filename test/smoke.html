@@ -5,7 +5,7 @@ if (!['localhost', '127.0.0.1'].includes(location.hostname)) { document.getEleme
 import { ok, out } from './checks/helpers.js';
 // Each area of the app has a module in test/checks/ that default-exports an async function of checks, run in this order.
 // A module that throws (or fails to load) is one FAIL line with its name; the run goes on and still ends with DONE.
-const ALL = ["log","finish","importexport","pause","reminder","editday","logwindow","milestones","addbook","olddata","demo","home","bookpage","shelf","readinglog","homerender","stats","calendar","keyboard","theme","goals","timer","toread","feedback","sync","quality","finishcredit","native","reduce"];
+const ALL = ["log","finish","importexport","pause","reminder","editday","logwindow","milestones","addbook","covers","olddata","demo","home","bookpage","shelf","readinglog","homerender","stats","calendar","keyboard","theme","goals","timer","toread","feedback","sync","quality","finishcredit","native","reduce"];
 // ?themes: only the theme checks, in a phone set to dark; ?motion: only the screen slide, with motion allowed (see test/run.mjs)
 const q = location.search, mods = q.includes('themes') ? ['theme'] : q.includes('motion') ? ['motion'] : ALL;
 const ran = [], made = {};

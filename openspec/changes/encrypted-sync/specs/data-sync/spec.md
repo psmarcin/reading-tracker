@@ -59,7 +59,7 @@ Settings SHALL offer "Turn off sync", which forgets the sync key on the phone af
 - **THEN** no further uploads happen and Settings offers Turn on sync again
 
 ### Requirement: Sync server storage
-The Worker SHALL store the latest copy under the id and one copy per day kept for 7 days. A copy not updated for a year SHALL expire. The first upload for an id SHALL record a hash of its write token; later uploads with another token SHALL be refused. Uploads over 5 MB and ids that are not 64 hex characters SHALL be refused. Reads SHALL need only the id. Only the origins listed in the Worker's ALLOWED_ORIGINS secret SHALL be allowed by CORS.
+The Worker SHALL store the latest copy under the id and one copy per day kept for 7 days. A copy not updated for a year SHALL expire. The first upload for an id SHALL record a hash of its write token; later uploads with another token SHALL be refused. Uploads over 20 MB and ids that are not 64 hex characters SHALL be refused. Reads SHALL need only the id. Only the origins listed in the Worker's ALLOWED_ORIGINS secret SHALL be allowed by CORS.
 
 #### Scenario: Wrong write token
 - **GIVEN** a copy uploaded with one token

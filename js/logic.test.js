@@ -453,6 +453,24 @@ test('year summary for the shelf', () => {
   assert.deepEqual(L.yearSummary(d, '2024'), { count: 0, pages: 0, rating: null });
 });
 
+test('cover helpers: marker, inline and missing photos', () => {
+  const map = new Map([['a', 'data:image/jpeg;base64,AAA']]);
+  assert.equal(L.coverSrc({ id: 'a', cover: L.COVER_MARK }, map), 'data:image/jpeg;base64,AAA');
+  assert.equal(L.coverSrc({ id: 'b', cover: L.COVER_MARK }, map), null);
+  assert.equal(L.coverSrc({ id: 'c', cover: 'data:image/jpeg;base64,BBB' }, map), 'data:image/jpeg;base64,BBB');
+  assert.equal(L.coverSrc({ id: 'd', cover: null }, map), null);
+  assert.ok(L.isInlineCover('data:image/png;base64,x') && !L.isInlineCover('idb') && !L.isInlineCover(null));
+});
+
+test('withInlineCovers puts photos back for export and leaves the stored blob alone', () => {
+  const map = new Map([['a', 'data:image/jpeg;base64,AAA']]);
+  const blob = { version: 2, settings: {}, entries: [], books: [{ id: 'a', cover: 'idb' }, { id: 'b', cover: 'idb' }, { id: 'c', cover: 'data:x' }, { id: 'd', cover: null }] };
+  const out = L.withInlineCovers(blob, map);
+  assert.deepEqual(out.books.map((b) => b.cover), ['data:image/jpeg;base64,AAA', null, 'data:x', null]);
+  assert.equal(blob.books[0].cover, 'idb');
+  assert.equal(L.validateBlob(L.withInlineCovers(L.emptyData(), map)), null);
+});
+
 test('cover colour is stable per title', () => {
   assert.equal(L.coverColor('Piranesi'), L.coverColor('Piranesi'));
   assert.match(L.coverColor('Piranesi'), /^#[0-9a-f]{6}$/);

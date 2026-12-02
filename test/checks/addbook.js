@@ -1,4 +1,4 @@
-import { L, ok, tick, W, open, txt, go, store, $, $$, sh, click, fill, today, yest, v2, type, imp } from './helpers.js';
+import { until, idbAll, exported, photo, choose, L, ok, tick, W, open, txt, go, store, $, $$, sh, click, fill, today, yest, v2, type, imp } from './helpers.js';
 
 export default async function () {
   let form;
@@ -48,14 +48,13 @@ export default async function () {
   await go('#/edit/nope'); ok('edit: unknown book', txt().includes('Book not found'));
 
   // cover photo
-  const photo = async (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#c33'; g.fillRect(0, 0, w, h); g.fillStyle = '#39c'; g.fillRect(w / 4, h / 4, w / 2, h / 2); return new File([await new Promise((r) => c.toBlob(r, 'image/png'))], 'cover.png', { type: 'image/png' }); };
-  const choose = async (file) => { const dt = new DataTransfer(); dt.items.add(file); const i = $('[name=photo]'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); for (let n = 0; n < 50 && !$('#cover-prev img'); n++) await tick(20); };
   await go('#/edit/x'); form = $('form[data-act=edit]');
   ok('cover: none yet, remove hidden', !$('#cover-prev img') && $('[data-act=cover-remove]').hidden && $('input[type=file]').accept === 'image/*');
   await choose(await photo(900, 1350));
   ok('cover: preview shows the photo, remove offered', !!$('#cover-prev img') && !$('[data-act=cover-remove]').hidden);
-  form.requestSubmit(); await tick();
-  const cv = store().books[0].cover;
+  form.requestSubmit(); await until(() => store().books[0].cover);
+  ok('cover: the blob holds only the marker, the photo is in the cover store', store().books[0].cover === 'idb' && Object.keys(await idbAll()).includes('x'));
+  const cv = (await idbAll()).x;
   const dim = await new Promise((r) => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = cv; });
   ok('cover: stored as a 240px wide JPEG data URL', cv.startsWith('data:image/jpeg') && dim[0] === 240 && dim[1] === 360 && cv.length < 40000, dim + ' ' + cv.length);
   ok('cover: shown on its page', !!$('.dhead .cover img'));
@@ -64,12 +63,13 @@ export default async function () {
   await click('nav .fab'); await click($$('.pick').find((p) => p.textContent.includes('Edit me')));
   ok('cover: shown in the log window', !!sh().querySelector('header .cover img') || !!sh().querySelector('.cover img'));
   sh().close();
-  ok('cover: the export still imports', !L.validateBlob(store()));
-  await go('#/settings'); await imp(JSON.stringify(store()));
-  ok('cover: import keeps the photo', $('#backup-msg').textContent === 'Imported.' && store().books[0].cover === cv, $('#backup-msg').textContent);
+  await go('#/settings'); const exp = await exported();
+  ok('cover: the export still imports and carries the photo inline', !L.validateBlob(JSON.parse(exp)) && JSON.parse(exp).books.find((b) => b.id === 'x').cover === cv);
+  await imp(exp);
+  ok('cover: import keeps the photo', $('#backup-msg').textContent === 'Imported.' && store().books[0].cover === 'idb' && (await idbAll()).x === cv, $('#backup-msg').textContent);
   await go('#/edit/x'); await click('[data-act=cover-remove]');
   ok('cover: remove brings the generated cover back in the form', !$('#cover-prev img') && $('[data-act=cover-remove]').hidden);
-  $('form[data-act=edit]').requestSubmit(); await tick();
+  $('form[data-act=edit]').requestSubmit(); await until(() => store().books[0].cover === null); await tick();
   ok('cover: removed, generated cover is back', store().books[0].cover === null && !$('.dhead .cover img') && $('.dhead .cover').getAttribute('style').includes(L.coverColor('Edit me')));
   await go('#/edit/x'); await choose(new File(['not an image'], 'a.png', { type: 'image/png' }));
   for (let n = 0; n < 50 && !$('.msg').textContent; n++) await tick(20);

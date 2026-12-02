@@ -446,6 +446,18 @@ export const coverColor = (title) => {
   return COVERS[h % COVERS.length];
 };
 
+// Cover photos live in IndexedDB (covers.js). The blob's book.cover is null, an inline data URL (older data, or a photo
+// that could not be stored), or COVER_MARK. covers is a Map of book id to data URL.
+export const COVER_MARK = 'idb';
+export const isInlineCover = (c) => typeof c === 'string' && c.startsWith('data:');
+// what an <img> should show for a book, or null for the generated cover
+export const coverSrc = (b, covers) => (b.cover === COVER_MARK ? covers.get(b.id) ?? null : b.cover || null);
+// a copy of the blob with every marker replaced by its data URL (null when the photo is missing), for export and sync
+export const withInlineCovers = (blob, covers) => ({
+  ...blob,
+  books: blob.books.map((b) => (b.cover === COVER_MARK ? { ...b, cover: covers.get(b.id) ?? null } : b)),
+});
+
 export const lastDays = (days, today, n = 30) =>
   Array.from({ length: n }, (_, i) => addDays(today, i - n + 1)).map((date) => ({ date, pages: days[date] || 0 }));
 
