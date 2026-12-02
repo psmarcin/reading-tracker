@@ -27,7 +27,7 @@ const save = async () => { sh().querySelector('form').requestSubmit(); await tic
 try {
   localStorage.clear();
   await open();
-  ok('first run', txt().includes('Start with one book') && $$('.bars button').length === 7 && $('.tiles').textContent.includes('0'));
+  ok('first run', txt().includes('Start with one book') && $$('.dots7 .dot').length === 7 && $('.ring b').textContent === '0%');
   await click('nav .fab');
   ok('Log with no books goes to add', W().location.hash === '#/add');
   let form = $('form[data-act=add]');
@@ -90,15 +90,14 @@ try {
     await openBook('Wind'); await setDay(d); type('page', p); await save();
   }
   ok('older dates saved', store().entries.filter((e) => e.bookId === wind.id).map((e) => e.page).join() === '410,420' && store().entries.every((e) => e.date !== yest));
-  ok('yesterday open bar + nudge tile', !!$('.bars .open') && txt().includes('yesterday still counts') && $('.hero .status').textContent.includes('is open'), txt());
-  await click('.bars .open');
+  ok('yesterday open dot + nudge', !!$('.dots7 .open') && txt().includes('yesterday counts') && $('.ring b').textContent === '0%', txt());
+  await click('.dots7 .open');
   ok('day bar asks which book first', !!sh().querySelector('.picks') && $$('#log .pick').length === 2);
   await click($$('#log .pick')[0]);
   ok('then opens with that day selected', pressed() === 'Yesterday' && sh().querySelector('h2').textContent === 'Wind');
   await click('[data-act=sheet-close]');
-  const tiles = $$('.tiles b').map((b) => b.textContent).join();
-  const days = L.pagesByDay(store()), goal = L.dayProgress(store());
-  ok('home tiles', tiles === [days[today] || 0, L.currentStreak(goal, today).count, L.daysReadInYear(goal, today)].join() && L.currentStreak(goal, today).count === 2, tiles);
+  const goal = L.dayProgress(store());
+  ok('home streak', $('.streak b').textContent === String(L.currentStreak(goal, today).count) && L.currentStreak(goal, today).count === 2, $('.streak').textContent);
 
   // finish via last page: decline, then finish with rating, undo
   const logPage = async (p) => { await openBook('Wind'); await setDay(yest); type('page', p); await save(); };
@@ -147,6 +146,7 @@ try {
     ok('month: back to current', mLabel() === cur);
   }
   ok('stats renders', $$('.wk i').length === 12 && $$('.cal i').length >= 28 && txt().includes('Days read this year') && txt().includes('Estimated finish'));
+  await go('#/settings');
   // import round trip
   const snap = localStorage.getItem('reading-tracker');
   const imp = async (text) => { const dt = new DataTransfer(); dt.items.add(new File([text], 'x.json')); const i = $('[data-act=import]'); $('#backup-msg').textContent = ''; i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); for (let n = 0; n < 50 && !$('#backup-msg').textContent; n++) await tick(20); };
@@ -182,8 +182,8 @@ try {
   W().navigator.canShare = () => true; W().navigator.share = async () => {}; // the user picks "Save to Files"
   await click('.remind [data-act=export]'); await tick(60);
   ok('backup: gone after export', !$('.remind') && localStorage.getItem('reading-tracker-exported') === today);
-  await go('#/stats');
-  ok('backup: stats line', txt().includes('Last backup today'));
+  await go('#/settings');
+  ok('backup: settings line', txt().includes('Last backup today'));
 
   // --- edit a logged day: 300 Mon, 340 Tue, 360 Wed ---
   const ed = v2([{ id: 'e', title: 'Edit me', totalPages: 500, createdOn: L.addDays(today, -10) }],
@@ -289,7 +289,8 @@ try {
 
   // the page behind the window stays still
   await seed(Array.from({ length: 12 }, (_, i) => ({ id: 'k' + i, title: 'Book ' + i, totalPages: 300, createdOn: L.addDays(today, -i - 1) })), []);
-  const doc = () => W().document.documentElement, barsTop = () => $('.bars').getBoundingClientRect().top;
+  const doc = () => W().document.documentElement, barsTop = () => $('.goal').getBoundingClientRect().top;
+  $('#app').style.paddingBottom = '1400px'; // the home screen is short now: make room to scroll
   W().scrollTo(0, 150); await tick();
   const y0 = W().scrollY, top0 = barsTop();
   ok('home is scrollable for the check', y0 > 0, String(y0));
@@ -342,13 +343,90 @@ try {
   for (const k of aside()) localStorage.removeItem(k);
 
   // --- the example data file imports and shows what it promises ---
-  localStorage.clear(); await open('#/stats');
+  localStorage.clear(); await open('#/settings');
   const demo = await (await fetch('../docs/demo/reading-tracker-demo.json')).text();
   await imp(demo);
   ok('example file imports', $('#backup-msg').textContent === 'Imported.' && store().books.length === JSON.parse(demo).books.length && !L.validateBlob(store()), $('#backup-msg').textContent);
   ok('example file covers formats and statuses', new Set(store().books.map((b) => b.format)).size === 3 && ['reading', 'finished', 'paused', 'dnf'].every((s) => store().books.some((b) => b.status === s)) && store().entries.some((e) => e.minutes != null) && store().settings.goals.length === 2);
-  await go('#/'); ok('example file renders home', $$('button.book').length === 3 && txt().includes('Reading now'));
+  await go('#/'); ok('example file renders home', $$('button.book').length === 3 && txt().includes('Currently reading'));
   await go('#/shelf'); ok('example file renders shelf', $$('.grid a').length >= 9 && $$('h2.year').some((x) => x.textContent === 'DNF'));
+
+  // --- home and settings ---
+  const iso = (n) => L.addDays(today, n);
+  const days = (id, n, per, from = -n) => Array.from({ length: n }, (_, i) => ({ bookId: id, date: iso(from + i), page: per * (i + 1) }));
+  const bk = (id, title, extra = {}) => ({ id, title, totalPages: 500, createdOn: iso(-40), ...extra });
+  const dot = (n) => $('.dots7 .dot[data-date="' + iso(n) + '"]');
+
+  // Currently Reading: row, order, estimate
+  await seed([bk('a', 'Older'), bk('b', 'Newer')], [{ bookId: 'a', date: iso(-3), page: 40 }, { bookId: 'b', date: iso(-1), page: 30 }]);
+  ok('row: two books, most recently logged first', $$('.rail button.card').length === 2 && $('.rail button.card b').textContent === 'Newer', $('.rail').textContent);
+  ok('row: sideways and snapping', W().getComputedStyle($('.rail')).overflowX === 'auto' && W().getComputedStyle($('.rail')).scrollSnapType.includes('x'));
+  ok('row: card shows format and percent', $('.rail .card').textContent.includes('Paper') && $('.rail .card').textContent.includes('6%'), $('.rail .card').textContent);
+  const pos = (x, y) => { const a = $(x), b = $(y); if (!a || !b) throw new Error('missing ' + (a ? y : x)); return !!(a.compareDocumentPosition(b) & 4); };
+  ok('home order: row, goal card, add book', pos('.rail', '.goal') && pos('.goal', 'a.add') && $('a.add').textContent.trim() === '+ Add book' && !$('.hero, .tiles'));
+  await click('.rail button.card');
+  ok('card opens that book\'s log window', sh().open && sh().querySelector('h2').textContent === 'Newer'); await click('[data-act=sheet-close]');
+  await seed([bk('e', 'Paced', { totalPages: 554 })], days('e', 14, 25));
+  ok('estimate shown', $('.rail .card small').textContent === '204 left · about 9 days', $('.rail .card small').textContent);
+  await seed([bk('n', 'Quiet')], [{ bookId: 'n', date: iso(-20), page: 40 }]);
+  ok('no recent reading: pages left, no estimate', $('.rail .card small').textContent === '460 left', $('.rail .card small').textContent);
+  await seed([bk('au', 'Listen', { format: 'audio', totalPages: 600 })], [{ bookId: 'au', date: iso(-1), page: 100 }]);
+  ok('audiobook card: format and time left', $('.rail .card').textContent.includes('Audiobook') && $('.rail .card small').textContent.startsWith('8 h 20 min left'), $('.rail .card').textContent);
+
+  // goal card
+  await seed([bk('g', 'Goal')], days('g', 5, 10, -6));
+  ok('yesterday not logged yet', $$('.dots7 .met').length === 5 && dot(-1).classList.contains('open') && $('.ring b').textContent === '0%' && dot(0).classList.contains('today'), $('.dots7').textContent);
+  await click(dot(-3));
+  ok('tap a day opens the log window for it', sh().open && sh().querySelector('.dates input').value === iso(-3) && sh().querySelector('.dates .other.on'), sh().querySelector('.dates input')?.value);
+  await click('[data-act=sheet-close]');
+  await seed([bk('g', 'Goal')], [...days('g', 12, 10, -12), { bookId: 'g', date: iso(0), page: 126 }]);
+  ok('home tiles: 60% and a 12-day streak', $('.ring b').textContent === '60%' && $('.streak b').textContent === '12' && $('.counted').textContent === '6 pages', $('.goal').textContent);
+  await seed([bk('p', 'Paper'), bk('au', 'Listen', { format: 'audio', totalPages: 600 })], [{ bookId: 'p', date: iso(0), page: 20 }, { bookId: 'au', date: iso(0), page: 30 }]);
+  ok('audiobooks are not pages: home shows both measures apart', $('.counted').textContent === '20 pages · 30 min audio', $('.counted').textContent);
+  await go('#/stats');
+  ok('audiobooks are not pages: stats week total', [...$$('.lines > div')].some((r) => r.textContent.replace(/\s+/g, ' ').trim() === 'Pages this week20') && L.pagesByDay(store())[today] === 20);
+  await go('#/');
+  await seed([], []);
+  ok('no books: welcome and goal card, no row', !$('.rail') && !!$('.goal') && txt().includes('Start with one book'));
+
+  // navigation
+  const fab = $('nav .fab').getBoundingClientRect();
+  ok('nav: five items, + in the middle', $$('nav > a').length === 4 && [...$('nav').children].indexOf($('nav .fab')) === 2 && Math.abs(fab.left + fab.width / 2 - W().innerWidth / 2) <= 1, fab.left + fab.width / 2 + ' vs ' + W().innerWidth / 2);
+  ok('nav: columns do not overflow', $('nav').scrollWidth <= $('nav').clientWidth + 1);
+
+  // settings
+  await seed([bk('s', 'Set')], [{ bookId: 's', date: iso(-1), page: 12 }]);
+  await go('#/settings');
+  ok('settings: nav marks it current', $('nav a[href="#/settings"]').hasAttribute('aria-current') && txt().includes('Daily goal'));
+  const set = (name, v) => { const i = $('[name="' + name + '"]'); i.value = String(v); i.dispatchEvent(new Event('change', { bubbles: true })); return tick(); };
+  ok('settings: yesterday met at 12 of 10', L.isMet(L.dayProgress(store())[iso(-1)]));
+  await set('goal-pages', 20);
+  ok('raise the goal: from today, yesterday stays met', L.goalOn(store().settings, today).pages === 20 && L.goalOn(store().settings, iso(-1)).pages === 10 && L.isMet(L.dayProgress(store())[iso(-1)]) && $('[name="goal-pages"]').value === '20', JSON.stringify(store().settings.goals));
+  await set('goal-minutes', 0);
+  ok('goal below 1 rejected', !!$('#set-msg').textContent && L.goalOn(store().settings, today).minutes === 10, $('#set-msg').textContent);
+  await set('goal-minutes', 'abc');
+  ok('goal not a number rejected', !!$('#set-msg').textContent && L.goalOn(store().settings, today).minutes === 10);
+  await click('[data-act=step][data-field="goal-minutes"][data-d="1"]');
+  ok('stepper adds one', L.goalOn(store().settings, today).minutes === 11 && $('[name="goal-minutes"]').value === '11');
+  await click('[data-act=step][data-field="goal-minutes"][data-d="-1"]'); await click('[data-act=step][data-field="goal-minutes"][data-d="-1"]');
+  await set('goal-minutes', 1); await click('[data-act=step][data-field="goal-minutes"][data-d="-1"]');
+  ok('stepper stops at 1', L.goalOn(store().settings, today).minutes === 1);
+  await set('book-0', 5); await set('book-1', 20); await set('audio-0', 7); await set('audio-1', 40);
+  ok('shortcuts stored, two each', JSON.stringify(store().settings.shortcuts) === '{"book":[5,20],"audio":[7,40]}', JSON.stringify(store().settings.shortcuts));
+  await set('book-1', 0);
+  ok('shortcut below 1 rejected', store().settings.shortcuts.book[1] === 20 && !!$('#set-msg').textContent);
+  ok('settings inputs are 16px or more, targets 44px or more', [...$$('.stepper input, .stepper button')].every((e) => parseFloat(W().getComputedStyle(e).fontSize) >= 16 && e.getBoundingClientRect().height >= 44 && e.getBoundingClientRect().width >= 44));
+  await go('#/'); await click('nav .fab'); await click('#log .pick, [data-act=sheet-close]'); 
+  if (!sh().open) await click('nav .fab');
+  ok('log window offers the new shortcuts', sh().querySelector('.shorts').textContent.replace(/\s+/g, '') === '+5+20', sh().querySelector('.shorts').textContent); await click('[data-act=sheet-close]');
+  localStorage.removeItem('reading-tracker-exported');
+  await go('#/settings');
+  ok('backup: never, in settings', txt().includes('Last backup never'));
+  W().navigator.canShare = () => true; W().navigator.share = async () => {};
+  await click('#app [data-act=export]'); await tick(60);
+  ok('export from settings: last backup today', localStorage.getItem('reading-tracker-exported') === today && txt().includes('Last backup today'));
+  await go('#/stats');
+  ok('stats no longer holds backup', !txt().includes('Backup') && !$('[data-act=import]'));
 } catch (e) { out.push('ERROR ' + e.stack); }
 document.getElementById('out').textContent = out.join('\n') + '\nDONE';
 </script>

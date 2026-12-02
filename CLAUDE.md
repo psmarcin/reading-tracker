@@ -17,7 +17,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 ## Layout
 
 - `logic.js` pure functions, no DOM or clock (`today` is passed in); `logic.test.js` covers them.
-- `app.js` router and event wiring; one module per screen or concern (`home.js`, `shelf.js`, `stats.js`,
+- `app.js` router and event wiring; one module per screen or concern (`home.js`, `shelf.js`, `stats.js`, `settings.js` goal, shortcuts and backup,
   `detail.js`, `add.js`, `sheet.js` one-book log window, `recap.js` finish recap and milestones, `ui.js` shared helpers
   and toast, `store.js` the data blob); `index.html` shell and dialogs; `style.css`; `sw.js` offline cache
   and update prompt (its `FILES` list must name every app file).
