@@ -6,6 +6,15 @@ import { hideToast } from './ui.js';
 export const KEY = 'reading-tracker';
 const empty = L.emptyData;
 
+// The empty data must never replace the server copy: mark sync paused (sync.js owns the key KEY + '-sync'; writing it here
+// avoids an import cycle). Nothing happens when sync is off.
+function pauseSync() {
+  try {
+    const raw = localStorage.getItem(KEY + '-sync');
+    if (raw) localStorage.setItem(KEY + '-sync', JSON.stringify({ ...JSON.parse(raw), paused: true }));
+  } catch { /* ponytail: no readable sync state, nothing to pause */ }
+}
+
 function load() {
   const raw = localStorage.getItem(KEY);
   if (raw == null) return empty();
@@ -16,6 +25,7 @@ function load() {
   // Never lose data we cannot read (an older format, or damage): copy it aside untouched so it can be recovered by hand,
   // then start empty. The copy is written first; the empty blob replaces it only after, so the notice shows once.
   try {
+    pauseSync();
     localStorage.setItem(KEY + '-unreadable-' + Date.now(), raw);
     localStorage.setItem(KEY, JSON.stringify(empty()));
   } catch (e) {

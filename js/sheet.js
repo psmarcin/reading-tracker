@@ -79,7 +79,7 @@ function renderSheet() {
   if (!b) {
     logForm.innerHTML = `<span class="grab" aria-hidden="true"></span>
       <header><h2 id="log-title">Which book?</h2><button type="button" class="x" data-act="sheet-close" aria-label="Close">×</button></header>
-      <div class="picks">${L.readingBooks(data).map((x) => `<button type="button" class="pick" data-act="log-pick" data-id="${x.id}">${cover(x, 's')}
+      <div class="picks">${L.readingBooks(data).map((x) => `<button type="button" class="pick" data-act="log-pick" data-id="${esc(x.id)}">${cover(x, 's')}
         <span class="info"><b>${esc(x.title)}</b><small>${isAudio(x) ? hm(L.currentPage(data, x)) + ' of ' + hm(x.totalPages) : 'page ' + L.currentPage(data, x) + ' of ' + x.totalPages}</small></span></button>`).join('')}</div>`;
     return;
   }
@@ -93,7 +93,7 @@ function renderSheet() {
     <div class="dates" role="group" aria-label="Day to log">
       <button type="button" data-act="date" data-date="${yesterday()}" aria-pressed="${sheet.date === yesterday()}">Yesterday</button>
       <button type="button" data-act="date" data-date="${t}" aria-pressed="${sheet.date === t}">Today</button>
-      <label class="other${other ? ' on' : ''}"><span>${other ? fmt(sheet.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Other'}</span><input type="date" data-act="pick" aria-label="Other day" max="${t}" value="${sheet.date}"></label>
+      <label class="other${other ? ' on' : ''}"><span>${other ? fmt(sheet.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Other'}</span><input type="date" data-act="pick" aria-label="Other day" max="${t}" value="${esc(sheet.date)}"></label>
     </div>
     ${logged ? `<p class="logged">Logged ${dayName(sheet.date)}: ${posText(b, logged.page)}${logged.minutes == null ? '' : ' · ' + logged.minutes + ' min'}. Saving replaces the ${audio ? 'position' : 'page'} and adds the minutes.</p>` : ''}
     <div class="field"><span class="label" id="pos-label">${audio ? 'Current position' : 'Page'}</span>

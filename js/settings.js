@@ -83,12 +83,13 @@ const syncPanel = () => {
       <p class="msg" id="sync-msg" role="alert"></p></section>`;
   const key = L.syncKey(s.server, s.code);
   return `<section class="panel sync"><h2>Sync</h2>
-      <p><b>Sync is on.</b></p>
-      <p class="${s.error ? 'msg' : 'muted'}" id="sync-status">${esc(syncStatus())}</p>
+      ${s.paused ? '' : '<p><b>Sync is on.</b></p>'}
+      <p class="${s.error || s.paused ? 'msg' : 'muted'}" id="sync-status">${esc(syncStatus())}</p>
       ${keyShown ? `<p class="muted">This sync key is the only way to restore your data on another phone. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
       <code class="key" id="sync-key">${esc(key)}</code>` : ''}
       <div class="row">${keyShown ? '<button type="button" class="quiet" data-act="sync-copy">Copy</button>' : ''}
         <button type="button" class="quiet" data-act="sync-show">${keyShown ? 'Hide' : 'Show'} sync key</button>
+        ${s.paused ? '<button type="button" data-act="sync-resume">Resume sync</button>' : ''}
         <button type="button" class="quiet" data-act="sync-off">Turn off sync</button></div>
       ${restore}
       <p class="msg" id="sync-msg" role="alert"></p></section>`;

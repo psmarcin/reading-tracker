@@ -57,7 +57,7 @@ export function renderRecap() {
     : `<p class="recap-title" style="color: var(--text); font-size: 2.2rem">How was it?</p>${cover(b, 'm')}
       ${rateControl(recap.rating, 'recap-rate')}<small>Optional. You can change it later.</small>
       <label class="notefield">Note<textarea rows="3" data-act="recap-note" placeholder="One note about this book (optional)">${esc(recap.note)}</textarea></label>
-      <label>Finished on <input type="date" id="recap-date" min="${lastLogged}" max="${today()}" value="${recap.date}"></label>
+      <label>Finished on <input type="date" id="recap-date" min="${lastLogged}" max="${today()}" value="${esc(recap.date)}"></label>
       <div class="recap-actions"><button type="button" data-act="recap-done">Done</button>${later}</div>`;
   dlgRecap.innerHTML = `<div>${dots}${body}</div>`;
 }
