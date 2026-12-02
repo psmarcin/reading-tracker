@@ -16,6 +16,7 @@ export function stats() {
   const monthName = fmt(month + '-01', month.slice(0, 4) === t.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
   const books = L.readingBooks(data);
   return `<h1>Stats</h1>
+    <a class="panel logrow" href="#/log"><span>Reading log</span><span aria-hidden="true">›</span></a>
     <section class="panel"><div class="row" style="justify-content: space-between"><span class="label">Pages per week</span><span class="label">last 12 weeks</span></div>
       <div><span class="num" style="font-size: 2.1rem">${now}</span> <span class="label">this week</span>
         ${change === null ? '' : `<br><span class="${change > 0 ? 'pos' : 'label'}">Last week ${change >= 0 ? '+' : ''}${change}% vs ${fmt(wk[0].from, { day: 'numeric', month: 'short' })}</span>`}</div>

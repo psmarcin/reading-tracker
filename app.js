@@ -8,6 +8,7 @@ import { statsMonth, setStatsMonth, stats } from './stats.js';
 import { settings, setField, fieldValue } from './settings.js';
 import { setEditDay, detail, pauseSheet, backMessage } from './detail.js';
 import { dlgLog, openSheet, pickBook, setDate, shortcut, saveSheet, finishSheet } from './sheet.js';
+import { logScreen, logClick, saveEntry, resetLog, dlgEntry } from './log.js';
 import { dlgMile, pending, setPending, celebrate, dlgRecap, recap, openRecap, renderRecap } from './recap.js';
 
 const app = document.getElementById('app');
@@ -15,7 +16,7 @@ const dlgPause = document.getElementById('pause'), dlgBack = document.getElement
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
-  const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, stats, settings, book: () => detail(id) }[route] || home;
+  const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, log: logScreen, stats, settings, book: () => detail(id) }[route] || home;
   app.innerHTML = screen();
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats', settings: '#/settings' }[route];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
@@ -40,11 +41,13 @@ const submit = {
     showToast('Updated ' + fmt(date, { day: 'numeric', month: 'short' }) + ' · page ' + page, before);
     celebrate(L.crossed(ms, L.milestones(data, today())));
   },
+  'entry-save': saveEntry,
   add: saveBook,
   edit: saveBook,
 };
 
 const click = {
+  ...logClick,
   'log-open'() { openSheet(); },
   'log-book'(el) { openSheet({ id: el.dataset.id }); },
   'log-pick'(el) { pickBook(el.dataset.id); },
@@ -178,7 +181,8 @@ dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(
 addEventListener('hashchange', () => {
   setStatsMonth(null);
   setEditDay(null);
-  for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause]) if (dlg.open) dlg.close();
+  resetLog();
+  for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry]) if (dlg.open) dlg.close();
   render();
   scrollTo(0, 0);
 });
