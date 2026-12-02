@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change book-goals. Update Purpose after archive.
+Lets the reader set monthly and yearly targets for finished books and a finish-by date per book, and shows the progress and the daily amount needed to reach them.
 
 ## Requirements
 
