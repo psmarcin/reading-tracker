@@ -76,21 +76,18 @@ export const validatePage = (data, book, date, page, today) => {
 export const prefillPage = (data, book, date) =>
   entriesOf(data, book.id).find((e) => e.date === date)?.page ?? pageBounds(data, book, date).min;
 
-// save several books for one day: all valid changes, or nothing and {errors: {bookId: message}}
-export const applyLog = (data, date, values, today) => {
-  const errors = {}, changed = [];
-  for (const [id, page] of Object.entries(values)) {
-    const book = data.books.find((b) => b.id === id);
-    if (!book || page === prefillPage(data, book, date)) continue;
-    const err = validatePage(data, book, date, page, today);
-    if (err) errors[id] = err;
-    else changed.push([id, page]);
-  }
-  if (Object.keys(errors).length) return { errors };
-  let next = data;
-  for (const [id, page] of changed) next = logEntry(next, id, date, page, null);
-  return { data: next, changed: changed.map(([id]) => id) };
+// minutes to prefill in the log window for a typed position: audiobooks = change in position, other books =
+// pages read x the book's own pace once known; null otherwise. Counted from where the day starts (prefillPage).
+export const prefillMinutes = (data, book, date, position) => {
+  const read = position - prefillPage(data, book, date);
+  if (!isInt(read) || read <= 0) return null;
+  if (book.format === 'audio') return read;
+  const pace = minutesPerUnit(data, book);
+  return pace == null ? null : Math.round(read * pace) || null;
 };
+
+// a log shortcut: add `step` to the position (typed one, else the current one), kept inside {min, max}
+export const applyShortcut = (position, step, { min, max }) => Math.min(max, Math.max(min, position + step));
 
 const withEntry = (data, entry) => ({
   ...data,

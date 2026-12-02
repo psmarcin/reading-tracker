@@ -386,24 +386,38 @@ test('cover colour is stable per title', () => {
   assert.ok(new Set(['A', 'B', 'C', 'Dune', 'Piranesi', 'Klara'].map(L.coverColor)).size > 1);
 });
 
-test('log several books at once: all or nothing', () => {
-  const a = book(), b2 = book({ id: 'b', totalPages: 300 });
-  const d = mk([a, b2], [['a', '2026-12-08', 458], ['b', '2026-12-08', 96]]);
+test('page shown before the reader types: that day, else the page before', () => {
+  const a = book();
+  const d = mk([a], [['a', '2026-12-08', 458]]);
   assert.equal(L.prefillPage(d, a, '2026-12-09'), 458);
   assert.equal(L.prefillPage(d, a, '2026-12-08'), 458); // that day's own entry
-  const ok = L.applyLog(d, '2026-12-09', { a: 482, b: 96 }, T); // b unchanged
-  assert.deepEqual(ok.changed, ['a']);
-  assert.deepEqual(ok.data.entries.filter((e) => e.date === '2026-12-09'), [{ bookId: 'a', date: '2026-12-09', page: 482, minutes: null }]);
-  // the same day again goes through logEntry: minutes already on the entry stay
-  const withMin = mk([a], [['a', '2026-12-09', 470, 20]]);
-  assert.deepEqual(L.applyLog(withMin, '2026-12-09', { a: 482 }, T).data.entries, [{ bookId: 'a', date: '2026-12-09', page: 482, minutes: 20 }]);
-  const two = L.applyLog(d, '2026-12-09', { a: 482, b: 120 }, T);
-  assert.deepEqual(two.changed.sort(), ['a', 'b']);
-  const bad = L.applyLog(d, '2026-12-09', { a: 482, b: 400 }, T);
-  assert.equal(bad.data, undefined);
-  assert.match(bad.errors.b, /between 96 and 300/);
-  assert.equal(L.applyLog(d, '2026-12-09', { a: NaN }, T).errors.a, 'Enter a whole page number.');
-  assert.deepEqual(L.applyLog(d, '2026-12-09', {}, T).changed, []);
+});
+
+test('prefillMinutes: audiobook change, book pace, nothing yet, same day', () => {
+  const au = book({ id: 'u', format: 'audio', totalPages: 970 });
+  const d = mk([au], [['u', '2026-12-08', 120, 20]]);
+  assert.equal(L.prefillMinutes(d, au, '2026-12-09', 145), 25); // 2 h 00 -> 2 h 25
+  assert.equal(L.prefillMinutes(d, au, '2026-12-09', 120), null); // no change
+  assert.equal(L.prefillMinutes(d, au, '2026-12-09', NaN), null);
+  assert.equal(L.prefillMinutes(d, au, '2026-12-09', 100), null); // backwards
+  // a day that already has an entry counts from that entry
+  assert.equal(L.prefillMinutes(d, au, '2026-12-08', 130), 10);
+  // book: first entry skipped, then 1.5 minutes per page
+  const b = book();
+  const p = mk([b], [['a', '2026-12-01', 100, 40], ['a', '2026-12-02', 120, 30], ['a', '2026-12-03', 140, 30]]);
+  assert.equal(L.minutesPerUnit(p, b), 1.5);
+  assert.equal(L.prefillMinutes(p, b, '2026-12-04', 160), 30);
+  assert.equal(L.prefillMinutes(p, b, '2026-12-04', 141), 2); // 1.5 rounds up
+  // no pace yet: only the first entry, or no minutes
+  assert.equal(L.prefillMinutes(mk([b], [['a', '2026-12-01', 100, 40]]), b, '2026-12-04', 120), null);
+  assert.equal(L.prefillMinutes(mk([b], [['a', '2026-12-01', 100], ['a', '2026-12-02', 120]]), b, '2026-12-04', 140), null);
+});
+
+test('applyShortcut adds, then clamps', () => {
+  assert.equal(L.applyShortcut(110, 10, { min: 100, max: 662 }), 120); // onto a typed value
+  assert.equal(L.applyShortcut(458, 25, { min: 458, max: 662 }), 483); // onto the current position
+  assert.equal(L.applyShortcut(650, 25, { min: 458, max: 662 }), 662); // clamped to the end
+  assert.equal(L.applyShortcut(100, -50, { min: 98, max: 662 }), 98); // never below the page before
 });
 
 test('backup reminder', () => {
