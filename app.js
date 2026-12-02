@@ -31,7 +31,7 @@ const submit = {
     const err = L.validatePage(data, book, date, page, today());
     if (err) return setMsg(form, err);
     const before = clone(data), ms = L.milestones(data, today());
-    setData(L.upsertEntry(data, book.id, date, page));
+    setData(L.editEntry(data, book.id, date, page, L.entriesOf(data, book.id).find((e) => e.date === date)?.minutes ?? null));
     save();
     setEditDay(null);
     render();
@@ -42,7 +42,7 @@ const submit = {
     const fields = { title: form.title.value.trim(), totalPages: int(form.totalPages.value), startPage: form.startPage.value.trim() ? int(form.startPage.value) : 0 };
     const err = L.validateBook(fields);
     if (err) return setMsg(form, err);
-    data.books.push({ id: crypto.randomUUID(), ...fields, status: 'reading', finishedOn: null, rating: null, createdOn: today() });
+    data.books.push(L.newBook({ id: crypto.randomUUID(), ...fields, createdOn: today() }));
     save();
     location.hash = '#/';
   },
@@ -88,7 +88,9 @@ const click = {
   'recap-done'() {
     const b = find(recap.id), picked = document.getElementById('recap-date')?.value;
     const before = clone(data), ms = L.milestones(data, today());
-    Object.assign(b, { status: 'finished', finishedOn: picked && picked <= today() ? picked : recap.date, rating: recap.rating });
+    const on = picked && picked <= today() ? picked : recap.date;
+    setData(L.setStatus(data, b.id, 'finished', on));
+    find(b.id).rating = recap.rating;
     save();
     // queue before closing: the recap's close handler shows whatever is pending
     const reached = L.crossed(ms, L.milestones(data, today()));
@@ -99,8 +101,8 @@ const click = {
   },
   rate(el, book) { const n = Number(el.dataset.n); book.rating = book.rating === n ? null : n; save(); render(); },
   finish(el, book) { openRecap(book, L.entriesOf(data, book.id).at(-1)?.date ?? today()); },
-  abandon(el, book) { book.status = 'abandoned'; save(); location.hash = '#/'; },
-  resume(el, book) { book.status = 'reading'; save(); location.hash = '#/'; },
+  dnf(el, book) { setData(L.setStatus(data, book.id, 'dnf', today())); save(); location.hash = '#/'; },
+  resume(el, book) { setData(L.setStatus(data, book.id, 'reading', today())); save(); location.hash = '#/'; },
   'del-entry'(el, book) {
     data.entries = data.entries.filter((e) => !(e.bookId === book.id && e.date === el.dataset.date));
     save();
@@ -140,7 +142,7 @@ async function importFile(input) {
   err ||= L.validateBlob(blob);
   if (err) { msg.className = 'msg'; msg.textContent = err + ' Nothing was changed.'; return; }
   if (!confirm('Replace everything in the app with ' + plural(blob.books.length, 'book') + ' and ' + blob.entries.length + (blob.entries.length === 1 ? ' entry' : ' entries') + ' from this file?')) return;
-  setData({ version: 1, books: blob.books, entries: blob.entries });
+  setData({ version: 2, settings: blob.settings, books: blob.books, entries: blob.entries });
   save();
   render();
   const done = document.getElementById('backup-msg'); // render() replaced the old node

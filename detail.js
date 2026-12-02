@@ -10,12 +10,13 @@ export function detail(id) {
   if (!b) return '<p class="empty">Book not found.</p><p class="center"><a class="btn" href="#/">Back</a></p>';
   const log = L.bookLog(data, b).reverse();
   const state = b.status === 'finished'
-    ? `<p class="muted">Finished ${fmt(b.finishedOn)}</p>${rateButtons(b.rating, 'rate', b.id)}`
-    : `<p class="muted">${b.status === 'abandoned' ? 'Abandoned at' : 'On'} page ${L.currentPage(data, b)} of ${b.totalPages} (${pct(b)}%)</p>`;
+    ? `<p class="muted">Read · ${fmt(b.finishedOn)}</p>${rateButtons(b.rating, 'rate', b.id)}`
+    : `<p class="muted">${b.status === 'dnf' ? 'DNF at' : b.status === 'paused' ? 'Paused at' : 'On'} page ${L.currentPage(data, b)} of ${b.totalPages} (${pct(b)}%)</p>`;
   const actions = {
     reading: `<button type="button" data-act="finish" data-id="${b.id}">Mark finished</button>
-      <button type="button" class="quiet" data-act="abandon" data-id="${b.id}">Abandon</button>`,
-    abandoned: `<button type="button" data-act="resume" data-id="${b.id}">Resume</button>`,
+      <button type="button" class="quiet" data-act="dnf" data-id="${b.id}">DNF</button>`,
+    paused: `<button type="button" data-act="resume" data-id="${b.id}">Resume</button>`,
+    dnf: `<button type="button" data-act="resume" data-id="${b.id}">Resume</button>`,
     finished: '',
   }[b.status];
   return `<a class="back" href="${b.status === 'reading' ? '#/' : '#/shelf'}">‹ Back</a>

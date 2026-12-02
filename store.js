@@ -4,7 +4,7 @@ import { hideToast } from './ui.js';
 // --- storage: one JSON blob, everything else is derived ---
 
 export const KEY = 'reading-tracker';
-const empty = () => ({ version: 1, books: [], entries: [] });
+const empty = L.emptyData;
 
 function load() {
   const raw = localStorage.getItem(KEY);
@@ -13,9 +13,16 @@ function load() {
     const d = JSON.parse(raw);
     if (!L.validateBlob(d)) return d;
   } catch { /* fall through */ }
-  // Never overwrite data we cannot read: park it so it can be recovered by hand.
-  localStorage.setItem(KEY + '-unreadable-' + Date.now(), raw);
-  alert('Saved data could not be read. It was kept aside and the app starts empty.');
+  // Never lose data we cannot read (an older format, or damage): copy it aside untouched so it can be recovered by hand,
+  // then start empty. The copy is written first; the empty blob replaces it only after, so the notice shows once.
+  try {
+    localStorage.setItem(KEY + '-unreadable-' + Date.now(), raw);
+    localStorage.setItem(KEY, JSON.stringify(empty()));
+  } catch (e) {
+    alert('Saved data could not be read and could not be moved aside: ' + e.message);
+    return empty();
+  }
+  alert('Saved data is in an older or unreadable format. It was kept aside, not deleted, and the app starts empty.');
   return empty();
 }
 

@@ -3,9 +3,9 @@ import { data, lastExport } from './store.js';
 import { today, yesterday, esc, fmt, dayTitle, plural, pct, daysAgo, cover } from './ui.js';
 
 export function home() {
-  const t = today(), days = L.pagesByDay(data), books = L.readingBooks(data);
+  const t = today(), days = L.pagesByDay(data), goal = L.dayProgress(data), books = L.readingBooks(data); // days: pages, goal: share of the daily goal
   const last7 = L.lastDays(days, t, 7), sum = last7.reduce((n, x) => n + x.pages, 0), max = Math.max(1, ...last7.map((x) => x.pages));
-  const s = L.currentStreak(days, t), yOpen = !days[yesterday()] && books.length > 0;
+  const s = L.currentStreak(goal, t), yOpen = !L.isMet(goal[yesterday()] || 0) && books.length > 0;
   const status = !books.length && !sum ? 'Your week fills up here as you read.'
     : yOpen ? `${fmt(yesterday(), { weekday: 'long' })} is open. Tap it to log last night.`
     : days[t] ? `${plural(days[t], 'page')} today. Nice.`
@@ -20,8 +20,8 @@ export function home() {
   }).join('');
   const tiles = [
     ['Today', days[t] || 0, days[t] ? 'pages read' : 'nothing yet'],
-    ['Streak', s.count, s.nudge ? 'yesterday still counts' : s.count ? (s.count === 1 ? 'day' : 'days in a row') : 'starts with a page'],
-    ['This year', L.daysReadInYear(days, t), 'days read'],
+    ['Streak', s.count, s.nudge ? 'yesterday still counts' : s.count ? (s.count === 1 ? 'day' : 'days in a row') : 'starts with a full goal'],
+    ['This year', L.daysReadInYear(goal, t), 'goal days'],
   ].map(([l, v, sub]) => `<div><span class="label">${l}</span><b>${v}</b><small>${sub}</small></div>`).join('');
   const list = books.map((b) => {
     const left = b.totalPages - L.currentPage(data, b), est = L.estimatedFinish(data, b, t);
@@ -37,7 +37,7 @@ export function home() {
       <div class="bars">${bars}</div>
     </section>
     <div class="tiles">${tiles}</div>
-    ${(() => { const r = L.backupDue(lastExport(), days, t); return r.due ? `<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Export</button></div>` : ''; })()}
+    ${(() => { const r = L.backupDue(lastExport(), goal, t); return r.due ? `<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Export</button></div>` : ''; })()}
     ${books.length ? `<h2 class="label">Reading now</h2><div class="books">${list}</div>
       <p class="center"><a class="btn quiet" href="#/add">+ Add book</a></p>`
     : `<div class="welcome"><h2>Start with one book</h2><p class="muted">Add what you're reading now. Then log the page you reach each day; the app counts the rest.</p><p><a class="btn" href="#/add">Add a book</a></p></div>`}`;

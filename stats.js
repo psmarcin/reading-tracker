@@ -6,7 +6,7 @@ export let statsMonth = null; // month shown in the stats calendar; null = this 
 export const setStatsMonth = (m) => { statsMonth = m; };
 
 export function stats() {
-  const t = today(), days = L.pagesByDay(data), tot = L.totals(days, t);
+  const t = today(), days = L.pagesByDay(data), goal = L.dayProgress(data), tot = L.totals(days, t);
   const wk = L.weeklyTotals(days, t, 12), wmax = Math.max(1, ...wk.map((w) => w.pages)), first = wk[0].pages, now = wk.at(-1).pages, last = wk.at(-2).pages;
   // compare the last full week, not the week that may have just started
   const change = first && last ? Math.round(((last - first) / first) * 100) : null;
@@ -30,7 +30,7 @@ export function stats() {
     ${books.length ? `<section class="panel lines"><div><span class="label">Estimated finish</span></div>${books.map((b) => { const e = L.estimatedFinish(data, b, t);
       return `<div><span>${esc(b.title)}</span><span>${e ? 'done ~' + fmt(e.date, { day: 'numeric', month: 'short' }) : 'no recent reading'}</span></div>`; }).join('')}</section>` : ''}
     <section class="panel lines">${[['Pages this week', tot.week], ['This month', tot.month], ['This year', tot.year], ['All time', tot.all],
-      ['Current streak', plural(L.currentStreak(days, t).count, 'day')], ['Longest streak', plural(L.longestStreak(days), 'day')], ['Days read this year', L.daysReadInYear(days, t)]]
+      ['Current streak', plural(L.currentStreak(goal, t).count, 'day')], ['Longest streak', plural(L.longestStreak(goal), 'day')], ['Days read this year', L.daysReadInYear(goal, t)]]
       .map(([l, v]) => `<div><span>${l}</span><span>${typeof v === 'number' ? v.toLocaleString('en-GB') : v}</span></div>`).join('')}</section>
     <h2 class="year">Backup</h2>
     <p class="muted">Your data lives only on this phone. Export it now and then and keep the file somewhere safe.
