@@ -18,6 +18,23 @@ const call = (env, method, path, { token, body, origin } = {}) => worker.fetch(n
 }), env);
 const bytes = (s) => new TextEncoder().encode(s);
 
+test('11th upload in a minute gets 429 and stores nothing; reads unaffected', async () => {
+  const env = mk();
+  let n = 0;
+  env.UPLOADS = { async limit() { return { success: ++n <= 10 }; } };
+  for (let i = 0; i < 10; i++) assert.equal((await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('c' + i) })).status, 200);
+  const r = await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('late') });
+  assert.equal(r.status, 429);
+  assert.equal(r.headers.get('Retry-After'), '60');
+  const g = await call(env, 'GET', '/v/' + ID);
+  assert.equal(g.status, 200);
+  assert.equal(new TextDecoder().decode(await g.arrayBuffer()), 'c9');
+  const fresh = mk();
+  fresh.UPLOADS = { async limit() { return { success: false }; } };
+  assert.equal((await call(fresh, 'PUT', '/v/' + ID, { token: TOK, body: bytes('x') })).status, 429);
+  assert.equal(fresh.SYNC.m.size, 0);
+});
+
 test('unknown id reads 404', async () => {
   assert.equal((await call(mk(), 'GET', '/v/' + ID)).status, 404);
 });

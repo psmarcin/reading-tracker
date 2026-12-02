@@ -40,6 +40,11 @@ export default {
     }
 
     if (req.method === 'PUT' && kind === 'v') {
+      // upload rate limit per client IP, checked before any KV access; no binding (local tests) means no limit
+      if (env.UPLOADS) {
+        const { success } = await env.UPLOADS.limit({ key: req.headers.get('CF-Connecting-IP') || 'unknown' });
+        if (!success) return reply(429, 'Too many uploads', { 'Retry-After': '60' });
+      }
       const token = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
       if (!ID.test(token)) return reply(401, 'Missing write token');
       if (Number(req.headers.get('Content-Length')) > MAX) return reply(413, 'Too large');
