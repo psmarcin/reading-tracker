@@ -29,11 +29,12 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 ```
 { version: 2,
   settings: { goals: [{ from: null|'YYYY-MM-DD', pages: 10, minutes: 10 }],   // ordered; first has from: null
-              shortcuts: { book: [10, 25], audio: [15, 30] } },
+              shortcuts: { book: [10, 25], audio: [15, 30] },
+              bookGoals?: { month: null|int, year: null|int } },   // optional; missing means off
   books: [{ id, title, author, format: 'paper'|'ebook'|'audio', totalPages, startPage,
             status: 'reading'|'finished'|'paused'|'dnf', pausedUntil: null|date,
             statusLog: [{ status, on, until? }], startedOn: null|date, finishedOn: null|date,
-            rating: null|0.25..5 (steps of 0.25), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],
+            rating: null|0.25..5 (steps of 0.25), target?: null|'YYYY-MM-DD' (finish by, reading books only), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],
   entries: [{ bookId, date, page, minutes: null|int }] }   // one per book per date
 ```
 

@@ -75,6 +75,7 @@ const click = {
   'edit-day-cancel'() { setEditDay(null); render(); },
   'date-edit'(el) { setEditDate({ id: el.dataset.id, field: el.dataset.field }); render(); app.querySelector('input[type=date]')?.focus(); },
   'date-cancel'() { setEditDate(null); render(); },
+  'target-clear'(el, book) { delete book.target; save(); render(); },
   'cover-remove'(el) { removeCover(el.form); },
   'milestone-close'() { dlgMile.close(); },
   month(el) { setStatsMonth(L.addMonths(statsMonth ?? today().slice(0, 7), Number(el.dataset.step))); render(); },
@@ -187,6 +188,14 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'set') applySetting(e.target.name, e.target.value);
+  if (e.target.dataset.act === 'target') { // book-goals: Finish by
+    const b = find(e.target.dataset.id), err = L.validateTarget(e.target.value, today());
+    if (!b) return;
+    if (err) { const m = document.getElementById('target-msg'); m.className = 'msg'; m.textContent = err; return; }
+    if (e.target.value) b.target = e.target.value; else delete b.target;
+    save();
+    render();
+  }
   if (e.target.dataset.act === 'import') importFile(e.target);
   if (e.target.dataset.act === 'format') formatChanged(e.target.form);
   if (e.target.dataset.act === 'note') { const b = find(e.target.dataset.id); if (b) { b.note = e.target.value.trim(); save(); } }

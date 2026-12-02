@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, lastExport } from './store.js';
-import { today, yesterday, esc, fmt, dayTitle, plural, pct, daysAgo, cover, hm } from './ui.js';
+import { today, yesterday, esc, fmt, dayTitle, plural, pct, daysAgo, cover, hm, needLine } from './ui.js';
 
 const FORMAT = { paper: 'Paper', ebook: 'E-book', audio: 'Audiobook' };
 const RING = 2 * Math.PI * 40; // circumference of the goal ring (r = 40)
@@ -8,12 +8,12 @@ const RING = 2 * Math.PI * 40; // circumference of the goal ring (r = 40)
 // Currently Reading: one card per reading book in a sideways row
 function readingRow(books, t) {
   const cards = books.map((b) => {
-    const audio = b.format === 'audio', left = b.totalPages - L.currentPage(data, b), est = L.estimatedFinish(data, b, t);
+    const audio = b.format === 'audio', left = b.totalPages - L.currentPage(data, b), est = L.estimatedFinish(data, b, t), need = needLine(b, L.paceNeeded(data, b, t));
     return `<button type="button" class="book card" data-act="log-book" data-id="${b.id}" aria-label="Log ${esc(b.title)}">${cover(b, 'm')}
       <b class="title">${esc(b.title)}</b>
       <span class="sub"><span>${FORMAT[b.format]}</span><span class="pct">${pct(b)}%</span></span>
       <span class="meter"><i style="width: ${pct(b)}%"></i></span>
-      <small>${audio ? hm(left) : left} left${est ? ` · <span class="nw">about ${plural(est.days, 'day')}</span>` : ''}</small></button>`;
+      <small>${audio ? hm(left) : left} left${est ? ` · <span class="nw">about ${plural(est.days, 'day')}</span>` : ''}</small>${need ? `<small class="need">${need}</small>` : ''}</button>`;
   }).join('');
   return `<h2 class="label sect">Currently reading</h2><div class="rail">${cards}</div>`;
 }
@@ -39,11 +39,20 @@ function goalCard(goal, books, t) {
       <div class="dots7" role="group" aria-label="Last 7 days">${dots}</div></section>`;
 }
 
+// book-goals: progress of the monthly and yearly goals that are on, under the goal card
+function bookGoals(t) {
+  const p = L.bookGoalProgress(data, t);
+  const row = (g, text) => g && `<div class="bgrow"><span>${g.done} of ${g.goal}${text}</span><span class="meter" role="img" aria-label="${Math.min(100, Math.round(100 * g.done / g.goal))}% of the goal"><i style="width: ${Math.min(100, 100 * g.done / g.goal)}%"></i></span></div>`;
+  const rows = [row(p.month, p.month?.goal === 1 ? ' book this month' : ' books this month'), row(p.year, ' this year')].filter(Boolean).join('');
+  return rows ? `<section class="bgoals panel" aria-label="Book goals">${rows}</section>` : '';
+}
+
 export function home() {
   const t = today(), goal = L.dayProgress(data), books = L.readingBooks(data), r = L.backupDue(lastExport(), goal, t);
   return `${books.length ? readingRow(books, t)
     : `<div class="welcome"><h2>Start with one book</h2><p class="muted">Add what you're reading now. Then log the page you reach each day; the app counts the rest.</p></div>`}
     ${goalCard(goal, books, t)}
+    ${bookGoals(t)}
     <p class="center"><a class="btn add" href="#/add">+ Add book</a></p>
     ${r.due ? `<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Export</button></div>` : ''}`;
 }

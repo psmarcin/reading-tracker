@@ -15,6 +15,10 @@ export const hm = (n) => Math.floor(n / 60) + ' h ' + String(n % 60).padStart(2,
 export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const ordinal = (n) => n + ((n % 10 === 1 && n % 100 !== 11) ? 'st' : (n % 10 === 2 && n % 100 !== 12) ? 'nd' : (n % 10 === 3 && n % 100 !== 13) ? 'rd' : 'th');
 export const int = (s) => (/^[0-9]+$/.test(String(s).trim()) ? Number(s) : NaN);
+// book-goals: the daily amount a Finish by target needs, as one line (null when there is nothing to say)
+export const needLine = (b, p) => !p ? null
+  : p.passed ? 'Target passed'
+  : `<span class="nw">${b.format === 'audio' ? p.perDay + ' min' : plural(p.perDay, 'page')} a day</span> to finish by <span class="nw">${fmt(b.target, { day: 'numeric', month: 'short' })}</span>`;
 export const find = (id) => data.books.find((b) => b.id === id);
 export const pct = (book) => Math.round((100 * L.currentPage(data, book)) / book.totalPages);
 export const clone = (x) => JSON.parse(JSON.stringify(x));
