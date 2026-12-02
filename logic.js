@@ -249,6 +249,18 @@ export const monthDays = (days, today, month = today.slice(0, 7)) => {
   return out;
 };
 
+// the month as Monday-first weeks of 7 places: null (padding) or {date, state: 'met'|'some'|'none'|'future', today}
+// `goal` is dayProgress(data); 'some' is progress above 0 and under the goal
+export const calendarWeeks = (goal, month, today) => {
+  const cells = Array(weekdayIndex(month + '-01')).fill(null);
+  for (const { date, future } of monthDays({}, today, month)) {
+    const p = goal[date] || 0;
+    cells.push({ date, state: future ? 'future' : isMet(p) ? 'met' : p > 0 ? 'some' : 'none', today: date === today });
+  }
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+};
+
 // --- statistics periods (statistics-v2) ---
 export const PERIODS = ['day', 'week', 'month', 'year'];
 
