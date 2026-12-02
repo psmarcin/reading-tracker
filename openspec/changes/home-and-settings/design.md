@@ -9,7 +9,7 @@
 
 ## Goals / Non-Goals
 
-**Goals:** their home order; settings for goal and shortcuts; a centred +; audiobook minutes out of page totals.
+**Goals:** the brief's home order; settings for goal and shortcuts; a centred +; audiobook minutes out of page totals.
 
 **Non-Goals:** theme choice and colours (later visual pass), monthly/yearly book goals, statistics redesign.
 

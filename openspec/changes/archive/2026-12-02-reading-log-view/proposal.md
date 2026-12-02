@@ -2,7 +2,7 @@
 
 ## Why
 
-Their brief (sections 4 and 10): entries must be editable and deletable from a Reading log view, not
+The brief (sections 4 and 10): entries must be editable and deletable from a Reading log view, not
 only from each book's page. For v1 that view is a plain list of logged days showing which books the reader
 read; calendars come later.
 

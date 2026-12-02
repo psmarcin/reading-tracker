@@ -2,8 +2,8 @@
 
 ## Why
 
-Their brief asks for Title, Author, Cover, Format and Total pages (or total duration) in the main form,
-with a cover photo from their phone, and Genre, Series and Source under a folded "More options". The
+The brief asks for Title, Author, Cover, Format and Total pages (or total duration) in the main form,
+with a cover photo from the phone, and Genre, Series and Source under a folded "More options". The
 same form edits a book. The fields exist in the data since `data-model-v2`; the form still asks only
 title and pages.
 

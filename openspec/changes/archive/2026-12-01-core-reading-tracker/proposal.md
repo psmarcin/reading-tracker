@@ -2,10 +2,10 @@
 
 ## Why
 
-One reader (the reader) wants a quick way to log how far the reader read each day, across several
+One reader  wants a quick way to log how far the reader read each day, across several
 books, and to see their progress and day streak. The reader usually logs last night's reading the next
 morning, which existing habits and apps handle poorly. Nothing exists yet; this change delivers the
-first usable version so their feedback can drive what comes next.
+first usable version so feedback can drive what comes next.
 
 ## What Changes
 

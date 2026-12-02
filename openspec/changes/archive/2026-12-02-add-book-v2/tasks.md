@@ -6,7 +6,7 @@
 
 ## 2. Form
 
-- [x] 2.1 Add and edit form in their order with the format switch, h + min duration, folded More options; route `#/edit/<id>`; remove detail's inline edit; verify browser checks for every "Add a book manually", "More options" and "Edit book details" scenario
+- [x] 2.1 Add and edit form in the brief's order with the format switch, h + min duration, folded More options; route `#/edit/<id>`; remove detail's inline edit; verify browser checks for every "Add a book manually", "More options" and "Edit book details" scenario
 - [x] 2.2 Cover photo: pick, shrink to 240px JPEG, store, show everywhere, remove; verify browser checks for "Pick a photo" (with a test image) and "Remove it", and the export still imports
 
 ## 3. Ship

@@ -9,7 +9,7 @@
 ## Goals / Non-Goals
 
 **Goals:** pause options, automatic return with a message, Resume. **Non-Goals:** 2 and 3 weeks,
-3 months, a custom date (next version per their brief); showing pause history.
+3 months, a custom date (next version per the brief); showing pause history.
 
 ## Decisions
 
@@ -22,4 +22,4 @@
 
 ## Risks / Trade-offs
 
-- The return only happens when the app is opened (no push, per their brief) → fine; the message makes it visible.
+- The return only happens when the app is opened (no push, per the brief) → fine; the message makes it visible.

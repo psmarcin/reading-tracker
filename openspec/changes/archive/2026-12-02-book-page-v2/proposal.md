@@ -2,7 +2,7 @@
 
 ## Why
 
-Their brief (section 9) and their notes on the designs describe the book page: cover, title, author,
+The brief (section 9) and the notes on the designs describe the book page: cover, title, author,
 format, status and progress; start and finish dates that fill themselves in but can be changed;
 after finishing, a rating to a quarter of a star and one note; the book's details above a folded
 log; and Resume, Pause, Finish. Today's page has most actions but no dates, no note, whole-star

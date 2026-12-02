@@ -12,7 +12,7 @@
 
 ## 3. Entries, pace, statuses
 
-- [x] 3.1 Add `logEntry` (merge: latest page, minutes summed) and `editEntry` (absolute); `applyLog` uses `logEntry`; verify tests for their scenarios: edit a middle entry, delete the first entry, backfill between two entries, second save on the same day
+- [x] 3.1 Add `logEntry` (merge: latest page, minutes summed) and `editEntry` (absolute); `applyLog` uses `logEntry`; verify tests for the brief's scenarios: edit a middle entry, delete the first entry, backfill between two entries, second save on the same day
 - [x] 3.2 Pace and estimates skip each book's first entry; add `minutesPerUnit`; verify tests
 - [x] 3.3 Add `setStatus` (statusLog) and `returnPaused`; verify tests: a 1-week pause returns after 7 days, an indefinite pause never does, several books return together
 

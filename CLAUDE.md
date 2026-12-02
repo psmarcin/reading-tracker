@@ -8,7 +8,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 - Plain HTML, CSS and ES modules. No runtime dependencies, no build step, no backend.
 - All data is one JSON blob in `localStorage` (`reading-tracker`), version 2 (shape below). Data in another
   version is never converted and never deleted: `store.js` copies it to `reading-tracker-unreadable-<time>`, says so
-  once and starts empty, and import rejects old exports. A future shape change needs the same care for their history.
+  once and starts empty, and import rejects old exports. A future shape change needs the same care for the reader's history.
 - Everything derived (pages per day, goal progress, streaks, totals, estimates, milestones) is computed from entries by
   pure functions in `logic.js`. Nothing derived is stored.
 - Prefer native platform features. Mark deliberate shortcuts with a `ponytail:` comment.
@@ -62,7 +62,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 ## Workflow
 
 - Every change goes through OpenSpec: a change under `openspec/changes/`, reviewed before `apply`.
-- One change per session, on branch `feature/<change>`, ideally in its own worktree. Do not merge to
+- One change per session, on a branch named for the change, ideally in its own worktree. Do not merge to
   `main` yourself unless asked: the coordinating session orders merges, because a merge deploys.
 - Before handing back: `node --test logic.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
   in `test/smoke.html`, and screenshots at 390px in light and dark look right.

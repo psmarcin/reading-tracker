@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Makes the tracker behave like an app on their iPhone: installed on the home screen, usable without a connection, with data kept on the device.
+Makes the tracker behave like an app on the iPhone: installed on the home screen, usable without a connection, with data kept on the device.
 
 ## Requirements
 

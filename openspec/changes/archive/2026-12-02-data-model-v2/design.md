@@ -6,16 +6,16 @@ Data is one JSON blob in `localStorage` (`reading-tracker`), `version: 1`:
 books `{id, title, totalPages, startPage, status (reading|finished|abandoned), finishedOn, rating (1-5|null), createdOn}`,
 entries `{bookId, date, page}`, one per book per date. Everything derived comes from pure
 functions in `logic.js` (pagesByDay, bookLog, currentStreak, milestones, ...). After the module split
-(`feature/split-modules`, merged first), storage lives in `store.js`.
+(`split-modules`, merged first), storage lives in `store.js`.
 
-Decisions from their (canvas "v2 brief" sticky): log and edit the position reached; one entry per book
+Decisions from the brief (canvas "v2 brief" sticky): log and edit the position reached; one entry per book
 per day, latest position, minutes add up; audiobook minutes are the change in position; keep the
 7-day row, milestones, backup reminder and finish estimates.
 
 ## Goals / Non-Goals
 
 **Goals:** version 2 data; goal-based day counting; logic for statuses and pause return ready for
-the screens that follow; tests for their scenarios; example data to showcase the new version.
+the screens that follow; tests for the brief's scenarios; example data to showcase the new version.
 
 **Non-Goals:** any new screen or form (log window, settings, add/edit book, pause, book page, shelf,
 reading log); covers storage (add-book change); minutes prefill UI (log-window change).
@@ -66,7 +66,7 @@ reading log); covers storage (add-book change); minutes prefill UI (log-window c
 ## Risks / Trade-offs
 
 - Their streak may drop after the update (days under 10 pages, no minutes yet) → this is their rule; say
-  so in the release note to their. Minutes input arrives with the log-window change.
+  so in the release note to them. Minutes input arrives with the log-window change.
 - Their current history is lost on update → the reader exports once before updating, as an archive (it cannot
   be imported back); the old data also stays aside in storage, untouched.
 - Keeping `totalPages`/`page` names for minutes may confuse later sessions → documented in

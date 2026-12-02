@@ -63,4 +63,4 @@ backed by `docs/reports/Reading tracker UX best practices.md`.
   flow before deploy.
 - Dark-first look may feel heavy in daylight → light palette follows the system.
 - Big numbers can turn into pressure → zero states and missed days stay neutral, copy never loss-framed.
-- iOS keyboard and date picker behaviour still unverified on their phone → carried over as phone checks.
+- iOS keyboard and date picker behaviour still unverified on the phone → carried over as phone checks.

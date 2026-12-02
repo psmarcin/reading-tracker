@@ -2,7 +2,7 @@
 
 ## Why
 
-Their v2 brief (docs: canvas page "v2 brief", decisions recorded there) changes what a day of reading
+The v2 brief (docs: canvas page "v2 brief", decisions recorded there) changes what a day of reading
 means: a streak day is now a day that meets a daily goal of X pages or Y minutes, entries carry
 minutes, books gain a format (paper, e-book, audiobook), author and other details, and books can be
 paused or marked DNF. Every later v2 change (log window, add book, home and settings, pause,

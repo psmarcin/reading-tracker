@@ -10,7 +10,7 @@ day, entries carry minutes, books have `format`, `settings.shortcuts` and `minut
 
 ## Goals / Non-Goals
 
-**Goals:** their one-book flow in 2-3 taps; minutes and audiobook position; settings-driven shortcuts;
+**Goals:** the brief's one-book flow in 2-3 taps; minutes and audiobook position; settings-driven shortcuts;
 a clear Finished; no screen jump.
 
 **Non-Goals:** editing shortcuts or goals (settings change), the reading log screen, timers.
@@ -20,19 +20,19 @@ a clear Finished; no screen jump.
 - **One dialog, two steps**: a book list (only when opened from the Log button or a day bar with
   2+ books in progress) and the log form. Same `<dialog>` element, so the keyboard handling and
   backdrop stay in one place.
-- **Form order** exactly as in their brief: date chips, position, shortcuts under the position, Minutes,
+- **Form order** exactly as in the brief: date chips, position, shortcuts under the position, Minutes,
   goal preview line, then Finished and Save side by side above the keyboard area.
 - **Audiobook position**: two numeric inputs (h, min) combined to minutes; total duration bounds it.
 - **Shortcuts**: `settings.shortcuts.book` / `.audio`; add to the typed value, else to the current
   position; clamp to the allowed range.
-- **Minutes prefill**: audiobooks = position change (their decision); books = round(pages read ×
+- **Minutes prefill**: audiobooks = position change (a decision during review); books = round(pages read ×
   `minutesPerUnit`) when `minutesPerUnit` returns a value (it needs entries with minutes beyond the
   first); otherwise empty. A typed value is never overwritten by later prefills.
 - **Same day**: if an entry exists for the book and date, a line under the date says "Logged today:
   page 120 · 15 min. Saving replaces the page and adds the minutes."; `logEntry` does the merge.
 - **Finished**: saves the typed entry if it changed (same validation), then opens the recap with that
   date; recap's final button text becomes "Done".
-- **Screen jump** (hypothesis, to confirm on their iPhone): the page behind the dialog scrolls when the
+- **Screen jump** (hypothesis, to confirm on the iPhone): the page behind the dialog scrolls when the
   input focuses and `visualViewport` resizes, and the current `marginBottom` lift moves the sheet.
   Fix: lock page scroll while the dialog is open (`overflow: hidden` on `html`, restore scroll
   position on close), focus the position input with `preventScroll`, and lift the sheet with a CSS

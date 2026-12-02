@@ -53,6 +53,6 @@
 
 ## Workflow follow-up
 
-- Hand the phone to their for a week, collect feedback, tune the noon cutoff.
+- Hand the phone to them for a week, collect feedback, tune the noon cutoff.
 - Archive the change once the reader is using it.
 - Next change: add a book by Goodreads or lubimyczytac.pl link.

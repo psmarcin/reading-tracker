@@ -116,7 +116,7 @@ When the book already has an entry on the selected date, the window SHALL say so
 ### Requirement: Still page behind the window
 Opening, typing in and closing the log window SHALL NOT scroll or shift the page behind it.
 
-#### Scenario: On their iPhone
+#### Scenario: On the iPhone
 - **GIVEN** the home screen scrolled to the top
 - **WHEN** the reader opens the log window, types a page and closes it
 - **THEN** the home screen has not moved

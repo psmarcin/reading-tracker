@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Gives the reader a simple view of how much the reader has read over time, across all their books.
+Gives the reader a simple view of how much they have read over time, across all their books.
 
 ## Requirements
 

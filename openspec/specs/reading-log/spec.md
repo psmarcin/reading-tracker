@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the reader record the page the reader reached in each book on a given day, and derives pages read per day from those records.
+Lets the reader record the page reached in each book on a given day, and derives pages read per day from those records.
 
 ## Requirements
 

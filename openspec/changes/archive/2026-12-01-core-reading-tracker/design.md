@@ -9,7 +9,7 @@ The author chose a plain static page on GitHub Pages.
 ## Goals / Non-Goals
 
 **Goals:**
-- Ship the smallest thing the reader can use daily, then iterate on their feedback.
+- Ship the smallest thing the reader can use daily, then iterate on feedback.
 - Zero dependencies, zero build step; deploy = push to `main`.
 - All derived numbers (pages per day, streaks, totals) computed from entries by pure, tested functions.
 
@@ -43,7 +43,7 @@ The author chose a plain static page on GitHub Pages.
 - **Date preselect cutoff** is one constant (`12`), expected to be tuned.
 - **Service worker**: stale-while-revalidate over a fixed list of app files. Opens offline, and a
   new deploy is picked up on the next open after one online open. Alternative (cache-first with
-  manual version bump) rejected: forgetting the bump strands their on an old version.
+  manual version bump) rejected: forgetting the bump strands them on an old version.
 - **Paths**: all relative (`./`), manifest `start_url` and `scope` are `./`, so the GitHub Pages
   project subpath needs no configuration.
 - **Export** uses the share sheet (`navigator.share` with a file) when available, which is the
@@ -54,8 +54,8 @@ The author chose a plain static page on GitHub Pages.
 
 - iOS may clear storage of a site that is not installed to the home screen → the reader installs it first;
   export exists as backup. Exact current iOS eviction rules are unverified.
-- Home-screen app and Safari tab have separate storage on iOS (unverified on their iOS version) →
-  tell their to add data only in the installed app.
+- Home-screen app and Safari tab have separate storage on iOS (unverified on the reader's iOS version) →
+  tell them to add data only in the installed app.
 - No sync: phone loss since the last export loses data → accepted for v1; sync is a later change.
 - Stale-while-revalidate shows a new version one open late → acceptable.
 - Vanilla JS re-rendering gets unwieldy if screens multiply → migrate to a small framework then;

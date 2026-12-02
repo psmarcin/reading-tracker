@@ -2,7 +2,7 @@
 
 ## Why
 
-Their brief puts Currently Reading first on Home, as a sideways row, with the streak and today's goal
+The brief puts Currently Reading first on Home, as a sideways row, with the streak and today's goal
 progress below it and a clearly visible Add book. The daily goal and log shortcuts now exist in the
 data (`data-model-v2`) but cannot be changed anywhere, and the home bar chart still adds audiobook
 minutes to page totals.

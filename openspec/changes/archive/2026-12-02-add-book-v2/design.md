@@ -8,7 +8,7 @@ form; `ui.js` `cover()` draws the generated cover; books carry `author`, `format
 
 ## Goals / Non-Goals
 
-**Goals:** their form, edit with the same form, cover photos. **Non-Goals:** Goodreads or link import,
+**Goals:** the brief's form, edit with the same form, cover photos. **Non-Goals:** Goodreads or link import,
 filtering by source (shelf change), the real Genre and Source lists (the reader will send them).
 
 ## Decisions
@@ -17,7 +17,7 @@ filtering by source (shelf change), the real Genre and Source lists (the reader 
 - **Cover storage**: shrink with a canvas to 240px wide JPEG at quality 0.7 (about 15-25 KB) and store
   the data URL in `book.cover`. ponytail: stays inside the one blob and the export; `localStorage`
   (about 5 MB) holds a couple of hundred covers; move covers to IndexedDB if that ever gets close.
-- **Pick lists**: `GENRES` and `SOURCES` arrays in one file (`lists.js`) with placeholders, so their lists
+- **Pick lists**: `GENRES` and `SOURCES` arrays in one file (`lists.js`) with placeholders, so the reader's lists
   drop in without touching the form.
 - **Audiobook duration**: two inputs (h, min) stored as minutes in `totalPages` (field names kept).
 - **Format switch**: a segmented control; switching between pages and duration clears the total.

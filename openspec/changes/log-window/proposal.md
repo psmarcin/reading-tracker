@@ -2,7 +2,7 @@
 
 ## Why
 
-Their brief describes the daily moment precisely: tap a book in Currently Reading, type the page (or
+The brief describes the daily moment precisely: tap a book in Currently Reading, type the page (or
 the audiobook position) and the minutes, save. Today's sheet lists every book at once with
 −1/+1/+10/+25 steps and has no minutes, no audiobook position and no clear Finished. The reader also
 reports that the screen jumps when the window opens. This change rebuilds the log window around one
@@ -12,7 +12,7 @@ book, on top of the data from `data-model-v2`.
 
 - The log window shows one book. Tapping a book opens it for that book; the central Log button and
   the day bars ask which book first (skipped when only one book is in progress).
-- Fields in their order: Date (Yesterday / Today / Other), Page or Current position (audiobooks in
+- Fields in the brief's order: Date (Yesterday / Today / Other), Page or Current position (audiobooks in
   hours and minutes), Minutes, Save, with Finished clearly visible.
 - Shortcuts come from the settings (default +10 / +25 pages, +15 / +30 min for audiobooks) and add
   to the typed position; −1 and +1 go away.

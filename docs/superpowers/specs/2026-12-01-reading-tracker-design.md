@@ -4,11 +4,11 @@ Date: 2026-12-01. Status: draft, awaiting approval.
 
 ## Intent
 
-A small, elegant app where one person (the reader) logs how far the reader read each day and sees
+A small, elegant app where one person  logs how far the reader read each day and sees
 their progress and their day streak. The reader reads several books in parallel, during the day and in bed
-after switching their phone off, so the reader usually logs last night's reading the next morning.
+after switching the phone off, so the reader usually logs last night's reading the next morning.
 
-The plan must stay loose: features are added or changed based on their feedback after the reader uses it.
+The plan must stay loose: features are added or changed based on feedback after the reader uses it.
 
 ## Goals
 

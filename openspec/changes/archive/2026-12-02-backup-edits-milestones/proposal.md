@@ -13,7 +13,7 @@ milestones.
 - Backup reminder: a quiet line on the home screen when the last export is more than 30 days old,
   or when the reader has never exported and has logged on at least 7 days. It has an Export button. Stats
   always shows when the last backup was.
-- Edit a logged day: on a book's page, tapping a log row lets their change that day's page, with the
+- Edit a logged day: on a book's page, tapping a log row lets them change that day's page, with the
   usual validation and Undo.
 - Milestones: a short celebration card when a save or a finished book crosses a streak of 7, 30,
   100 or 365 days, another 1,000 pages read in total, or the 10th, 25th or 50th book finished this year.

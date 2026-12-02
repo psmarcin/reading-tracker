@@ -2,7 +2,7 @@
 
 ## Why
 
-Their brief (section 8): the shelf shows all books including Currently Reading, can be searched by
+The brief (section 8): the shelf shows all books including Currently Reading, can be searched by
 title, author and series, groups Read books by year with a Year / Month switch, and keeps Paused and
 DNF folded away. Today's shelf has no search, groups by year only, and lists Paused and DNF open.
 

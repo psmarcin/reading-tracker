@@ -2,7 +2,7 @@
 
 ## Why
 
-Their brief: pausing is a tidying tool that moves a book off Home for a while and brings it back by
+The brief: pausing is a tidying tool that moves a book off Home for a while and brings it back by
 itself; quitting is a separate status (DNF). The data and logic exist (`setStatus`, `pausedUntil`,
 `returnPaused` from `data-model-v2`); the screens and the automatic return do not.
 
