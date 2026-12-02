@@ -55,6 +55,7 @@ https://psmarcin.github.io/reading-tracker/ (GitHub Pages serves `main`; a push 
 
 ## Commands
 
+- `just` lists the recipes below (`just setup`, `test`, `check`, `ci`, `serve`, `demo <day> <out>`).
 - `node --test logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update]` browser checks in WebKit. One-time setup: `brew install miniserve`,
   `cd test && npm install && npx playwright install webkit`. `--update` also checks the update prompt.
