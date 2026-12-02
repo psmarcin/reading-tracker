@@ -335,3 +335,18 @@ textarea { font: inherit; width: 100%; min-width: 0; min-height: 5.5rem; padding
 .drow button.quiet { min-height: 2.75rem; padding: 0 .9rem; }
 details.log { margin-top: 1rem; }
 details.log summary { display: flex; align-items: center; min-height: 2.75rem; font-weight: 700; cursor: pointer; }
+/* shelf-v2: search, Year / Month switch, folded Paused and DNF, captions under covers */
+main [hidden] { display: none !important; }
+.search { width: 100%; margin: 0 0 .4rem; padding: 0 1rem; background: var(--card); color: var(--text); font-size: 1rem; -webkit-appearance: none; appearance: none; }
+.search::placeholder { color: var(--muted); }
+.readhead { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: 1.4rem; }
+.readhead .year { margin: 0; }
+.seg { display: flex; gap: .3rem; }
+.seg button { min-width: 4.2rem; min-height: 2.75rem; padding: 0 .9rem; font-size: .9rem; }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-text); }
+.grid .cap { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.grid .cap b { font-size: .8rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.grid .cap small { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold { margin-top: 1.2rem; }
+.fold summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font: 700 .9rem system-ui, sans-serif; color: var(--muted); }
+.plain .info small { overflow-wrap: anywhere; }

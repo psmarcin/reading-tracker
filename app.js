@@ -3,7 +3,7 @@ import { data, save, setData, EXPORTED } from './store.js';
 import { today, fmt, plural, int, find, clone, undoData, showToast, hideToast, setMsg } from './ui.js';
 import { home } from './home.js';
 import { addBook, saveBook, formatChanged, pickCover, removeCover } from './add.js';
-import { shelfScreen } from './shelf.js';
+import { shelfScreen, setShelfView, setShelfQuery, filterShelf } from './shelf.js';
 import { statsMonth, setStatsMonth, stats } from './stats.js';
 import { settings, setField, fieldValue } from './settings.js';
 import { setEditDay, setEditDate, detail, pauseSheet, backMessage } from './detail.js';
@@ -17,6 +17,7 @@ export function render() {
   const [, route = '', id] = location.hash.split('/');
   const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, stats, settings, book: () => detail(id) }[route] || home;
   app.innerHTML = screen();
+  if (route === 'shelf') filterShelf(app);
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats', settings: '#/settings' }[route];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
 }
@@ -54,6 +55,7 @@ const submit = {
 };
 
 const click = {
+  'shelf-view'(el) { setShelfView(el.dataset.view); render(); },
   'log-open'() { openSheet(); },
   'log-book'(el) { openSheet({ id: el.dataset.id }); },
   'log-pick'(el) { pickBook(el.dataset.id); },
@@ -177,6 +179,9 @@ function applySetting(name, raw) {
   const m = document.getElementById('set-msg');
   m.className = 'msg'; m.textContent = err;
 }
+document.addEventListener('input', (e) => {
+  if (e.target.dataset.act === 'shelf-search') { setShelfQuery(e.target.value); filterShelf(app); }
+});
 document.addEventListener('change', (e) => {
   if (e.target.dataset.act === 'set') applySetting(e.target.name, e.target.value);
   if (e.target.dataset.act === 'import') importFile(e.target);
