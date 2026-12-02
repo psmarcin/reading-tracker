@@ -1,0 +1,2256 @@
+{
+  "version": 2,
+  "settings": {
+    "goals": [
+      {
+        "from": null,
+        "pages": 10,
+        "minutes": 10
+      },
+      {
+        "from": "2026-10-03",
+        "pages": 12,
+        "minutes": 12
+      }
+    ],
+    "shortcuts": {
+      "book": [
+        10,
+        25
+      ],
+      "audio": [
+        15,
+        30
+      ]
+    }
+  },
+  "books": [
+    {
+      "author": "Gabriel García Márquez",
+      "format": "paper",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2025-11-20"
+        }
+      ],
+      "startedOn": null,
+      "finishedOn": "2025-11-20",
+      "rating": 4,
+      "note": "",
+      "genre": "Realizm magiczny",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "stol",
+      "title": "Sto lat samotności",
+      "totalPages": 416,
+      "createdOn": "2025-10-01"
+    },
+    {
+      "author": "J.R.R. Tolkien",
+      "format": "ebook",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2025-12-28"
+        }
+      ],
+      "startedOn": null,
+      "finishedOn": "2025-12-28",
+      "rating": 5,
+      "note": "",
+      "genre": "Fantasy",
+      "series": {
+        "name": "Śródziemie",
+        "no": 1
+      },
+      "source": "",
+      "cover": null,
+      "id": "hobb",
+      "title": "Hobbit, czyli tam i z powrotem",
+      "totalPages": 320,
+      "createdOn": "2025-12-05"
+    },
+    {
+      "author": "Andy Weir",
+      "format": "paper",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-02-13"
+        }
+      ],
+      "startedOn": "2026-01-03",
+      "finishedOn": "2026-02-13",
+      "rating": 5,
+      "note": "",
+      "genre": "Sci-fi",
+      "series": null,
+      "source": "Biblioteka",
+      "cover": null,
+      "id": "hail",
+      "title": "Projekt Hail Mary",
+      "totalPages": 496,
+      "createdOn": "2026-01-02"
+    },
+    {
+      "author": "Susanna Clarke",
+      "format": "ebook",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-03-07"
+        }
+      ],
+      "startedOn": "2026-02-14",
+      "finishedOn": "2026-03-07",
+      "rating": 4.75,
+      "note": "",
+      "genre": "Fantasy",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "pira",
+      "title": "Piranesi",
+      "totalPages": 272,
+      "createdOn": "2026-02-13"
+    },
+    {
+      "author": "Matt Haig",
+      "format": "audio",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-04-20"
+        }
+      ],
+      "startedOn": "2026-03-08",
+      "finishedOn": "2026-04-20",
+      "rating": 3.5,
+      "note": "",
+      "genre": "Powieść",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "bibl",
+      "title": "Biblioteka o Północy",
+      "totalPages": 500,
+      "createdOn": "2026-03-07"
+    },
+    {
+      "author": "Daniel Keyes",
+      "format": "ebook",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-05-17"
+        }
+      ],
+      "startedOn": "2026-04-21",
+      "finishedOn": "2026-05-17",
+      "rating": 5,
+      "note": "",
+      "genre": "Sci-fi",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "alge",
+      "title": "Kwiaty dla Algernona",
+      "totalPages": 312,
+      "createdOn": "2026-04-20"
+    },
+    {
+      "author": "Bonnie Garmus",
+      "format": "audio",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-07-11"
+        }
+      ],
+      "startedOn": "2026-05-18",
+      "finishedOn": "2026-07-11",
+      "rating": 4,
+      "note": "",
+      "genre": "Powieść",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "chem",
+      "title": "Lekcje chemii",
+      "totalPages": 690,
+      "createdOn": "2026-05-17"
+    },
+    {
+      "author": "Michaił Bułhakow",
+      "format": "paper",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-08-18"
+        }
+      ],
+      "startedOn": "2026-07-12",
+      "finishedOn": "2026-08-18",
+      "rating": 4.25,
+      "note": "",
+      "genre": "Klasyka",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "mist",
+      "title": "Mistrz i Małgorzata",
+      "totalPages": 480,
+      "createdOn": "2026-07-11"
+    },
+    {
+      "author": "George Orwell",
+      "format": "paper",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-09-18"
+        }
+      ],
+      "startedOn": "2026-08-19",
+      "finishedOn": "2026-09-18",
+      "rating": 5,
+      "note": "",
+      "genre": "Dystopia",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "orwe",
+      "title": "Rok 1984",
+      "totalPages": 352,
+      "createdOn": "2026-08-18"
+    },
+    {
+      "author": "Patrick Süskind",
+      "format": "ebook",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-10-11"
+        }
+      ],
+      "startedOn": "2026-09-19",
+      "finishedOn": "2026-10-11",
+      "rating": 4,
+      "note": "",
+      "genre": "Powieść",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "pach",
+      "title": "Pachnidło",
+      "totalPages": 272,
+      "createdOn": "2026-09-18"
+    },
+    {
+      "author": "Antoine de Saint-Exupéry",
+      "format": "paper",
+      "startPage": 0,
+      "status": "finished",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "finished",
+          "on": "2026-10-18"
+        }
+      ],
+      "startedOn": "2026-10-12",
+      "finishedOn": "2026-10-18",
+      "rating": 5,
+      "note": "",
+      "genre": "Klasyka",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "ksia",
+      "title": "Mały Książę",
+      "totalPages": 96,
+      "createdOn": "2026-10-11"
+    },
+    {
+      "author": "Andrzej Sapkowski",
+      "format": "ebook",
+      "startPage": 0,
+      "status": "reading",
+      "pausedUntil": null,
+      "statusLog": [],
+      "startedOn": "2026-10-27",
+      "finishedOn": null,
+      "rating": null,
+      "note": "Prawie na końcu.",
+      "genre": "Fantasy",
+      "series": {
+        "name": "Wiedźmin",
+        "no": 1
+      },
+      "source": "",
+      "cover": null,
+      "id": "wied",
+      "title": "Ostatnie życzenie",
+      "totalPages": 332,
+      "createdOn": "2026-10-26"
+    },
+    {
+      "author": "Kazuo Ishiguro",
+      "format": "paper",
+      "startPage": 0,
+      "status": "reading",
+      "pausedUntil": null,
+      "statusLog": [],
+      "startedOn": "2026-11-04",
+      "finishedOn": null,
+      "rating": null,
+      "note": "",
+      "genre": "Sci-fi",
+      "series": null,
+      "source": "Księgarnia",
+      "cover": null,
+      "id": "klar",
+      "title": "Klara i Słońce",
+      "totalPages": 352,
+      "createdOn": "2026-11-03"
+    },
+    {
+      "author": "Frank Herbert",
+      "format": "audio",
+      "startPage": 0,
+      "status": "reading",
+      "pausedUntil": null,
+      "statusLog": [],
+      "startedOn": "2026-11-05",
+      "finishedOn": null,
+      "rating": null,
+      "note": "",
+      "genre": "Sci-fi",
+      "series": {
+        "name": "Diuna",
+        "no": 1
+      },
+      "source": "",
+      "cover": null,
+      "id": "dune",
+      "title": "Diuna",
+      "totalPages": 1230,
+      "createdOn": "2026-11-04"
+    },
+    {
+      "author": "James Clear",
+      "format": "paper",
+      "startPage": 0,
+      "status": "paused",
+      "pausedUntil": "2026-12-02",
+      "statusLog": [
+        {
+          "status": "paused",
+          "on": "2026-11-02",
+          "until": "2026-12-02"
+        }
+      ],
+      "startedOn": "2026-10-26",
+      "finishedOn": null,
+      "rating": null,
+      "note": "",
+      "genre": "Rozwój osobisty",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "nawy",
+      "title": "Atomowe nawyki",
+      "totalPages": 320,
+      "createdOn": "2026-10-25"
+    },
+    {
+      "author": "James Joyce",
+      "format": "paper",
+      "startPage": 0,
+      "status": "dnf",
+      "pausedUntil": null,
+      "statusLog": [
+        {
+          "status": "dnf",
+          "on": "2026-10-05"
+        }
+      ],
+      "startedOn": "2026-10-01",
+      "finishedOn": null,
+      "rating": null,
+      "note": "",
+      "genre": "Klasyka",
+      "series": null,
+      "source": "",
+      "cover": null,
+      "id": "ulis",
+      "title": "Ulisses",
+      "totalPages": 830,
+      "createdOn": "2026-09-30"
+    }
+  ],
+  "entries": [
+    {
+      "bookId": "hail",
+      "date": "2026-01-03",
+      "page": 17,
+      "minutes": 39
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-04",
+      "page": 29,
+      "minutes": 28
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-05",
+      "page": 48,
+      "minutes": 45
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-06",
+      "page": 62,
+      "minutes": 32
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-07",
+      "page": 71,
+      "minutes": 25
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-08",
+      "page": 90,
+      "minutes": 45
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-09",
+      "page": 100,
+      "minutes": 23
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-10",
+      "page": 110,
+      "minutes": 24
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-12",
+      "page": 119,
+      "minutes": 25
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-13",
+      "page": 133,
+      "minutes": 36
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-14",
+      "page": 150,
+      "minutes": 38
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-15",
+      "page": 164,
+      "minutes": 32
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-16",
+      "page": 182,
+      "minutes": 42
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-17",
+      "page": 195,
+      "minutes": 31
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-18",
+      "page": 205,
+      "minutes": 22
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-20",
+      "page": 213,
+      "minutes": 24
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-21",
+      "page": 232,
+      "minutes": 47
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-22",
+      "page": 246,
+      "minutes": 35
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-23",
+      "page": 261,
+      "minutes": 35
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-25",
+      "page": 273,
+      "minutes": 28
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-26",
+      "page": 285,
+      "minutes": 30
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-27",
+      "page": 297,
+      "minutes": 27
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-28",
+      "page": 311,
+      "minutes": 32
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-29",
+      "page": 324,
+      "minutes": 31
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-30",
+      "page": 334,
+      "minutes": 22
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-01-31",
+      "page": 354,
+      "minutes": 47
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-03",
+      "page": 363,
+      "minutes": 26
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-04",
+      "page": 376,
+      "minutes": 33
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-05",
+      "page": 386,
+      "minutes": 25
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-06",
+      "page": 406,
+      "minutes": 45
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-07",
+      "page": 422,
+      "minutes": 38
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-08",
+      "page": 435,
+      "minutes": 33
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-09",
+      "page": 445,
+      "minutes": 27
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-10",
+      "page": 462,
+      "minutes": 38
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-11",
+      "page": 470,
+      "minutes": 18
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-12",
+      "page": 485,
+      "minutes": 35
+    },
+    {
+      "bookId": "hail",
+      "date": "2026-02-13",
+      "page": 496,
+      "minutes": 27
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-14",
+      "page": 14,
+      "minutes": 31
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-16",
+      "page": 34,
+      "minutes": 46
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-17",
+      "page": 51,
+      "minutes": 39
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-18",
+      "page": 67,
+      "minutes": 41
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-19",
+      "page": 80,
+      "minutes": 31
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-20",
+      "page": 99,
+      "minutes": 45
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-22",
+      "page": 118,
+      "minutes": 44
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-23",
+      "page": 135,
+      "minutes": 43
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-25",
+      "page": 152,
+      "minutes": 41
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-26",
+      "page": 170,
+      "minutes": 43
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-27",
+      "page": 181,
+      "minutes": 26
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-02-28",
+      "page": 192,
+      "minutes": 27
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-03-01",
+      "page": 206,
+      "minutes": 35
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-03-02",
+      "page": 214,
+      "minutes": 21
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-03-03",
+      "page": 227,
+      "minutes": 29
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-03-04",
+      "page": 243,
+      "minutes": 38
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-03-05",
+      "page": 256,
+      "minutes": 34
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-03-06",
+      "page": 265,
+      "minutes": 22
+    },
+    {
+      "bookId": "pira",
+      "date": "2026-03-07",
+      "page": 272,
+      "minutes": 18
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-08",
+      "page": 10,
+      "minutes": 8
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-09",
+      "page": 22,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-10",
+      "page": 38,
+      "minutes": 13
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-13",
+      "page": 57,
+      "minutes": 15
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-14",
+      "page": 65,
+      "minutes": 6
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-15",
+      "page": 78,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-16",
+      "page": 96,
+      "minutes": 14
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-17",
+      "page": 110,
+      "minutes": 11
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-18",
+      "page": 119,
+      "minutes": 7
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-20",
+      "page": 131,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-21",
+      "page": 140,
+      "minutes": 7
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-22",
+      "page": 157,
+      "minutes": 14
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-23",
+      "page": 169,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-24",
+      "page": 177,
+      "minutes": 6
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-25",
+      "page": 192,
+      "minutes": 12
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-26",
+      "page": 204,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-27",
+      "page": 215,
+      "minutes": 9
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-28",
+      "page": 227,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-29",
+      "page": 238,
+      "minutes": 9
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-30",
+      "page": 253,
+      "minutes": 12
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-03-31",
+      "page": 263,
+      "minutes": 8
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-01",
+      "page": 274,
+      "minutes": 9
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-02",
+      "page": 294,
+      "minutes": 16
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-03",
+      "page": 304,
+      "minutes": 8
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-04",
+      "page": 320,
+      "minutes": 13
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-05",
+      "page": 334,
+      "minutes": 11
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-06",
+      "page": 351,
+      "minutes": 14
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-07",
+      "page": 360,
+      "minutes": 7
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-08",
+      "page": 372,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-09",
+      "page": 382,
+      "minutes": 8
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-10",
+      "page": 393,
+      "minutes": 9
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-11",
+      "page": 403,
+      "minutes": 8
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-12",
+      "page": 422,
+      "minutes": 15
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-14",
+      "page": 438,
+      "minutes": 13
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-15",
+      "page": 453,
+      "minutes": 12
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-17",
+      "page": 467,
+      "minutes": 11
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-18",
+      "page": 480,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-19",
+      "page": 492,
+      "minutes": 10
+    },
+    {
+      "bookId": "bibl",
+      "date": "2026-04-20",
+      "page": 500,
+      "minutes": 6
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-21",
+      "page": 12,
+      "minutes": 29
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-22",
+      "page": 25,
+      "minutes": 31
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-23",
+      "page": 37,
+      "minutes": 27
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-24",
+      "page": 53,
+      "minutes": 38
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-25",
+      "page": 61,
+      "minutes": 20
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-26",
+      "page": 75,
+      "minutes": 32
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-27",
+      "page": 93,
+      "minutes": 45
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-28",
+      "page": 112,
+      "minutes": 47
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-04-30",
+      "page": 122,
+      "minutes": 25
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-01",
+      "page": 132,
+      "minutes": 27
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-02",
+      "page": 149,
+      "minutes": 43
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-03",
+      "page": 161,
+      "minutes": 30
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-04",
+      "page": 177,
+      "minutes": 41
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-05",
+      "page": 186,
+      "minutes": 24
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-06",
+      "page": 206,
+      "minutes": 50
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-07",
+      "page": 215,
+      "minutes": 22
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-09",
+      "page": 223,
+      "minutes": 21
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-10",
+      "page": 233,
+      "minutes": 25
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-11",
+      "page": 242,
+      "minutes": 25
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-12",
+      "page": 253,
+      "minutes": 25
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-13",
+      "page": 265,
+      "minutes": 31
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-14",
+      "page": 278,
+      "minutes": 34
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-15",
+      "page": 293,
+      "minutes": 36
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-16",
+      "page": 308,
+      "minutes": 39
+    },
+    {
+      "bookId": "alge",
+      "date": "2026-05-17",
+      "page": 312,
+      "minutes": 12
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-18",
+      "page": 9,
+      "minutes": 7
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-19",
+      "page": 26,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-20",
+      "page": 35,
+      "minutes": 7
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-21",
+      "page": 49,
+      "minutes": 11
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-22",
+      "page": 64,
+      "minutes": 12
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-23",
+      "page": 76,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-24",
+      "page": 88,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-25",
+      "page": 98,
+      "minutes": 8
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-26",
+      "page": 115,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-27",
+      "page": 128,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-28",
+      "page": 143,
+      "minutes": 12
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-29",
+      "page": 157,
+      "minutes": 11
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-30",
+      "page": 165,
+      "minutes": 6
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-05-31",
+      "page": 180,
+      "minutes": 12
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-01",
+      "page": 196,
+      "minutes": 13
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-02",
+      "page": 205,
+      "minutes": 7
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-03",
+      "page": 222,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-04",
+      "page": 232,
+      "minutes": 8
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-05",
+      "page": 240,
+      "minutes": 6
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-06",
+      "page": 253,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-07",
+      "page": 270,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-09",
+      "page": 289,
+      "minutes": 15
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-10",
+      "page": 303,
+      "minutes": 11
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-12",
+      "page": 311,
+      "minutes": 6
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-13",
+      "page": 326,
+      "minutes": 12
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-14",
+      "page": 338,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-15",
+      "page": 352,
+      "minutes": 11
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-16",
+      "page": 364,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-17",
+      "page": 376,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-18",
+      "page": 394,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-19",
+      "page": 412,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-20",
+      "page": 431,
+      "minutes": 15
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-21",
+      "page": 445,
+      "minutes": 11
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-22",
+      "page": 453,
+      "minutes": 6
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-23",
+      "page": 469,
+      "minutes": 13
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-24",
+      "page": 480,
+      "minutes": 9
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-25",
+      "page": 495,
+      "minutes": 12
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-26",
+      "page": 503,
+      "minutes": 6
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-27",
+      "page": 516,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-28",
+      "page": 531,
+      "minutes": 12
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-29",
+      "page": 549,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-06-30",
+      "page": 561,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-01",
+      "page": 579,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-02",
+      "page": 598,
+      "minutes": 15
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-03",
+      "page": 611,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-04",
+      "page": 624,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-06",
+      "page": 642,
+      "minutes": 14
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-07",
+      "page": 650,
+      "minutes": 6
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-08",
+      "page": 658,
+      "minutes": 6
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-09",
+      "page": 671,
+      "minutes": 10
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-10",
+      "page": 685,
+      "minutes": 11
+    },
+    {
+      "bookId": "chem",
+      "date": "2026-07-11",
+      "page": 690,
+      "minutes": 4
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-12",
+      "page": 14,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-13",
+      "page": 30,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-14",
+      "page": 45,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-15",
+      "page": 60,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-16",
+      "page": 69,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-17",
+      "page": 86,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-18",
+      "page": 103,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-19",
+      "page": 122,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-20",
+      "page": 135,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-21",
+      "page": 144,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-22",
+      "page": 157,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-24",
+      "page": 177,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-25",
+      "page": 196,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-26",
+      "page": 208,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-27",
+      "page": 220,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-28",
+      "page": 240,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-29",
+      "page": 257,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-30",
+      "page": 269,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-07-31",
+      "page": 280,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-01",
+      "page": 288,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-02",
+      "page": 307,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-03",
+      "page": 322,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-05",
+      "page": 341,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-06",
+      "page": 358,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-07",
+      "page": 376,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-08",
+      "page": 385,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-09",
+      "page": 398,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-11",
+      "page": 406,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-12",
+      "page": 417,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-13",
+      "page": 428,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-14",
+      "page": 441,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-16",
+      "page": 457,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-17",
+      "page": 473,
+      "minutes": null
+    },
+    {
+      "bookId": "mist",
+      "date": "2026-08-18",
+      "page": 480,
+      "minutes": null
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-19",
+      "page": 13,
+      "minutes": 33
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-20",
+      "page": 28,
+      "minutes": 36
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-21",
+      "page": 45,
+      "minutes": 42
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-22",
+      "page": 56,
+      "minutes": 25
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-23",
+      "page": 72,
+      "minutes": 37
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-24",
+      "page": 84,
+      "minutes": 28
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-26",
+      "page": 99,
+      "minutes": 34
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-27",
+      "page": 114,
+      "minutes": 35
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-28",
+      "page": 123,
+      "minutes": 23
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-30",
+      "page": 135,
+      "minutes": 29
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-08-31",
+      "page": 154,
+      "minutes": 42
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-01",
+      "page": 163,
+      "minutes": 21
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-02",
+      "page": 179,
+      "minutes": 40
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-03",
+      "page": 193,
+      "minutes": 31
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-04",
+      "page": 210,
+      "minutes": 40
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-05",
+      "page": 219,
+      "minutes": 21
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-06",
+      "page": 231,
+      "minutes": 27
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-07",
+      "page": 242,
+      "minutes": 28
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-10",
+      "page": 252,
+      "minutes": 22
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-11",
+      "page": 268,
+      "minutes": 40
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-12",
+      "page": 277,
+      "minutes": 25
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-13",
+      "page": 291,
+      "minutes": 34
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-14",
+      "page": 308,
+      "minutes": 43
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-15",
+      "page": 319,
+      "minutes": 29
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-16",
+      "page": 330,
+      "minutes": 27
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-17",
+      "page": 346,
+      "minutes": 36
+    },
+    {
+      "bookId": "orwe",
+      "date": "2026-09-18",
+      "page": 352,
+      "minutes": 17
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-19",
+      "page": 15,
+      "minutes": 35
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-20",
+      "page": 31,
+      "minutes": 37
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-21",
+      "page": 44,
+      "minutes": 32
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-23",
+      "page": 56,
+      "minutes": 31
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-24",
+      "page": 73,
+      "minutes": 43
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-25",
+      "page": 86,
+      "minutes": 31
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-26",
+      "page": 97,
+      "minutes": 25
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-27",
+      "page": 110,
+      "minutes": 33
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-28",
+      "page": 129,
+      "minutes": 47
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-29",
+      "page": 144,
+      "minutes": 36
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-09-30",
+      "page": 152,
+      "minutes": 23
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-01",
+      "page": 166,
+      "minutes": 32
+    },
+    {
+      "bookId": "ulis",
+      "date": "2026-10-01",
+      "page": 31,
+      "minutes": 68
+    },
+    {
+      "bookId": "ulis",
+      "date": "2026-10-02",
+      "page": 74,
+      "minutes": 98
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-03",
+      "page": 183,
+      "minutes": 40
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-04",
+      "page": 196,
+      "minutes": 29
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-05",
+      "page": 205,
+      "minutes": 22
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-06",
+      "page": 224,
+      "minutes": 46
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-07",
+      "page": 240,
+      "minutes": 40
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-08",
+      "page": 252,
+      "minutes": 29
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-09",
+      "page": 266,
+      "minutes": 35
+    },
+    {
+      "bookId": "pach",
+      "date": "2026-10-11",
+      "page": 272,
+      "minutes": 18
+    },
+    {
+      "bookId": "ksia",
+      "date": "2026-10-12",
+      "page": 16,
+      "minutes": null
+    },
+    {
+      "bookId": "ksia",
+      "date": "2026-10-13",
+      "page": 26,
+      "minutes": null
+    },
+    {
+      "bookId": "ksia",
+      "date": "2026-10-14",
+      "page": 36,
+      "minutes": null
+    },
+    {
+      "bookId": "ksia",
+      "date": "2026-10-15",
+      "page": 54,
+      "minutes": null
+    },
+    {
+      "bookId": "ksia",
+      "date": "2026-10-16",
+      "page": 66,
+      "minutes": null
+    },
+    {
+      "bookId": "ksia",
+      "date": "2026-10-17",
+      "page": 84,
+      "minutes": null
+    },
+    {
+      "bookId": "ksia",
+      "date": "2026-10-18",
+      "page": 96,
+      "minutes": null
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-10-26",
+      "page": 23,
+      "minutes": 56
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-10-27",
+      "page": 40,
+      "minutes": 40
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-10-27",
+      "page": 23,
+      "minutes": 52
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-10-28",
+      "page": 57,
+      "minutes": 38
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-10-28",
+      "page": 40,
+      "minutes": 38
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-10-29",
+      "page": 73,
+      "minutes": 36
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-10-29",
+      "page": 61,
+      "minutes": 49
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-10-30",
+      "page": 92,
+      "minutes": 44
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-10-30",
+      "page": 84,
+      "minutes": 54
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-10-31",
+      "page": 114,
+      "minutes": 52
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-10-31",
+      "page": 98,
+      "minutes": 34
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-11-01",
+      "page": 140,
+      "minutes": 62
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-01",
+      "page": 116,
+      "minutes": 40
+    },
+    {
+      "bookId": "nawy",
+      "date": "2026-11-02",
+      "page": 145,
+      "minutes": 5
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-03",
+      "page": 134,
+      "minutes": 45
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-04",
+      "page": 17,
+      "minutes": null
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-05",
+      "page": 42,
+      "minutes": 34
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-06",
+      "page": 158,
+      "minutes": 58
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-07",
+      "page": 36,
+      "minutes": 46
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-08",
+      "page": 74,
+      "minutes": 26
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-09",
+      "page": 178,
+      "minutes": 49
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-10",
+      "page": 64,
+      "minutes": 65
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-11",
+      "page": 107,
+      "minutes": 26
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-12",
+      "page": 195,
+      "minutes": 39
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-13",
+      "page": 91,
+      "minutes": 61
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-14",
+      "page": 147,
+      "minutes": 32
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-15",
+      "page": 212,
+      "minutes": 38
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-16",
+      "page": 112,
+      "minutes": null
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-17",
+      "page": 172,
+      "minutes": 20
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-18",
+      "page": 237,
+      "minutes": 61
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-19",
+      "page": 128,
+      "minutes": 36
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-20",
+      "page": 215,
+      "minutes": 34
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-21",
+      "page": 259,
+      "minutes": 54
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-22",
+      "page": 144,
+      "minutes": 40
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-23",
+      "page": 243,
+      "minutes": 22
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-24",
+      "page": 277,
+      "minutes": 43
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-25",
+      "page": 163,
+      "minutes": 47
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-26",
+      "page": 284,
+      "minutes": 33
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-27",
+      "page": 296,
+      "minutes": 43
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-11-28",
+      "page": 183,
+      "minutes": null
+    },
+    {
+      "bookId": "dune",
+      "date": "2026-11-29",
+      "page": 324,
+      "minutes": 32
+    },
+    {
+      "bookId": "wied",
+      "date": "2026-11-30",
+      "page": 317,
+      "minutes": 50
+    },
+    {
+      "bookId": "klar",
+      "date": "2026-12-01",
+      "page": 214,
+      "minutes": 70
+    }
+  ]
+}
