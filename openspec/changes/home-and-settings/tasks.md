@@ -1,0 +1,19 @@
+# Tasks
+
+## 1. Logic
+
+- [ ] 1.1 Page totals and page milestones skip audiobooks; verify `node --test logic.test.js` for "Audiobooks are not pages"
+
+## 2. Home
+
+- [ ] 2.1 Currently Reading sideways row at the top (scroll-snap cards, tap opens the log window); verify browser checks for the in-progress scenarios
+- [ ] 2.2 Goal card (ring, what counted, streak, 7 goal dots, tap a day) and a visible "+ Add book"; verify browser checks for "Yesterday not logged yet", "Tap a day", "Home tiles"
+
+## 3. Settings and nav
+
+- [ ] 3.1 Settings screen: goals (apply from today), shortcuts, backup moved from Stats; verify browser checks for all settings scenarios and "Shown on stats"
+- [ ] 3.2 Nav with 5 items and a centred +; verify the + is horizontally centred at 390px
+
+## 4. Ship
+
+- [ ] 4.1 Tests pass (`node --test logic.test.js`, `node test/run.mjs --update`, `openspec validate home-and-settings --strict`); screenshots at 390px light and dark of Home and Settings match the canvas closely
