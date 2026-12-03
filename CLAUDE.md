@@ -21,11 +21,11 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 - `app.js` router and event wiring; one module per screen or concern (`home.js`, `shelf.js`, `stats.js`, `settings.js` goal, shortcuts and backup,
   `detail.js`, `add.js` (add and edit form), `lists.js` (genre and source pick lists), `sheet.js` one-book log window, `recap.js` finish recap and milestones, `ui.js` shared helpers
   and toast, `store.js` the data blob); `index.html` shell and dialogs; `style.css`; `sync.js` encrypted sync client (key, upload, restore), `sync/` the Cloudflare Worker (`worker.js`, `worker.test.js`, `wrangler.example.toml`; the real `wrangler.toml` is gitignored); `sw.js` offline cache
-  and update prompt (its `FILES` list must name every app file).
+  and update prompt (its `FILES` list must name every app file; `test/files.test.js` fails otherwise, and also when the deploy `cp` line in `checks.yml` misses a top-level app path).
 - `test/` browser checks and the Playwright runner: `smoke.html` is the page shell (refuses to run off localhost because it
   clears storage) and runs the modules in `test/checks/` (one per area, shared helpers in `helpers.js`; each default-exports an async
   function). A module that throws or fails to load is one FAIL line naming it, the run still ends with DONE, and a last check
-  requires every module to have run and made checks. A new module goes in the `ALL` list in `smoke.html`. `openspec/` specs and changes. `docs/` design notes.
+  requires every module to have run and made checks. Modules are named `NNN-name.js` (gaps of 10) and run in number order; `test/run.mjs` serves the folder listing as `checks/index.json`, so a new module needs no list edit, only a free number (two branches picking the same number is a rename, not a conflict in a shared file). An unnumbered module (`motion.js`) runs only when asked for (`?motion`); `?themes` selects `theme` by name without the prefix. `openspec/` specs and changes. `docs/` design notes.
 
 ## Data shape (version 2)
 
@@ -68,10 +68,11 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 ## Commands
 
 - `just` lists the recipes below (`just setup`, `test`, `check`, `ci`, `serve`, `demo <day> <out>`).
+- `node --test test/files.test.js` sw.js `FILES` and the deploy `cp` line against the files on disk.
 - `node --test js/logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update]` browser checks in WebKit. One-time setup:
   `cd test && npm install && npx playwright install webkit` (it serves the app with its own small node server). `--update` also checks the update prompt.
-  CI (`.github/workflows/checks.yml`) runs the two `node --test` commands and this one on every push and pull request.
+  CI (`.github/workflows/checks.yml`) runs the three `node --test` commands and this one on every push and pull request.
 - `node --test sync/worker.test.js` Worker tests (in-memory KV). Deploy: `cd sync && npx wrangler deploy` (needs the gitignored `wrangler.toml` with the KV namespace id; allowed origins: `npx wrangler secret put ALLOWED_ORIGINS`). Never commit the Worker's URL, the account's subdomain or the namespace id.
 - `miniserve --index index.html -p 8000 .` to try it locally (`brew install miniserve`; the tests do not need it).
 - `node test/make-demo.mjs <YYYY-MM-DD> <out.json>` writes example data for a day (`docs/demo/reading-tracker-demo.json`
@@ -82,7 +83,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 - Every change goes through OpenSpec: a change under `openspec/changes/`, reviewed before `apply`.
 - One change per session, on a branch named for the change, ideally in its own worktree. Do not merge to
   `main` yourself unless asked: the coordinating session orders merges, because a merge deploys (after the checks pass). `.github/workflows/checks.yml` holds both the checks and the deploy job; Pages source must be "GitHub Actions". `node test/run.mjs` also runs axe-core (`test/a11y.mjs`) on each main screen in light and dark and fails on serious or critical findings. Dependabot (`.github/dependabot.yml`) proposes weekly updates for `test/` npm and the workflow actions.
-- Before handing back: `node --test js/logic.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
+- Before handing back: `node --test js/logic.test.js`, `node --test test/files.test.js` and `node test/run.mjs --update` pass, new behaviour has a check
   in a `test/checks/` module, and screenshots at 390px in light and dark look right.
 
 ## iPhone gotchas found so far

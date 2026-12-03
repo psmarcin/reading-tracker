@@ -12,6 +12,7 @@ jobs:
           node-version: 22
       - run: node --test js/logic.test.js
       - run: node --test sync/worker.test.js
+      - run: node --test test/files.test.js
       - name: Install Playwright WebKit
         run: cd test && npm ci && npx playwright install --with-deps webkit
       - run: node test/run.mjs --update
