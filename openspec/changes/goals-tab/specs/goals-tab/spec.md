@@ -1,0 +1,94 @@
+## ADDED Requirements
+
+### Requirement: Goals tab
+The tab bar SHALL read Today, Calendar, the Log button, Goals, Books. The Goals tab SHALL show, in order: the daily goal card, the current month card, the current year card, the Deadlines list and a line with the books finished this year and their average rating. There SHALL be no Settings tab.
+
+#### Scenario: Tab bar
+- **WHEN** the app opens
+- **THEN** the tab bar shows Today, Calendar, the Log button, Goals and Books, and no Settings
+
+#### Scenario: Daily goal card
+- **GIVEN** a goal of 10 minutes, 7 minutes logged today and a 12-day streak with 20 as the best
+- **THEN** the card shows the goal, "7 / 10 today", the streak 12 and the best streak 20
+
+### Requirement: Settings from the gear
+The Goals tab SHALL have a gear button, labelled Settings, that opens the Settings screen. Settings SHALL have a Back control that returns to the screen the reader came from, or to Goals when opened directly, and the edge swipe SHALL do the same. The daily goal card's Edit SHALL open Settings.
+
+#### Scenario: Open and leave
+- **WHEN** the reader taps the gear on Goals and then Back
+- **THEN** Settings opens, then Goals is shown again
+
+### Requirement: Month page
+Opening the month card SHALL show that month's page with previous and next month controls (next not past the current month). It SHALL show the books finished in the month against the month's goal as numbered slots, one per goal book, filled with the cover of each finished book in finish order, and SHALL show books past the goal as bonus. It SHALL list Past months, newest first, each with its own goal, its result and a check mark when met.
+
+#### Scenario: Slots
+- **GIVEN** a goal of 4 for this month and one book finished this month
+- **THEN** the page shows "1 of 4", one cover and three empty slots numbered 2, 3 and 4
+
+#### Scenario: Bonus
+- **GIVEN** a goal of 3 for November and 4 books finished in November
+- **WHEN** the reader opens November
+- **THEN** it shows "4 of 3", three filled slots and the fourth cover marked bonus
+
+#### Scenario: Past months
+- **GIVEN** October with goal 3 and 3 finished, November with goal 3 and 4 finished
+- **THEN** Past months lists November "4 / 3" with "+1 bonus" above October "3 / 3"
+
+### Requirement: Set a month's goal
+Each month SHALL have its own book goal, a whole number of at least 1 or none. The month page SHALL offer Edit goal for the current and later months, and SHALL refuse a goal for a month that is over. Empty SHALL clear the goal. A month without a goal SHALL say so and offer to set one, prefilled with the most recent earlier goal. A goal already set for the current month by the former single "Books per month" value SHALL keep applying to the current month until the reader sets one.
+
+#### Scenario: Set for the new month
+- **GIVEN** November had goal 3 and it is now the 1st of December with no December goal
+- **THEN** the Goals tab and the month page say no goal is set for December and offer 3 as the suggestion
+
+#### Scenario: Past month is final
+- **WHEN** the reader tries to set a goal for a past month
+- **THEN** a message says so and nothing changes
+
+#### Scenario: Invalid value
+- **WHEN** the reader enters 0 or text
+- **THEN** a message is shown and the goal is unchanged
+
+#### Scenario: Old single goal
+- **GIVEN** saved data with `bookGoals.month = 3` and no month entries
+- **THEN** the current month's goal is 3 and a past month shows its result without a goal
+
+### Requirement: Year page
+Opening the year card SHALL show that year's page: the year goal (Edit goal, empty means off, else a whole number of at least 1), "N of G" with a bar and how far over or under, then every book finished that year as covers grouped by month, newest month first, each cover with the book's rating. A cover SHALL open the book's page. Books not finished SHALL NOT appear.
+
+#### Scenario: Grid
+- **GIVEN** books finished in March (2) and November (1) 2026
+- **THEN** the page lists November with 1 cover, then March with 2, each with its star rating
+
+#### Scenario: Over the goal
+- **GIVEN** a year goal of 24 and 32 books finished
+- **THEN** the page says 8 over the goal
+
+#### Scenario: No goal
+- **GIVEN** no year goal
+- **THEN** the page shows the count without "of" and offers Set goal
+
+### Requirement: Deadlines list
+The Goals tab SHALL list every reading book that has a Finish by date, soonest first, with its cover, title, the date and the daily amount needed (or "Target passed"). A row SHALL open the book's page. With no such book the list SHALL be absent.
+
+#### Scenario: Two deadlines
+- **GIVEN** two reading books with targets on the 16th and the 4th of December
+- **THEN** the list shows the 4th first, then the 16th, each with its amount per day
+
+#### Scenario: No deadlines
+- **GIVEN** no reading book has a target
+- **THEN** the Goals tab shows no Deadlines section
+
+### Requirement: Books tab name
+The tab and screen formerly called Shelf SHALL be called Books. Its behaviour SHALL not change.
+
+#### Scenario: Label
+- **WHEN** the reader opens the Books tab
+- **THEN** the heading reads Books and the list is as the shelf was
+
+### Requirement: Goal screens slide
+Opening Settings, a month page or a year page SHALL slide in from the right and going back SHALL slide out to the right, like the book page, with the same reduced-motion and unsupported-browser rules; switching tabs SHALL show the new screen at once.
+
+#### Scenario: Month page slides
+- **WHEN** the reader opens the month card
+- **THEN** the month page slides in and the tab bar stays still
