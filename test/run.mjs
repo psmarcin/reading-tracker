@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { createServer } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { webkit } from 'playwright';
 import { a11y } from './a11y.mjs';
 
@@ -25,6 +25,8 @@ async function serve(dir, port) {
     try {
       let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (path.endsWith('/')) path += 'index.html';
+      // the check modules, found by listing the folder, so adding one needs no edit to a list (see test/smoke.html)
+      if (path === '/test/checks/index.json') return void res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-cache' }).end(JSON.stringify((await readdir(join(base, 'test/checks'))).filter((f) => f.endsWith('.js') && f !== 'helpers.js').sort()));
       const file = resolve(base, '.' + path);
       if (file !== base && !file.startsWith(base + sep)) throw new Error('outside');
       const body = await readFile(file);
