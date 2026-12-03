@@ -1,13 +1,16 @@
 import * as L from './logic.js';
-import { data, save, lastExport } from './store.js';
-import { today, int, daysAgo, esc } from './ui.js';
-import { state as syncState, status as syncStatus } from './sync.js';
+import { data, save, setData, lastExport, EXPORTED } from './store.js';
+import { today, int, plural, daysAgo, html, render, view } from './ui.js';
+import * as Sync from './sync.js';
+import * as Covers from './covers.js';
+
+const syncState = Sync.state, syncStatus = Sync.status;
 
 // goal and shortcut fields: [label, unit] by field name; `goal-*` change the goal from today, `<kind>-<i>` a shortcut
 const GOALS = [['goal-pages', 'Pages a day'], ['goal-minutes', 'Minutes a day']];
 const SHORTS = [['book', 'Books', 'pages'], ['audio', 'Audiobooks', 'minutes']];
 
-const field = (name, label, value, aria = label) => `<div class="set"><label for="f-${name}">${label}</label><div class="stepper">
+const field = (name, label, value, aria = label) => html`<div class="set"><label for="f-${name}">${label}</label><div class="stepper">
     <button type="button" class="quiet" data-act="step" data-field="${name}" data-d="-1" aria-label="Less: ${aria}">−</button>
     <input id="f-${name}" name="${name}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${aria}" value="${value}" data-act="set">
     <button type="button" class="quiet" data-act="step" data-field="${name}" data-d="1" aria-label="More: ${aria}">+</button></div></div>`;
@@ -35,24 +38,24 @@ export function setTheme(theme) {
 }
 // book-goals: Books per month / year, empty means off
 const BOOKGOALS = [['month', 'Books per month'], ['year', 'Books per year']];
-const goalField = (k, label, v) => `<div class="set"><label for="f-books-${k}">${label}</label><div class="stepper one">
+const goalField = (k, label, v) => html`<div class="set"><label for="f-books-${k}">${label}</label><div class="stepper one">
     <input id="f-books-${k}" name="books-${k}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Off" aria-label="${label}" value="${v ?? ''}" data-act="set"></div></div>`;
 
 export function settings() {
   const g = L.goalOn(data.settings, today()), sh = data.settings.shortcuts, last = lastExport();
-  return `<h1>Settings</h1>
+  return html`<h1>Settings</h1>
     <section class="panel"><h2>Daily goal</h2>
       <p class="muted">Whichever you reach first counts. A change applies from today; earlier days keep their goal.</p>
       ${field('goal-pages', GOALS[0][1], g.pages)}${field('goal-minutes', GOALS[1][1], g.minutes)}</section>
     <section class="panel"><h2>Theme</h2>
       <p class="muted">System follows the phone's light or dark appearance.</p>
-      <div class="seg three" role="radiogroup" aria-label="Theme">${L.THEMES.map((t) => `<label><input type="radio" name="theme" value="${t}" data-act="theme"${t === L.themeOf(data.settings) ? ' checked' : ''}><span>${THEME_NAMES[t]}</span></label>`).join('')}</div></section>
+      <div class="seg three" role="radiogroup" aria-label="Theme">${L.THEMES.map((t) => html`<label><input type="radio" name="theme" value="${t}" data-act="theme"${t === L.themeOf(data.settings) ? ' checked' : ''}><span>${THEME_NAMES[t]}</span></label>`)}</div></section>
     <section class="panel"><h2>Book goals</h2>
       <p class="muted">Books finished in the month or the year. Leave empty for no goal.</p>
-      ${BOOKGOALS.map(([k, label]) => goalField(k, label, L.bookGoalsOf(data.settings)[k])).join('')}</section>
+      ${BOOKGOALS.map(([k, label]) => goalField(k, label, L.bookGoalsOf(data.settings)[k]))}</section>
     <section class="panel"><h2>Log shortcuts</h2>
       <p class="muted">The two quick buttons in the log window.</p>
-      ${SHORTS.map(([k, name, unit]) => `<div class="pair"><span class="label">${name} (${unit})</span><div class="two">${field(k + '-0', 'First', sh[k][0], 'First ' + name.toLowerCase() + ' shortcut')}${field(k + '-1', 'Second', sh[k][1], 'Second ' + name.toLowerCase() + ' shortcut')}</div></div>`).join('')}
+      ${SHORTS.map(([k, name, unit]) => html`<div class="pair"><span class="label">${name} (${unit})</span><div class="two">${field(k + '-0', 'First', sh[k][0], 'First ' + name.toLowerCase() + ' shortcut')}${field(k + '-1', 'Second', sh[k][1], 'Second ' + name.toLowerCase() + ' shortcut')}</div></div>`)}
       <p class="msg" id="set-msg" role="alert"></p></section>
     <section class="panel"><h2>Backup</h2>
       <p class="muted">${syncState() ? 'Sync keeps an encrypted copy off this phone. Export now and then as a second copy.' : 'Your data lives only on this phone. Export it now and then and keep the file somewhere safe.'}
@@ -65,31 +68,28 @@ export function settings() {
     ${syncPanel()}`;
 }
 
-// Sync: the sync key shows right after Turn on and on Show sync key, never otherwise
-let keyShown = false;
-export const showKey = (on) => { keyShown = on; };
-export const keyIsShown = () => keyShown;
+// Sync: the sync key shows right after Turn on and on Show sync key, never otherwise (view.keyShown)
 const syncPanel = () => {
   const s = syncState();
-  const restore = `<div class="grp"><h2>Restore from sync</h2>
+  const restore = html`<div class="grp"><h2>Restore from sync</h2>
         <p class="muted">On a new phone, paste the sync key. It replaces everything in the app.</p>
         <input id="sync-restore" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Sync key" aria-label="Sync key to restore">
         <div class="row"><button type="button" class="quiet" data-act="sync-restore">Restore</button></div></div>`;
-  if (!s) return `<section class="panel sync"><h2>Sync</h2>
+  if (!s) return html`<section class="panel sync"><h2>Sync</h2>
       <p class="muted">Keeps an encrypted copy of your data on a server you run, so a lost phone loses nothing. The server cannot read it. Paste the server address once; it is not stored in the app's files.</p>
       <input id="sync-server" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://" aria-label="Sync server address">
       <div class="row"><button type="button" data-act="sync-on">Turn on sync</button></div>
       ${restore}
       <p class="msg" id="sync-msg" role="alert"></p></section>`;
   const key = L.syncKey(s.server, s.code);
-  return `<section class="panel sync"><h2>Sync</h2>
-      ${s.paused ? '' : '<p><b>Sync is on.</b></p>'}
-      <p class="${s.error || s.paused ? 'msg' : 'muted'}" id="sync-status">${esc(syncStatus())}</p>
-      ${keyShown ? `<p class="muted">This sync key is the only way to restore your data on another phone. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
-      <code class="key" id="sync-key">${esc(key)}</code>` : ''}
-      <div class="row">${keyShown ? '<button type="button" class="quiet" data-act="sync-copy">Copy</button>' : ''}
-        <button type="button" class="quiet" data-act="sync-show">${keyShown ? 'Hide' : 'Show'} sync key</button>
-        ${s.paused ? '<button type="button" data-act="sync-resume">Resume sync</button>' : ''}
+  return html`<section class="panel sync"><h2>Sync</h2>
+      ${s.paused ? '' : html`<p><b>Sync is on.</b></p>`}
+      <p class="${s.error || s.paused ? 'msg' : 'muted'}" id="sync-status">${syncStatus()}</p>
+      ${view.keyShown ? html`<p class="muted">This sync key is the only way to restore your data on another phone. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
+      <code class="key" id="sync-key">${key}</code>` : ''}
+      <div class="row">${view.keyShown ? html`<button type="button" class="quiet" data-act="sync-copy">Copy</button>` : ''}
+        <button type="button" class="quiet" data-act="sync-show">${view.keyShown ? 'Hide' : 'Show'} sync key</button>
+        ${s.paused ? html`<button type="button" data-act="sync-resume">Resume sync</button>` : ''}
         <button type="button" class="quiet" data-act="sync-off">Turn off sync</button></div>
       ${restore}
       <p class="msg" id="sync-msg" role="alert"></p></section>`;
@@ -128,3 +128,109 @@ export function setField(name, raw) {
   save();
   return '';
 }
+
+// --- actions: settings fields, backup and sync (merged into the app's maps by app.js) ---
+
+// last export date is kept outside the data blob (see store.js)
+const markExported = () => { try { localStorage.setItem(EXPORTED, today()); } catch { /* reminder just stays */ } render(); };
+
+function applySetting(name, raw) {
+  const err = setField(name, raw);
+  if (!err) { render(); return; }
+  const m = document.getElementById('set-msg');
+  m.className = 'msg'; m.textContent = err;
+}
+
+// replace everything with a checked blob (an import or a sync restore), after asking
+const replaceAll = async (blob, from) => {
+  if (!confirm('Replace everything in the app with ' + plural(blob.books.length, 'book') + ' and ' + blob.entries.length + (blob.entries.length === 1 ? ' entry' : ' entries') + ' from ' + from + '?')) return false;
+  await Covers.adopt(blob.books); // photos to IndexedDB first; one that cannot be stored stays inline
+  setData({ version: 2, settings: blob.settings, books: blob.books, entries: blob.entries });
+  if (save()) Covers.prune(blob.books.map((b) => b.id)); // only a saved import may drop the old photos
+  applyTheme(L.themeOf(data.settings));
+  return true;
+};
+
+const syncMsg = (text, ok = false) => { const m = document.getElementById('sync-msg'); m.className = ok ? 'msg ok' : 'msg'; m.textContent = text; };
+async function restoreSync() {
+  const key = L.parseSyncKey(document.getElementById('sync-restore').value);
+  if (!key) return syncMsg('That is not a sync key (server address, #, code). Nothing was changed.');
+  syncMsg('Looking for the copy…', true);
+  const got = await Sync.fetchCopy(key);
+  let blob, err = got.error;
+  if (!err) try { blob = JSON.parse(got.text); } catch { err = 'The copy is not readable data.'; }
+  err ||= L.validateBlob(blob);
+  if (err) return syncMsg(err + ' Nothing was changed.');
+  if (!(await replaceAll(blob, 'the sync copy'))) return syncMsg('');
+  Sync.adopt(key.server, key.code); // after the save, which marked the data as changed: this phone now matches the copy
+  view.keyShown = false;
+  render();
+  syncMsg('Restored. Sync is on with this key.', true);
+}
+
+async function importFile(input) {
+  const msg = document.getElementById('backup-msg');
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  let blob, err;
+  try { blob = JSON.parse(await file.text()); } catch { err = 'That file is not a Reading Tracker export.'; }
+  err ||= L.validateBlob(blob);
+  if (err) { msg.className = 'msg'; msg.textContent = err + ' Nothing was changed.'; return; }
+  if (!(await replaceAll(blob, 'this file'))) return;
+  render();
+  const done = document.getElementById('backup-msg'); // render() replaced the old node
+  done.className = 'msg ok';
+  done.textContent = 'Imported.';
+}
+
+export const actions = {
+  'sync-on'() {
+    const server = L.parseServer(document.getElementById('sync-server').value);
+    if (!server) return syncMsg('That is not an https address. Sync stays off.');
+    Sync.turnOn(server);
+    view.keyShown = true;
+    render();
+  },
+  'sync-show'() { view.keyShown = !view.keyShown; render(); },
+  async 'sync-copy'() {
+    const el = document.getElementById('sync-key');
+    try { await navigator.clipboard.writeText(el.textContent); syncMsg('Copied.', true); } catch {
+      getSelection().selectAllChildren(el);
+      syncMsg('Could not copy by itself. The key is selected: copy it from the menu.');
+    }
+  },
+  'sync-off'() {
+    if (!confirm('Turn off sync? The copy on the server stays, but it can then only be restored with the sync key you saved.')) return;
+    Sync.turnOff();
+    view.keyShown = false;
+    render();
+  },
+  'sync-restore': restoreSync,
+  'sync-resume'() { Sync.resume(); render(); },
+  step(el) { // settings steppers
+    applySetting(el.dataset.field, String(Math.max(1, fieldValue(el.dataset.field) + Number(el.dataset.d))));
+  },
+  async export() {
+    if (Covers.unreadable(data.books) && !confirm('Photos could not be read. Export without photos?')) return;
+    const name = 'reading-tracker-' + today() + '.json';
+    const file = new File([JSON.stringify(L.withInlineCovers(data, Covers.map), null, 2)], name, { type: 'application/json' });
+    // iOS home-screen apps handle the share sheet (Save to Files) better than a download link.
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); markExported(); } catch (e) { if (e.name !== 'AbortError') alert('Export failed: ' + e.message); }
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    markExported();
+  },
+};
+
+export const changes = {
+  set(el) { applySetting(el.name, el.value); },
+  theme(el) { setTheme(el.value); },
+  import: importFile,
+};
