@@ -1,22 +1,17 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { html, fmt, plural, hm, int, find, clone, pct, shortDay, cover, rateControl, today, needLine, render, showToast, setMsg } from './ui.js';
+import { html, fmt, plural, hm, int, find, clone, pct, shortDay, cover, rateControl, today, needLine, render, showToast, setMsg, view } from './ui.js';
 import * as Covers from './covers.js';
 import { celebrate, openRecap } from './recap.js';
 
 export const dlgPause = document.getElementById('pause'), dlgBack = document.getElementById('back');
 
-export let editDay = null; // {id, date} of the log row being edited on a book page
-export const setEditDay = (e) => { editDay = e; };
-export let editDate = null; // {id, field: 'start'|'finish'} of the date being changed on a book page
-export const setEditDate = (e) => { editDate = e; };
-let logOpen = null; // id of the book whose folded log the reader opened, so a re-render keeps it open
-document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.log')) logOpen = e.target.open ? e.target.dataset.id : null; }, true);
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.log')) view.logOpen = e.target.open ? e.target.dataset.id : null; }, true);
 
 const FORMAT = { paper: 'Paperback', ebook: 'E-book', audio: 'Audiobook' };
 const STATUS = { reading: 'Reading', paused: 'Paused', dnf: 'DNF', finished: 'Read', toread: 'To read' };
 
-const dateRow = (b, field, label, value) => editDate?.id === b.id && editDate.field === field
+const dateRow = (b, field, label, value) => view.editDate?.id === b.id && view.editDate.field === field
   ? html`<div class="drow"><span>${label}</span><form class="inline" data-act="date-save" data-id="${b.id}" data-field="${field}" novalidate>
       <input type="date" name="on" max="${today()}" value="${value ?? ''}" aria-label="${label} date">
       <button>Save</button><button type="button" class="quiet" data-act="date-cancel">Cancel</button><p class="msg" role="alert"></p></form></div>`
@@ -34,7 +29,7 @@ function finishBy(b) {
 export function detail(id) {
   const b = find(id);
   if (!b) return html`<p class="empty">Book not found.</p><p class="center"><a class="btn" href="#/">Back</a></p>`;
-  if (editDate && editDate.id !== id) editDate = null;
+  if (view.editDate && view.editDate.id !== id) view.editDate = null;
   const log = L.bookLog(data, b).reverse();
   const audio = b.format === 'audio', at = (n) => (audio ? hm(n) : 'page ' + n);
   const where = b.status === 'finished' || b.status === 'toread' ? ''
@@ -52,7 +47,7 @@ export function detail(id) {
     .filter(([, v]) => v !== '' && v != null && v !== false);
   const rating = b.status === 'finished' ? html`<div class="panel myrating"><h2>Your rating</h2>${rateControl(b.rating, 'rate', b.id)}
     <label class="field" for="note">Note</label><textarea id="note" rows="4" data-act="note" data-id="${b.id}" placeholder="One note about this book">${b.note || ''}</textarea></div>` : '';
-  const open = logOpen === b.id || editDay?.id === b.id;
+  const open = view.logOpen === b.id || view.editDay?.id === b.id;
   return html`<button type="button" class="back" data-act="book-back" data-id="${b.id}">‹ Back</button>
     <div class="dhead">${cover(b, 'm')}<div class="who"><h1>${b.title}</h1>${b.author ? html`<p class="muted">${b.author}</p>` : ''}
       <p class="statusline"><span class="pill ${b.status}">${STATUS[b.status]}</span> ${FORMAT[b.format]}</p>
@@ -68,7 +63,7 @@ export function detail(id) {
     ${b.status === 'toread' ? '' : html`<details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
     ${log.length ? html`<table>
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
-      <tbody>${log.map((r) => editDay?.id === b.id && editDay.date === r.date
+      <tbody>${log.map((r) => view.editDay?.id === b.id && view.editDay.date === r.date
         ? html`<tr><td class="day">${shortDay(r.date)}</td><td colspan="3"><form class="inline" data-act="edit-day-save" data-id="${b.id}" data-date="${r.date}" novalidate>
             <input name="day" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Page reached on ${fmt(r.date)}" value="${r.page}">
             <button>Save</button><button type="button" class="quiet" data-act="edit-day-cancel">Cancel</button>
@@ -114,10 +109,10 @@ function pauseBook(next) {
 }
 
 export const actions = {
-  'edit-day'(el) { setEditDay({ id: el.dataset.id, date: el.dataset.date }); render(); document.getElementById('app').querySelector('input[name=day]')?.focus(); },
-  'edit-day-cancel'() { setEditDay(null); render(); },
-  'date-edit'(el) { setEditDate({ id: el.dataset.id, field: el.dataset.field }); render(); document.getElementById('app').querySelector('input[type=date]')?.focus(); },
-  'date-cancel'() { setEditDate(null); render(); },
+  'edit-day'(el) { view.editDay = { id: el.dataset.id, date: el.dataset.date }; render(); document.getElementById('app').querySelector('input[name=day]')?.focus(); },
+  'edit-day-cancel'() { view.editDay = null; render(); },
+  'date-edit'(el) { view.editDate = { id: el.dataset.id, field: el.dataset.field }; render(); document.getElementById('app').querySelector('input[type=date]')?.focus(); },
+  'date-cancel'() { view.editDate = null; render(); },
   'target-clear'(el, book) { delete book.target; save(); render(); },
   rate(el, book) { book.rating = L.rateStep(book.rating, Number(el.dataset.n) || 0, Number(el.dataset.q) || 0); save(); render(); },
   finish(el, book) { openRecap(book, L.entriesOf(data, book.id).at(-1)?.date ?? today()); },
@@ -154,7 +149,7 @@ export const submits = {
     const before = clone(data), ms = L.milestones(data, today());
     setData(L.editEntry(data, book.id, date, page, L.entriesOf(data, book.id).find((e) => e.date === date)?.minutes ?? null));
     save();
-    setEditDay(null);
+    view.editDay = null;
     render();
     showToast('Updated ' + fmt(date, { day: 'numeric', month: 'short' }) + ' · page ' + page, before);
     celebrate(L.crossed(ms, L.milestones(data, today())));
@@ -177,7 +172,7 @@ export const submits = {
       }
     }
     save();
-    setEditDate(null);
+    view.editDate = null;
     render();
     if (counted) showToast(counted);
   },

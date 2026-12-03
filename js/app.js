@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { today, find, undoData, hideToast, setRender, swipeDown } from './ui.js';
+import { today, find, view, resetRouteView, hideToast, setRender, swipeDown } from './ui.js';
 import { home } from './home.js';
 import * as Add from './add.js';
 import * as Shelf from './shelf.js';
@@ -41,8 +41,8 @@ const click = {
   },
   reload() { location.reload(); },
   undo() {
-    if (!undoData) return;
-    setData(undoData);
+    if (!view.undoData) return;
+    setData(view.undoData);
     save();
     hideToast();
     render();
@@ -92,11 +92,7 @@ addEventListener('hashchange', (e) => {
   prevRoute = routeOf(e.oldURL);
   const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open);
   const from = routeOf(e.oldURL), to = routeOf(e.newURL);
-  Stats.resetStats();
-  Settings.showKey(false);
-  Detail.setEditDay(null);
-  Detail.setEditDate(null);
-  Log.resetLog();
+  resetRouteView();
   for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry]) if (dlg.open) dlg.close();
   const swap = () => { render(); scrollTo(0, 0); };
   const slide = pushed(from) !== pushed(to) && !anyOpen && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;

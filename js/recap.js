@@ -1,12 +1,10 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { today, html, fmt, hm, ordinal, find, clone, cover, rateControl, render, showToast } from './ui.js';
+import { today, html, fmt, hm, ordinal, find, clone, cover, rateControl, render, showToast, view } from './ui.js';
 
 // --- milestone card: one at a time, only when newly reached ---
 
 export const dlgMile = document.getElementById('milestone');
-export let pending = null; // milestone waiting for the finish recap to close
-export const setPending = (k) => { pending = k; };
 
 const MILESTONE_TEXT = {
   streak: (n) => [n, 'days in a row', { 7: 'A whole week of reading.', 30: 'A month without missing a day.', 100: 'A hundred days. Remarkable.', 365: 'A full year, every single day.' }[n]],
@@ -26,7 +24,7 @@ export function celebrate(key) {
 // --- finish recap: finished, numbers, rating ---
 
 export const dlgRecap = document.getElementById('recap');
-dlgRecap.addEventListener('close', () => { const k = pending; pending = null; if (k) setTimeout(() => celebrate(k), 50); });
+dlgRecap.addEventListener('close', () => { const k = view.recapPending; view.recapPending = null; if (k) setTimeout(() => celebrate(k), 50); });
 export const recap = { id: '', step: 1, date: '', rating: null, note: '' };
 
 export function openRecap(book, date) {
@@ -80,7 +78,7 @@ export const actions = {
     save();
     // queue before closing: the recap's close handler shows whatever is pending
     const reached = L.crossed(ms, L.milestones(data, today()));
-    if (reached && (!pending || pending.startsWith('pages') || reached.startsWith('books'))) setPending(reached);
+    if (reached && (!view.recapPending || view.recapPending.startsWith('pages') || reached.startsWith('books'))) view.recapPending = reached;
     dlgRecap.close();
     render();
     showToast('Added to shelf · ' + b.title, before);

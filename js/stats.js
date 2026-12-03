@@ -1,13 +1,7 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, html, fmt, plural, cover, render } from './ui.js';
+import { today, html, fmt, plural, cover, render, view } from './ui.js';
 
-let view = { kind: 'week', date: null }; // period shown on Stats; date null = today; reset when leaving Stats
-export const resetStats = () => { view = { kind: 'week', date: null }; };
-// keep the reader's place: the period of the same time, or of today when that is still ahead
-export const setPeriodKind = (kind) => { const t = today(), to = L.periodRange(view.kind, view.date ?? t).to; view = { kind, date: to < t ? to : t }; };
-export const openDay = (date) => { if (date <= today()) view = { kind: 'day', date }; };
-export const stepPeriod = (n) => { const from = L.shiftPeriod(view.kind, L.periodRange(view.kind, view.date ?? today()).from, n); if (from <= today()) view = { ...view, date: from }; };
 
 const dm = { day: 'numeric', month: 'short' };
 const range = (r) => (r.from === r.to ? fmt(r.from, dm) : fmt(r.from, dm) + ' – ' + fmt(r.to, dm));
@@ -45,7 +39,7 @@ const list = (title, rows) => (rows.length ? html`<section class="panel lines"><
 
 export function stats() {
   const t = today(), days = L.pagesByDay(data), goal = L.dayProgress(data), tot = L.totals(days, t);
-  const { kind } = view, r = L.periodRange(kind, view.date ?? t), s = L.periodStats(data, kind, r.from, t), series = L.periodSeries(data, kind, r.from, t);
+  const { kind } = view.period, r = L.periodRange(kind, view.period.date ?? t), s = L.periodStats(data, kind, r.from, t), series = L.periodSeries(data, kind, r.from, t);
   const first = data.entries.reduce((m, e) => (e.date < m ? e.date : m), t), [title, sub] = heading(kind, r, t);
   const books = L.readingBooks(data), sh = s.pageDays + s.audioDays;
   const cal = kind === 'month' ? calendar(goal, r.from.slice(0, 7), t) : '';
@@ -79,7 +73,15 @@ export function stats() {
 }
 
 export const actions = {
-  period(el) { setPeriodKind(el.dataset.kind); render(); },
-  'cal-day'(el) { openDay(el.dataset.date); render(); },
-  'period-step'(el) { stepPeriod(Number(el.dataset.step)); render(); },
+  period(el) { // keep the reader's place: the period of the same time, or of today when that is still ahead
+    const t = today(), to = L.periodRange(view.period.kind, view.period.date ?? t).to;
+    view.period = { kind: el.dataset.kind, date: to < t ? to : t };
+    render();
+  },
+  'cal-day'(el) { if (el.dataset.date <= today()) view.period = { kind: 'day', date: el.dataset.date }; render(); },
+  'period-step'(el) {
+    const { kind, date } = view.period, from = L.shiftPeriod(kind, L.periodRange(kind, date ?? today()).from, Number(el.dataset.step));
+    if (from <= today()) view.period = { ...view.period, date: from };
+    render();
+  },
 };

@@ -52,20 +52,40 @@ let renderApp = () => {};
 export const setRender = (fn) => { renderApp = fn; };
 export const render = () => renderApp();
 
+// --- screen state ---
+// Everything a screen remembers between renders lives here, so one place says what is kept and when it goes.
+// Not stored: a reload starts from these defaults. Fields reset by resetRouteView() go back on every route change.
+export const view = {
+  shelfView: 'year', // Shelf: 'year' or 'month' grouping of Read; kept for the session
+  shelfQuery: '', // Shelf: search text; kept for the session
+  period: { kind: 'week', date: null }, // Stats: period shown, date null = today; reset on route change
+  logShown: 30, // Reading log: days on screen; reset on route change
+  logEditing: null, // Reading log: {id, date} of the entry in the edit sheet; set when the sheet opens
+  editDay: null, // Book page: {id, date} of the log row being edited; reset on route change
+  editDate: null, // Book page: {id, field: 'start'|'finish'} of the date being changed; reset on route change
+  logOpen: null, // Book page: id of the book whose folded log is open, so a re-render keeps it open; follows the toggle
+  draftCover: null, // Add / Edit form: the cover photo as a data URL; set whenever the form renders
+  draftEdited: false, // Add / Edit form: photo picked or removed since the form opened; reset when the form renders
+  keyShown: false, // Settings: the sync key is visible; reset on route change
+  recapPending: null, // milestone waiting for the finish recap to close; taken when the recap closes
+  undoData: null, // snapshot the toast's Undo restores; cleared when the toast hides
+};
+const routeState = () => ({ period: { kind: 'week', date: null }, logShown: 30, editDay: null, editDate: null, keyShown: false });
+export const resetRouteView = () => Object.assign(view, routeState());
+
 // --- toast with one level of undo ---
 
 const toastEl = document.getElementById('toast');
-export let undoData = null;
 let toastTimer = 0;
 export function showToast(text, snapshot) {
   toastEl.querySelector('span').textContent = text;
   toastEl.querySelector('button').hidden = !snapshot;
-  undoData = snapshot;
+  view.undoData = snapshot;
   toastEl.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, 6500);
 }
-export function hideToast() { toastEl.hidden = true; undoData = null; }
+export function hideToast() { toastEl.hidden = true; view.undoData = null; }
 
 // Swipe down on a sheet's top strip (.grab) closes it: past a quarter of its height, or on a quick flick; otherwise it snaps back.
 // Delegated on the dialog because sheet.js re-renders the grab bar. dlg.close() runs the existing close handlers.

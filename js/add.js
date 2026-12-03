@@ -1,17 +1,16 @@
 import * as L from './logic.js';
 import { data, save } from './store.js';
-import { today, html, int, find, cover, setMsg } from './ui.js';
+import { today, html, int, find, cover, setMsg, view } from './ui.js';
 import * as Covers from './covers.js';
 import { GENRES, SOURCES } from './lists.js';
 
 // One form for #/add and #/edit/<id>. The shrunk cover photo is held here until Save.
 const FORMATS = [['paper', 'Paperback'], ['ebook', 'E-book'], ['audio', 'Audiobook']];
 const kind = (format) => (format === 'audio' ? 'time' : 'pages');
-let draftCover = null, draftEdited = false; // the photo as a data URL; edited: picked or removed since the form opened
 
 const opts = (list, cur) => ['', ...list, ...(cur && !list.includes(cur) ? [cur] : [])]
   .map((v) => html`<option value="${v}"${v === cur ? ' selected' : ''}>${v || 'None'}</option>`);
-const coverPreview = (title) => cover({ title: title || 'Title', cover: draftCover }, 'l');
+const coverPreview = (title) => cover({ title: title || 'Title', cover: view.draftCover }, 'l');
 const time = (name, label, mins, hidden) => html`<div class="tm field" role="group" aria-label="${label}"${hidden}><span class="lab">${label}</span>
   <div class="dur"><input name="${name}h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${label} hours" placeholder="0" value="${mins == null ? '' : Math.floor(mins / 60)}"><span>h</span>
   <input name="${name}m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${label} minutes" placeholder="0" value="${mins == null ? '' : mins % 60}"><span>min</span></div></div>`;
@@ -19,8 +18,8 @@ const time = (name, label, mins, hidden) => html`<div class="tm field" role="gro
 export function addBook(id) {
   const b = id ? find(id) : null;
   if (id && !b) return html`<p class="empty">Book not found.</p><p class="center"><a class="btn" href="#/">Back</a></p>`;
-  draftCover = b ? L.coverSrc(b, Covers.map) : null;
-  draftEdited = false;
+  view.draftCover = b ? L.coverSrc(b, Covers.map) : null;
+  view.draftEdited = false;
   const format = b?.format ?? 'paper', k = kind(format);
   const locked = !!b && L.entriesOf(data, b.id).length > 0; // pages and minutes cannot swap once positions are logged
   const hide = (want) => (k === want ? '' : ' hidden');
@@ -31,7 +30,7 @@ export function addBook(id) {
       <div class="field"><span class="lab">Cover <small>(optional)</small></span>
         <div class="coverpick"><span id="cover-prev">${coverPreview(b?.title)}</span>
           <div class="stack"><label class="btn quiet filebtn">Choose photo<input type="file" name="photo" accept="image/*" data-act="cover-file" aria-label="Choose a cover photo"></label>
-          <button type="button" class="quiet" data-act="cover-remove" ${draftCover ? '' : 'hidden'}>Remove photo</button></div></div></div>
+          <button type="button" class="quiet" data-act="cover-remove" ${view.draftCover ? '' : 'hidden'}>Remove photo</button></div></div></div>
       <div class="field" role="radiogroup" aria-label="Format"><span class="lab">Format</span>
         <div class="seg three">${FORMATS.map(([v, t]) => html`<label><input type="radio" name="format" value="${v}" data-act="format"${v === format ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${t}</span></label>`)}</div>
         ${locked ? html`<small>Format cannot change once reading is logged.</small>` : ''}</div>
@@ -53,7 +52,7 @@ export function addBook(id) {
 
 const refreshCover = (form) => {
   form.querySelector('#cover-prev').innerHTML = String(coverPreview(form.title.value.trim()));
-  form.querySelector('[data-act=cover-remove]').hidden = !draftCover;
+  form.querySelector('[data-act=cover-remove]').hidden = !view.draftCover;
 };
 
 // switching between pages and duration clears the totals: the numbers mean different things
@@ -87,11 +86,11 @@ const shrink = (file) => new Promise((done, fail) => {
 export async function pickCover(input) {
   const form = input.form, file = input.files[0];
   if (!file) return;
-  try { draftCover = await shrink(file); draftEdited = true; } catch { setMsg(form, 'That photo could not be read. The generated cover stays.'); return; } finally { input.value = ''; }
+  try { view.draftCover = await shrink(file); view.draftEdited = true; } catch { setMsg(form, 'That photo could not be read. The generated cover stays.'); return; } finally { input.value = ''; }
   setMsg(form, '');
   refreshCover(form);
 }
-export function removeCover(form) { draftCover = null; draftEdited = true; refreshCover(form); }
+export function removeCover(form) { view.draftCover = null; view.draftEdited = true; refreshCover(form); }
 
 export async function saveBook(form, book) {
   if (form.dataset.busy) return; // a second tap while the photo is being stored
@@ -110,18 +109,18 @@ export async function saveBook(form, book) {
   const id = book?.id ?? crypto.randomUUID();
   // an untouched cover stays as it is; a new photo goes to IndexedDB first and the blob keeps the marker, inline only if that fails
   let cv = book?.cover ?? null;
-  if (draftEdited) {
-    cv = draftCover;
-    if (draftCover) {
+  if (view.draftEdited) {
+    cv = view.draftCover;
+    if (view.draftCover) {
       form.dataset.busy = '1';
-      try { await Covers.put(id, draftCover); cv = L.COVER_MARK; } catch { /* stays inline: never lose the photo */ }
+      try { await Covers.put(id, view.draftCover); cv = L.COVER_MARK; } catch { /* stays inline: never lose the photo */ }
       delete form.dataset.busy;
     }
   }
   const more = { genre: val('genre'), series: name ? { name, no: /^[0-9]+$/.test(no) ? Number(no) : no } : null, source: val('source'), cover: cv };
   if (book) {
     Object.assign(book, fields, more);
-    if (save() && draftEdited && !draftCover) Covers.remove(book.id);
+    if (save() && view.draftEdited && !view.draftCover) Covers.remove(book.id);
     location.hash = '#/book/' + book.id;
   } else {
     data.books.push(L.newBook({ id, ...fields, ...more, createdOn: today() }));

@@ -1,13 +1,11 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { today, yesterday, html, fmt, dayTitle, plural, int, hm, find, clone, cover, showToast, setMsg, render } from './ui.js';
+import { today, yesterday, html, fmt, dayTitle, plural, int, hm, find, clone, cover, showToast, setMsg, render, view } from './ui.js';
 import { celebrate } from './recap.js';
 
 // Reading log: every logged day, newest first, 30 at a time. Tap an entry to edit or delete it.
 
 const PAGE = 30;
-let shown = PAGE; // days on screen; back to 30 when the reader leaves the screen (resetLog)
-export const resetLog = () => { shown = PAGE; };
 
 const isAudio = (b) => b.format === 'audio';
 const dayLabel = (d) => (d === today() ? 'Today' : d === yesterday() ? 'Yesterday' : d.slice(0, 4) === today().slice(0, 4) ? dayTitle(d) : dayTitle(d) + ' ' + d.slice(0, 4));
@@ -22,36 +20,35 @@ function entryRow(b, r) {
 export function logScreen() {
   const share = L.dayProgress(data), rows = {};
   for (const b of data.books) for (const r of L.bookLog(data, b)) (rows[r.date] ||= []).push(entryRow(b, r));
-  const dates = Object.keys(rows).sort().reverse(), list = dates.slice(0, shown);
+  const dates = Object.keys(rows).sort().reverse(), list = dates.slice(0, view.logShown);
   const days = list.map((d) => {
     const p = share[d] || 0, met = L.isMet(p);
     return html`<section class="logday panel" aria-label="${dayTitle(d)}"><header><h2>${dayLabel(d)}</h2><span class="share${met ? ' met' : ''}">${met ? '✓ ' : ''}${Math.round(p * 100)}%${met ? html`<span class="sr"> goal met</span>` : ''}</span></header>${rows[d]}</section>`;
   });
   return html`<button type="button" class="back" data-act="log-back">‹ Back</button><h1>Reading log</h1>
     ${days.length ? days : html`<p class="empty">Nothing logged yet.</p>`}
-    ${dates.length > shown ? html`<p class="center"><button type="button" class="quiet" data-act="log-more">Show older</button></p>` : ''}`;
+    ${dates.length > view.logShown ? html`<p class="center"><button type="button" class="quiet" data-act="log-more">Show older</button></p>` : ''}`;
 }
 
 // --- edit sheet: one entry, absolute values ---
 
 export const dlgEntry = document.getElementById('entry');
-let editing = null; // {id, date}
 
 function openEdit(el, b) {
-  editing = { id: b.id, date: el.dataset.date };
-  const e = L.entriesOf(data, b.id).find((x) => x.date === editing.date), audio = isAudio(b);
+  view.logEditing = { id: b.id, date: el.dataset.date };
+  const e = L.entriesOf(data, b.id).find((x) => x.date === view.logEditing.date), audio = isAudio(b);
   const pos = audio
     ? html`<div class="hm" role="group" aria-labelledby="epos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" value="${Math.floor(e.page / 60)}"><span>h</span>
         <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" value="${e.page % 60}"><span>min</span></div>`
     : html`<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="epos-label" value="${e.page}">`;
-  dlgEntry.innerHTML = html`<form novalidate data-act="entry-save" data-id="${b.id}" data-date="${editing.date}">
+  dlgEntry.innerHTML = html`<form novalidate data-act="entry-save" data-id="${b.id}" data-date="${view.logEditing.date}">
     <span class="grab" aria-hidden="true"></span>
-    <header>${cover(b, 's')}<div class="who"><h2 id="entry-title">${b.title}</h2><small>${fmt(editing.date, { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
+    <header>${cover(b, 's')}<div class="who"><h2 id="entry-title">${b.title}</h2><small>${fmt(view.logEditing.date, { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
       <button type="button" class="x" data-act="entry-close" aria-label="Close">×</button></header>
     <div class="field"><span class="label" id="epos-label">${audio ? 'Position reached' : 'Page reached'}</span>${pos}</div>
     <label class="field"><span class="label">Minutes spent</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${e.minutes ?? ''}"></label>
     <p class="msg" role="alert"></p>
-    <div class="actions"><button type="button" class="del" data-act="entry-delete" data-id="${b.id}" data-date="${editing.date}">Delete</button><button class="save">Save</button></div></form>`;
+    <div class="actions"><button type="button" class="del" data-act="entry-delete" data-id="${b.id}" data-date="${view.logEditing.date}">Delete</button><button class="save">Save</button></div></form>`;
   dlgEntry.showModal();
   dlgEntry.querySelector('input').focus({ preventScroll: true });
 }
@@ -87,7 +84,7 @@ function deleteFromSheet(el, b) {
 
 export const submits = { 'entry-save': saveEntry };
 export const actions = {
-  'log-more'() { shown += PAGE; render(); },
+  'log-more'() { view.logShown += PAGE; render(); },
   // ponytail: history.back() returns to Home or Stats, whichever the reader came from; a direct open falls back to Stats
   'entry-edit': openEdit,
   'entry-close'() { dlgEntry.close(); },

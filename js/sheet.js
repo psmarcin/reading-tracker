@@ -1,7 +1,7 @@
 import * as L from './logic.js';
 import { data, save, setData, liveTimer, startTimer, clearTimer } from './store.js';
-import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast, render } from './ui.js';
-import { setPending, celebrate, openRecap } from './recap.js';
+import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast, render, view } from './ui.js';
+import { celebrate, openRecap } from './recap.js';
 
 // --- log window: one book. A book list first when the reader did not tap a book and 2+ are in progress ---
 
@@ -191,7 +191,7 @@ export function saveSheet() {
   const date = sheet.date;
   dlgLog.close();
   const reached = afterSave(b, r);
-  if (L.entriesOf(data, b.id).find((e) => e.date === date)?.page === b.totalPages) { setPending(reached); openRecap(b, date); } else celebrate(reached);
+  if (L.entriesOf(data, b.id).find((e) => e.date === date)?.page === b.totalPages) { view.recapPending = reached; openRecap(b, date); } else celebrate(reached);
 }
 
 // Finished: saves what the reader typed if it changed, then the recap with the selected day as finish date
@@ -202,7 +202,7 @@ export function finishSheet() {
   const date = sheet.date;
   dlgLog.close();
   const reached = r === 'same' ? null : afterSave(b, r);
-  setPending(reached);
+  view.recapPending = reached;
   openRecap(b, date);
 }
 

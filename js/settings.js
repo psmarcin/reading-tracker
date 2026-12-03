@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData, lastExport, EXPORTED } from './store.js';
-import { today, int, plural, daysAgo, html, render } from './ui.js';
+import { today, int, plural, daysAgo, html, render, view } from './ui.js';
 import * as Sync from './sync.js';
 import * as Covers from './covers.js';
 
@@ -68,10 +68,7 @@ export function settings() {
     ${syncPanel()}`;
 }
 
-// Sync: the sync key shows right after Turn on and on Show sync key, never otherwise
-let keyShown = false;
-export const showKey = (on) => { keyShown = on; };
-export const keyIsShown = () => keyShown;
+// Sync: the sync key shows right after Turn on and on Show sync key, never otherwise (view.keyShown)
 const syncPanel = () => {
   const s = syncState();
   const restore = html`<div class="grp"><h2>Restore from sync</h2>
@@ -88,10 +85,10 @@ const syncPanel = () => {
   return html`<section class="panel sync"><h2>Sync</h2>
       ${s.paused ? '' : html`<p><b>Sync is on.</b></p>`}
       <p class="${s.error || s.paused ? 'msg' : 'muted'}" id="sync-status">${syncStatus()}</p>
-      ${keyShown ? html`<p class="muted">This sync key is the only way to restore your data on another phone. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
+      ${view.keyShown ? html`<p class="muted">This sync key is the only way to restore your data on another phone. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
       <code class="key" id="sync-key">${key}</code>` : ''}
-      <div class="row">${keyShown ? html`<button type="button" class="quiet" data-act="sync-copy">Copy</button>` : ''}
-        <button type="button" class="quiet" data-act="sync-show">${keyShown ? 'Hide' : 'Show'} sync key</button>
+      <div class="row">${view.keyShown ? html`<button type="button" class="quiet" data-act="sync-copy">Copy</button>` : ''}
+        <button type="button" class="quiet" data-act="sync-show">${view.keyShown ? 'Hide' : 'Show'} sync key</button>
         ${s.paused ? html`<button type="button" data-act="sync-resume">Resume sync</button>` : ''}
         <button type="button" class="quiet" data-act="sync-off">Turn off sync</button></div>
       ${restore}
@@ -166,7 +163,7 @@ async function restoreSync() {
   if (err) return syncMsg(err + ' Nothing was changed.');
   if (!(await replaceAll(blob, 'the sync copy'))) return syncMsg('');
   Sync.adopt(key.server, key.code); // after the save, which marked the data as changed: this phone now matches the copy
-  showKey(false);
+  view.keyShown = false;
   render();
   syncMsg('Restored. Sync is on with this key.', true);
 }
@@ -192,10 +189,10 @@ export const actions = {
     const server = L.parseServer(document.getElementById('sync-server').value);
     if (!server) return syncMsg('That is not an https address. Sync stays off.');
     Sync.turnOn(server);
-    showKey(true);
+    view.keyShown = true;
     render();
   },
-  'sync-show'() { showKey(!keyIsShown()); render(); },
+  'sync-show'() { view.keyShown = !view.keyShown; render(); },
   async 'sync-copy'() {
     const el = document.getElementById('sync-key');
     try { await navigator.clipboard.writeText(el.textContent); syncMsg('Copied.', true); } catch {
@@ -206,7 +203,7 @@ export const actions = {
   'sync-off'() {
     if (!confirm('Turn off sync? The copy on the server stays, but it can then only be restored with the sync key you saved.')) return;
     Sync.turnOff();
-    showKey(false);
+    view.keyShown = false;
     render();
   },
   'sync-restore': restoreSync,
