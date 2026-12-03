@@ -1,7 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData, liveTimer, startTimer, clearTimer } from './store.js';
-import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast } from './ui.js';
-import { render } from './app.js';
+import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast, render } from './ui.js';
 import { setPending, celebrate, openRecap } from './recap.js';
 
 // --- log window: one book. A book list first when the reader did not tap a book and 2+ are in progress ---
@@ -235,3 +234,20 @@ function keepFocusedVisible() {
 dlgLog.addEventListener('focusin', () => setTimeout(keepFocusedVisible, 60));
 visualViewport?.addEventListener('resize', lift);
 visualViewport?.addEventListener('scroll', lift);
+
+// --- actions (merged into the app's maps by app.js) ---
+
+export const actions = {
+  'log-open'() { openSheet(); },
+  'log-book'(el) { openSheet({ id: el.dataset.id }); },
+  'log-pick'(el) { pickBook(el.dataset.id); },
+  'log-day'(el) { openSheet({ date: el.dataset.date, fromBar: true }); },
+  'sheet-close'() { dlgLog.close(); },
+  date(el) { setDate(el.dataset.date); },
+  short: shortcut,
+  'log-finish': finishSheet,
+  'timer-start': timerStart,
+  'timer-discard': timerDiscard,
+};
+export const submits = { 'log-save': saveSheet };
+export const changes = { pick(el) { setDate(el.value); } };

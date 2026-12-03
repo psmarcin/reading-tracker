@@ -47,6 +47,11 @@ export const rateControl = (rating, act, id = '') => {
     <p class="muted ratenum">${rating ? plural(rating, 'star') : 'Not rated'}</p>`;
 };
 
+// The app registers its render function at startup; screens call render() after changing data without importing app.js.
+let renderApp = () => {};
+export const setRender = (fn) => { renderApp = fn; };
+export const render = () => renderApp();
+
 // --- toast with one level of undo ---
 
 const toastEl = document.getElementById('toast');

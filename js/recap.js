@@ -1,6 +1,6 @@
 import * as L from './logic.js';
-import { data } from './store.js';
-import { today, html, fmt, hm, ordinal, find, cover, rateControl } from './ui.js';
+import { data, save, setData } from './store.js';
+import { today, html, fmt, hm, ordinal, find, clone, cover, rateControl, render, showToast } from './ui.js';
 
 // --- milestone card: one at a time, only when newly reached ---
 
@@ -60,4 +60,34 @@ export function renderRecap() {
       <label>Finished on <input type="date" id="recap-date" min="${lastLogged}" max="${today()}" value="${recap.date}"></label>
       <div class="recap-actions"><button type="button" data-act="recap-done">Done</button>${later}</div>`;
   dlgRecap.innerHTML = html`<div>${dots}${body}</div>`;
+}
+
+// --- actions (merged into the app's maps by app.js) ---
+
+export const actions = {
+  'milestone-close'() { dlgMile.close(); },
+  'recap-next'() { recap.step++; renderRecap(); },
+  'recap-cancel'() { dlgRecap.close(); },
+  'recap-rate'(el) { recap.rating = L.rateStep(recap.rating, Number(el.dataset.n) || 0, Number(el.dataset.q) || 0); renderRecap(); },
+  'recap-done'() {
+    const b = find(recap.id), picked = document.getElementById('recap-date')?.value;
+    const before = clone(data), ms = L.milestones(data, today());
+    const on = picked && !L.validateFinished(data, b, picked, today()) ? picked : recap.date;
+    setData(L.setStatus(data, b.id, 'finished', on));
+    setData(L.finishRest(data, find(b.id), on)); // the rest of the book counts on the finish day
+    find(b.id).rating = recap.rating;
+    find(b.id).note = recap.note.trim();
+    save();
+    // queue before closing: the recap's close handler shows whatever is pending
+    const reached = L.crossed(ms, L.milestones(data, today()));
+    if (reached && (!pending || pending.startsWith('pages') || reached.startsWith('books'))) setPending(reached);
+    dlgRecap.close();
+    render();
+    showToast('Added to shelf · ' + b.title, before);
+  },
+};
+export const inputs = { 'recap-note'(el) { recap.note = el.value; } };
+// the date field has an id, not a data-act: a day before the last logged day is not taken
+export function recapDate(el) {
+  if (el.value && !L.validateFinished(data, find(recap.id), el.value, today())) recap.date = el.value; else el.value = recap.date;
 }

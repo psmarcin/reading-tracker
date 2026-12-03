@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, html, fmt, plural, cover } from './ui.js';
+import { today, html, fmt, plural, cover, render } from './ui.js';
 
 let view = { kind: 'week', date: null }; // period shown on Stats; date null = today; reset when leaving Stats
 export const resetStats = () => { view = { kind: 'week', date: null }; };
@@ -77,3 +77,9 @@ export function stats() {
       ['Current streak', plural(L.currentStreak(goal, t).count, 'day')], ['Longest streak', plural(L.longestStreak(goal), 'day')], ['Days read this year', L.daysReadInYear(goal, t)]]
       .map(([l, v]) => html`<div><span>${l}</span><span>${typeof v === 'number' ? v.toLocaleString('en-GB') : v}</span></div>`)}</section>`;
 }
+
+export const actions = {
+  period(el) { setPeriodKind(el.dataset.kind); render(); },
+  'cal-day'(el) { openDay(el.dataset.date); render(); },
+  'period-step'(el) { stepPeriod(Number(el.dataset.step)); render(); },
+};

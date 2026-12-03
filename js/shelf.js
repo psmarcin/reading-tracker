@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, html, fmt, plural, pct, cover, starDisplay } from './ui.js';
+import { today, html, fmt, plural, pct, cover, starDisplay, render } from './ui.js';
 
 // Year / Month switch and the search text live in memory for the session (not stored).
 let view = 'year', query = '';
@@ -67,3 +67,6 @@ export function filterShelf(root) {
   const none = root.querySelector('.nomatch');
   if (none) none.hidden = any || !words.length;
 }
+
+export const actions = { 'shelf-view'(el) { setShelfView(el.dataset.view); render(); } };
+export const inputs = { 'shelf-search'(el) { setShelfQuery(el.value); filterShelf(document.getElementById('app')); } };

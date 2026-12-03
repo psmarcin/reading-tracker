@@ -129,3 +129,7 @@ export async function saveBook(form, book) {
     location.hash = '#/';
   }
 }
+
+export const actions = { 'cover-remove'(el) { removeCover(el.form); } };
+export const submits = { add: saveBook, edit: saveBook };
+export const changes = { format(el) { formatChanged(el.form); }, 'cover-file': pickCover };

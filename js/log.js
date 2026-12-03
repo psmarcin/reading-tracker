@@ -1,7 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { today, yesterday, html, fmt, dayTitle, plural, int, hm, find, clone, cover, showToast, setMsg } from './ui.js';
-import { render } from './app.js';
+import { today, yesterday, html, fmt, dayTitle, plural, int, hm, find, clone, cover, showToast, setMsg, render } from './ui.js';
 import { celebrate } from './recap.js';
 
 // Reading log: every logged day, newest first, 30 at a time. Tap an entry to edit or delete it.
@@ -86,7 +85,8 @@ function deleteFromSheet(el, b) {
   showToast('Deleted ' + fmt(el.dataset.date, { day: 'numeric', month: 'short' }) + ' · ' + b.title, before);
 }
 
-export const logClick = {
+export const submits = { 'entry-save': saveEntry };
+export const actions = {
   'log-more'() { shown += PAGE; render(); },
   // ponytail: history.back() returns to Home or Stats, whichever the reader came from; a direct open falls back to Stats
   'entry-edit': openEdit,

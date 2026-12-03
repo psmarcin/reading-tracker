@@ -1,6 +1,10 @@
 import * as L from './logic.js';
-import { data } from './store.js';
-import { html, fmt, hm, find, pct, shortDay, cover, rateControl, today, needLine } from './ui.js';
+import { data, save, setData } from './store.js';
+import { html, fmt, plural, hm, int, find, clone, pct, shortDay, cover, rateControl, today, needLine, render, showToast, setMsg } from './ui.js';
+import * as Covers from './covers.js';
+import { celebrate, openRecap } from './recap.js';
+
+export const dlgPause = document.getElementById('pause'), dlgBack = document.getElementById('back');
 
 export let editDay = null; // {id, date} of the log row being edited on a book page
 export const setEditDay = (e) => { editDay = e; };
@@ -96,3 +100,104 @@ export function pauseSheet(b) {
 export const backMessage = (books) => html`<div class="backmsg"><h2 id="back-title">${books.length === 1 ? 'A paused book is back' : books.length + ' paused books are back'}</h2>
   <div class="backlist">${books.map((b) => html`<div>${cover(b, 'm')}<b>${b.title}</b></div>`)}</div>
   <button type="button" data-act="back-close">OK</button></div>`;
+
+// --- actions of the book page and its sheets (merged into the app's maps by app.js) ---
+
+const startReading = (el, book) => { setData(L.setStatus(data, book.id, 'reading', today())); save(); location.hash = '#/'; };
+
+function pauseBook(next) {
+  setData(next);
+  save();
+  dlgPause.close();
+  location.hash = '#/';
+  render(); // the hash may already be '#/'
+}
+
+export const actions = {
+  'edit-day'(el) { setEditDay({ id: el.dataset.id, date: el.dataset.date }); render(); document.getElementById('app').querySelector('input[name=day]')?.focus(); },
+  'edit-day-cancel'() { setEditDay(null); render(); },
+  'date-edit'(el) { setEditDate({ id: el.dataset.id, field: el.dataset.field }); render(); document.getElementById('app').querySelector('input[type=date]')?.focus(); },
+  'date-cancel'() { setEditDate(null); render(); },
+  'target-clear'(el, book) { delete book.target; save(); render(); },
+  rate(el, book) { book.rating = L.rateStep(book.rating, Number(el.dataset.n) || 0, Number(el.dataset.q) || 0); save(); render(); },
+  finish(el, book) { openRecap(book, L.entriesOf(data, book.id).at(-1)?.date ?? today()); },
+  pause(el, book) { dlgPause.innerHTML = String(pauseSheet(book)); dlgPause.showModal(); },
+  'pause-close'() { dlgPause.close(); },
+  'pause-do'(el, book) {
+    const t = today(), kind = el.dataset.kind;
+    pauseBook(kind === 'quit' ? L.setStatus(data, book.id, 'dnf', t) : L.setStatus(data, book.id, 'paused', t, kind === 'indef' ? null : L.pauseEnd(t, kind)));
+  },
+  'back-close'() { dlgBack.close(); },
+  resume: startReading,
+  start: startReading, // To read -> reading, from today
+  'del-entry'(el, book) {
+    const before = clone(data);
+    setData(L.deleteEntry(data, book.id, el.dataset.date));
+    save();
+    render();
+    showToast('Deleted ' + fmt(el.dataset.date, { day: 'numeric', month: 'short' }) + ' · ' + book.title, before);
+  },
+  'del-book'(el, book) {
+    if (!confirm('Delete "' + book.title + '" and everything logged for it?')) return;
+    data.books = data.books.filter((b) => b.id !== book.id);
+    data.entries = data.entries.filter((e) => e.bookId !== book.id);
+    if (save()) Covers.remove(book.id);
+    location.hash = book.status === 'reading' ? '#/' : '#/shelf';
+  },
+};
+
+export const submits = {
+  'edit-day-save'(form, book) {
+    const page = int(form.day.value), date = form.dataset.date;
+    const err = L.validatePage(data, book, date, page, today());
+    if (err) return setMsg(form, err);
+    const before = clone(data), ms = L.milestones(data, today());
+    setData(L.editEntry(data, book.id, date, page, L.entriesOf(data, book.id).find((e) => e.date === date)?.minutes ?? null));
+    save();
+    setEditDay(null);
+    render();
+    showToast('Updated ' + fmt(date, { day: 'numeric', month: 'short' }) + ' · page ' + page, before);
+    celebrate(L.crossed(ms, L.milestones(data, today())));
+  },
+  'date-save'(form, book) {
+    const on = form.on.value, field = form.dataset.field;
+    const first = L.entriesOf(data, book.id)[0]?.date;
+    if (field === 'start' && !on && first) return setMsg(form, 'Started follows the first logged day, ' + fmt(first) + '.');
+    const err = field === 'start' ? L.validateStarted(data, book, on, today()) : L.validateFinished(data, book, on, today());
+    if (err) return setMsg(form, err);
+    let counted = '';
+    if (field === 'start') book.startedOn = on || null;
+    else {
+      book.finishedOn = on;
+      // books finished before finishing logged the rest: credit it now, like finishing does
+      const rest = book.totalPages - L.currentPage(data, book), next = L.finishRest(data, book, on);
+      if (next !== data) {
+        setData(next);
+        counted = 'Counted the last ' + (book.format !== 'audio' ? plural(rest, 'page') : rest < 60 ? rest + ' min' : hm(rest)) + ' on ' + fmt(on, { day: 'numeric', month: 'short' });
+      }
+    }
+    save();
+    setEditDate(null);
+    render();
+    if (counted) showToast(counted);
+  },
+};
+
+// change events, by data-act
+export const changes = {
+  target(el) { // book-goals: Finish by
+    const b = find(el.dataset.id), err = L.validateTarget(el.value, today());
+    if (!b) return;
+    if (err) { const m = document.getElementById('target-msg'); m.className = 'msg'; m.textContent = err; return; }
+    if (el.value) b.target = el.value; else delete b.target;
+    save();
+    render();
+  },
+  'pause-date'(el) { // pause-until-date
+    const b = find(el.dataset.id), on = el.value, err = on ? L.validatePauseDate(on, today()) : 'Pick a date.';
+    if (!b) return;
+    if (err) return setMsg(dlgPause, err);
+    pauseBook(L.setStatus(data, b.id, 'paused', today(), on));
+  },
+  note(el) { const b = find(el.dataset.id); if (b) { b.note = el.value.trim(); save(); } },
+};
