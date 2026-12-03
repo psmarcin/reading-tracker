@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, esc, fmt, hm, ordinal, find, cover, rateControl } from './ui.js';
+import { today, html, fmt, hm, ordinal, find, cover, rateControl } from './ui.js';
 
 // --- milestone card: one at a time, only when newly reached ---
 
@@ -18,7 +18,7 @@ export function celebrate(key) {
   if (!key) return;
   const [kind, ...rest] = key.split(':');
   const [big, unit, line] = MILESTONE_TEXT[kind](Number(rest.at(-1)));
-  dlgMile.innerHTML = `<div><span class="label">Milestone</span><p class="recap-big">${big}</p><h2>${unit}</h2><p class="muted">${line}</p>
+  dlgMile.innerHTML = html`<div><span class="label">Milestone</span><p class="recap-big">${big}</p><h2>${unit}</h2><p class="muted">${line}</p>
     <div class="recap-actions"><button type="button" data-act="milestone-close">Continue</button></div></div>`;
   dlgMile.showModal();
 }
@@ -40,13 +40,13 @@ export function renderRecap() {
   if (!b) return;
   const s = L.finishStats(data, b, recap.date), audio = b.format === 'audio', val = (n) => (audio ? hm(n) : n);
   const lastLogged = L.entriesOf(data, b.id).at(-1)?.date ?? '';
-  const dots = `<div class="dots" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= recap.step ? 'on' : ''}"></i>`).join('')}</div>`;
-  const later = '<button type="button" class="link" data-act="recap-cancel">Not finished yet</button>';
+  const dots = html`<div class="dots" aria-hidden="true">${[1, 2, 3].map((i) => html`<i class="${i <= recap.step ? 'on' : ''}"></i>`)}</div>`;
+  const later = html`<button type="button" class="link" data-act="recap-cancel">Not finished yet</button>`;
   const body = recap.step === 1
-    ? `${cover(b, 'xl')}<p class="recap-title">Finished.</p><h2>${esc(b.title)}</h2>
+    ? html`${cover(b, 'xl')}<p class="recap-title">Finished.</p><h2>${b.title}</h2>
       <div class="recap-actions"><button type="button" data-act="recap-next">Continue</button>${later}</div>`
     : recap.step === 2
-    ? `<span class="label">You read it in</span><p class="recap-big">${s.days}</p><h2>${s.days === 1 ? 'day' : 'days'}</h2>
+    ? html`<span class="label">You read it in</span><p class="recap-big">${s.days}</p><h2>${s.days === 1 ? 'day' : 'days'}</h2>
       <div class="recap-tiles">
         <div><span class="label">${audio ? 'Listened' : 'Pages'}</span><b>${val(s.pages)}</b><small>about ${val(s.perDay)} a day</small></div>
         <div><span class="label">Best day</span><b>${val(s.best?.read ?? 0)}</b><small>${s.best ? fmt(s.best.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'not logged'}</small></div>
@@ -54,10 +54,10 @@ export function renderRecap() {
         <div><span class="label">This year</span><b>${ordinal(s.nth)}</b><small>book finished</small></div>
       </div>
       <div class="recap-actions"><button type="button" data-act="recap-next">Continue</button></div>`
-    : `<p class="recap-title" style="color: var(--text); font-size: 2.2rem">How was it?</p>${cover(b, 'm')}
+    : html`<p class="recap-title" style="color: var(--text); font-size: 2.2rem">How was it?</p>${cover(b, 'm')}
       ${rateControl(recap.rating, 'recap-rate')}<small>Optional. You can change it later.</small>
-      <label class="notefield">Note<textarea rows="3" data-act="recap-note" placeholder="One note about this book (optional)">${esc(recap.note)}</textarea></label>
-      <label>Finished on <input type="date" id="recap-date" min="${lastLogged}" max="${today()}" value="${esc(recap.date)}"></label>
+      <label class="notefield">Note<textarea rows="3" data-act="recap-note" placeholder="One note about this book (optional)">${recap.note}</textarea></label>
+      <label>Finished on <input type="date" id="recap-date" min="${lastLogged}" max="${today()}" value="${recap.date}"></label>
       <div class="recap-actions"><button type="button" data-act="recap-done">Done</button>${later}</div>`;
-  dlgRecap.innerHTML = `<div>${dots}${body}</div>`;
+  dlgRecap.innerHTML = html`<div>${dots}${body}</div>`;
 }

@@ -19,7 +19,7 @@ const dlgPause = document.getElementById('pause'), dlgBack = document.getElement
 export function render() {
   const [, route = '', id] = location.hash.split('/');
   const screen = { '': home, add: addBook, edit: () => addBook(id), shelf: shelfScreen, log: logScreen, stats, settings, book: () => detail(id) }[route] || home;
-  app.innerHTML = screen();
+  app.innerHTML = String(screen());
   edge.hidden = route !== 'book' && route !== 'log'; // edge swipe back only where a Back control exists
   if (route === 'shelf') filterShelf(app);
   const tab = { '': '#/', shelf: '#/shelf', stats: '#/stats', settings: '#/settings' }[route];
@@ -166,7 +166,7 @@ const click = {
   },
   rate(el, book) { book.rating = L.rateStep(book.rating, Number(el.dataset.n) || 0, Number(el.dataset.q) || 0); save(); render(); },
   finish(el, book) { openRecap(book, L.entriesOf(data, book.id).at(-1)?.date ?? today()); },
-  pause(el, book) { dlgPause.innerHTML = pauseSheet(book); dlgPause.showModal(); },
+  pause(el, book) { dlgPause.innerHTML = String(pauseSheet(book)); dlgPause.showModal(); },
   'pause-close'() { dlgPause.close(); },
   'pause-do'(el, book) {
     const t = today(), kind = el.dataset.kind;
@@ -356,7 +356,7 @@ function returnPaused() {
   save();
   render();
   if (dlgBack.open) return;
-  dlgBack.innerHTML = backMessage(r.returned.map(find));
+  dlgBack.innerHTML = String(backMessage(r.returned.map(find)));
   dlgBack.showModal();
 }
 

@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData, liveTimer, startTimer, clearTimer } from './store.js';
-import { today, yesterday, esc, fmt, dayName, plural, int, hm, find, clone, cover, showToast } from './ui.js';
+import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast } from './ui.js';
 import { render } from './app.js';
 import { setPending, celebrate, openRecap } from './recap.js';
 
@@ -29,9 +29,9 @@ let ticker = 0; // 1 s clock while the window shows a running timer; no re-rende
 const stopTicker = () => { clearInterval(ticker); ticker = 0; };
 function timerRow(b) {
   const t = liveTimer();
-  if (!t) return b.status === 'reading' ? '<button type="button" class="quiet timer-start" data-act="timer-start">Start timer</button>' : '';
-  if (t.bookId !== b.id) return `<p class="timer-other">Timer running on <b>${esc(find(t.bookId).title)}</b></p>`;
-  return `<div class="timer"><b class="num" id="elapsed" role="timer">${L.clockText(t.start, Date.now())}</b><span>Timer running</span><button type="button" class="quiet" data-act="timer-discard">Discard</button></div>`;
+  if (!t) return b.status === 'reading' ? html`<button type="button" class="quiet timer-start" data-act="timer-start">Start timer</button>` : '';
+  if (t.bookId !== b.id) return html`<p class="timer-other">Timer running on <b>${find(t.bookId).title}</b></p>`;
+  return html`<div class="timer"><b class="num" id="elapsed" role="timer">${L.clockText(t.start, Date.now())}</b><span>Timer running</span><button type="button" class="quiet" data-act="timer-discard">Discard</button></div>`;
 }
 export function timerStart() { const b = find(sheet.id); if (b && !liveTimer()) { startTimer(b.id); renderSheet(); } }
 export function timerDiscard() { clearTimer(); renderSheet(); }
@@ -77,36 +77,36 @@ function renderSheet() {
   stopTicker();
   const b = find(sheet.id);
   if (!b) {
-    logForm.innerHTML = `<span class="grab" aria-hidden="true"></span>
+    logForm.innerHTML = html`<span class="grab" aria-hidden="true"></span>
       <header><h2 id="log-title">Which book?</h2><button type="button" class="x" data-act="sheet-close" aria-label="Close">×</button></header>
-      <div class="picks">${L.readingBooks(data).map((x) => `<button type="button" class="pick" data-act="log-pick" data-id="${esc(x.id)}">${cover(x, 's')}
-        <span class="info"><b>${esc(x.title)}</b><small>${isAudio(x) ? hm(L.currentPage(data, x)) + ' of ' + hm(x.totalPages) : 'page ' + L.currentPage(data, x) + ' of ' + x.totalPages}</small></span></button>`).join('')}</div>`;
+      <div class="picks">${L.readingBooks(data).map((x) => html`<button type="button" class="pick" data-act="log-pick" data-id="${x.id}">${cover(x, 's')}
+        <span class="info"><b>${x.title}</b><small>${isAudio(x) ? hm(L.currentPage(data, x)) + ' of ' + hm(x.totalPages) : 'page ' + L.currentPage(data, x) + ' of ' + x.totalPages}</small></span></button>`)}</div>`;
     return;
   }
   const t = today(), other = sheet.date !== t && sheet.date !== yesterday(), base = current(b), audio = isAudio(b);
   const logged = L.entriesOf(data, b.id).find((e) => e.date === sheet.date);
   const steps = data.settings.shortcuts[audio ? 'audio' : 'book'];
   // ponytail: transparent native date input over a label, so iOS opens its own picker; no custom calendar
-  logForm.innerHTML = `<span class="grab" aria-hidden="true"></span>
-    <header>${cover(b, 's')}<div class="who"><h2 id="log-title">${esc(b.title)}</h2><small>${audio ? 'At ' + hm(base) + ' of ' + hm(b.totalPages) : 'On page ' + base + ' of ' + b.totalPages}</small></div>
+  logForm.innerHTML = html`<span class="grab" aria-hidden="true"></span>
+    <header>${cover(b, 's')}<div class="who"><h2 id="log-title">${b.title}</h2><small>${audio ? 'At ' + hm(base) + ' of ' + hm(b.totalPages) : 'On page ' + base + ' of ' + b.totalPages}</small></div>
       <button type="button" class="x" data-act="sheet-close" aria-label="Close">×</button></header>
     <div class="dates" role="group" aria-label="Day to log">
       <button type="button" data-act="date" data-date="${yesterday()}" aria-pressed="${sheet.date === yesterday()}">Yesterday</button>
       <button type="button" data-act="date" data-date="${t}" aria-pressed="${sheet.date === t}">Today</button>
-      <label class="other${other ? ' on' : ''}"><span>${other ? fmt(sheet.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Other'}</span><input type="date" data-act="pick" aria-label="Other day" max="${t}" value="${esc(sheet.date)}"></label>
+      <label class="other${other ? ' on' : ''}"><span>${other ? fmt(sheet.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Other'}</span><input type="date" data-act="pick" aria-label="Other day" max="${t}" value="${sheet.date}"></label>
     </div>
-    ${logged ? `<p class="logged">Logged ${dayName(sheet.date)}: ${posText(b, logged.page)}${logged.minutes == null ? '' : ' · ' + logged.minutes + ' min'}. Saving replaces the ${audio ? 'position' : 'page'} and adds the minutes.</p>` : ''}
+    ${logged ? html`<p class="logged">Logged ${dayName(sheet.date)}: ${posText(b, logged.page)}${logged.minutes == null ? '' : ' · ' + logged.minutes + ' min'}. Saving replaces the ${audio ? 'position' : 'page'} and adds the minutes.</p>` : ''}
     <div class="field"><span class="label" id="pos-label">${audio ? 'Current position' : 'Page'}</span>
       ${audio
-        ? `<div class="hm" role="group" aria-labelledby="pos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" placeholder="${Math.floor(base / 60)}" value="${esc(sheet.h)}"><span>h</span>
-          <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" placeholder="${String(base % 60).padStart(2, '0')}" value="${esc(sheet.m)}"><span>min</span></div>`
-        : `<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${esc(sheet.pos)}">`}
+        ? html`<div class="hm" role="group" aria-labelledby="pos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" placeholder="${Math.floor(base / 60)}" value="${sheet.h}"><span>h</span>
+          <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" placeholder="${String(base % 60).padStart(2, '0')}" value="${sheet.m}"><span>min</span></div>`
+        : html`<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${sheet.pos}">`}
     </div>
-    <div class="shorts">${steps.map((n) => `<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`).join('')}</div>
-    <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${esc(minutesText(b))}"></label>
+    <div class="shorts">${steps.map((n) => html`<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`)}</div>
+    <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${minutesText(b)}"></label>
     ${timerRow(b)}
     <p class="calc" id="calc" aria-live="polite"></p>
-    <p class="msg" role="alert">${esc(sheet.error)}</p>
+    <p class="msg" role="alert">${sheet.error}</p>
     <div class="actions"><button type="button" class="quiet" data-act="log-finish">Finished</button><button class="save">Save</button></div>`;
   updateCalc();
   if (liveTimer()?.bookId === b.id) ticker = setInterval(tickTimer, 1000);

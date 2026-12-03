@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, esc, fmt, plural, pct, cover, starDisplay } from './ui.js';
+import { today, html, fmt, plural, pct, cover, starDisplay } from './ui.js';
 
 // Year / Month switch and the search text live in memory for the session (not stored).
 let view = 'year', query = '';
@@ -9,11 +9,11 @@ export const setShelfQuery = (q) => { query = q; };
 
 // lower case, no combining marks (NFD), and ł which has no decomposition
 export const normalize = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u{300}-\u{36f}]/gu, '').replace(/ł/g, 'l');
-const key = (b) => esc(normalize([b.title, b.author, b.series?.name].filter(Boolean).join(' ')));
+const key = (b) => normalize([b.title, b.author, b.series?.name].filter(Boolean).join(' '));
 
-const caption = (b) => `<span class="cap"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`;
+const caption = (b) => html`<span class="cap"><b>${b.title}</b><small>${b.author}</small></span>`;
 const card = ({ book }) =>
-  `<a href="#/book/${esc(book.id)}" data-q="${esc(key(book))}">${cover(book)}${caption(book)}<span class="meta">${starDisplay(book.rating)}<span>${fmt(book.finishedOn, { day: 'numeric', month: 'short' })}</span></span></a>`;
+  html`<a href="#/book/${book.id}" data-q="${key(book)}">${cover(book)}${caption(book)}<span class="meta">${starDisplay(book.rating)}<span>${fmt(book.finishedOn, { day: 'numeric', month: 'short' })}</span></span></a>`;
 
 // L.shelf groups by year; Month regroups the same books by finishedOn.slice(0, 7)
 function readGroups() {
@@ -29,25 +29,25 @@ function readGroups() {
 }
 
 // a book saved as To read before that choice was removed sits in the Paused fold: "not started", with Start
-const folded = (title, list, line) => list.length ? `<details class="fold sec"><summary>${title} (${list.length})</summary>${list.map((b) =>
-  `<div class="plain" data-q="${esc(key(b))}">${cover(b)}
-    <a class="info" href="#/book/${esc(b.id)}"><b>${esc(b.title)}</b><br><small>${esc(b.author)} · ${line(b)}</small></a>
-    ${b.status === 'toread' ? `<button type="button" data-act="start" data-id="${esc(b.id)}" aria-label="Start ${esc(b.title)}">Start</button>`
-      : '<button type="button" class="quiet" data-act="resume" data-id="' + b.id + '">Resume</button>'}</div>`).join('')}</details>` : '';
+const folded = (title, list, line) => list.length ? html`<details class="fold sec"><summary>${title} (${list.length})</summary>${list.map((b) =>
+  html`<div class="plain" data-q="${key(b)}">${cover(b)}
+    <a class="info" href="#/book/${b.id}"><b>${b.title}</b><br><small>${b.author} · ${line(b)}</small></a>
+    ${b.status === 'toread' ? html`<button type="button" data-act="start" data-id="${b.id}" aria-label="Start ${b.title}">Start</button>`
+      : html`<button type="button" class="quiet" data-act="resume" data-id="${b.id}">Resume</button>`}</div>`)}</details>` : '';
 
 export function shelfScreen() {
   const year = today().slice(0, 4), sum = L.yearSummary(data, year), groups = readGroups();
   const paused = data.books.filter((b) => b.status === 'paused' || b.status === 'toread');
   const dnf = data.books.filter((b) => b.status === 'dnf');
   const reading = L.readingBooks(data);
-  const seg = (v, label) => `<button type="button" class="quiet" data-act="shelf-view" data-view="${v}" aria-pressed="${view === v}">${label}</button>`;
-  return `<h1>Shelf</h1>
+  const seg = (v, label) => html`<button type="button" class="quiet" data-act="shelf-view" data-view="${v}" aria-pressed="${view === v}">${label}</button>`;
+  return html`<h1>Shelf</h1>
     <div class="lead"><b>${sum.count}</b><span>${sum.count === 1 ? 'book' : 'books'} this year<br>${sum.pages.toLocaleString('en-GB')} pages${sum.rating ? ' · average ★ ' + sum.rating : ''}</span></div>
-    <input type="search" id="shelf-q" class="search" data-act="shelf-search" placeholder="Search title, author or series" aria-label="Search the shelf" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(query)}">
-    ${reading.length ? `<section class="sec"><h2 class="year">Currently Reading</h2><div class="grid">${reading.map((b) =>
-      `<a href="#/book/${esc(b.id)}" data-q="${esc(key(b))}">${cover(b)}${caption(b)}<span class="meta"><span class="meter" style="flex: 1; margin: 0 .5rem 0 0"><i style="width: ${pct(b)}%"></i></span><span>${pct(b)}%</span></span></a>`).join('')}</div></section>` : ''}
-    ${groups.length ? `<section class="sec"><div class="readhead"><h2 class="year">Read</h2><div class="seg" role="group" aria-label="Group Read by">${seg('year', 'Year')}${seg('month', 'Month')}</div></div>
-      ${groups.map((g) => `<div class="grp"><h2 class="year">${g.label} · ${plural(g.books.length, 'book')}</h2><div class="grid">${g.books.map(card).join('')}</div></div>`).join('')}</section>` : '<p class="empty">Finished books land here.</p>'}
+    <input type="search" id="shelf-q" class="search" data-act="shelf-search" placeholder="Search title, author or series" aria-label="Search the shelf" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${query}">
+    ${reading.length ? html`<section class="sec"><h2 class="year">Currently Reading</h2><div class="grid">${reading.map((b) =>
+      html`<a href="#/book/${b.id}" data-q="${key(b)}">${cover(b)}${caption(b)}<span class="meta"><span class="meter" style="flex: 1; margin: 0 .5rem 0 0"><i style="width: ${pct(b)}%"></i></span><span>${pct(b)}%</span></span></a>`)}</div></section>` : ''}
+    ${groups.length ? html`<section class="sec"><div class="readhead"><h2 class="year">Read</h2><div class="seg" role="group" aria-label="Group Read by">${seg('year', 'Year')}${seg('month', 'Month')}</div></div>
+      ${groups.map((g) => html`<div class="grp"><h2 class="year">${g.label} · ${plural(g.books.length, 'book')}</h2><div class="grid">${g.books.map(card)}</div></div>`)}</section>` : html`<p class="empty">Finished books land here.</p>`}
     ${folded('Paused', paused, (b) => b.status === 'toread' ? 'not started' : b.pausedUntil ? 'back on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'paused until you resume')}
     ${folded('DNF', dnf, (b) => 'stopped at p. ' + L.currentPage(data, b) + ' of ' + b.totalPages)}
     <p class="empty nomatch" hidden>No book matches.</p>`;

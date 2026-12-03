@@ -7,6 +7,12 @@ import { map as covers } from './covers.js';
 export const today = () => L.localDate(new Date());
 export const yesterday = () => L.addDays(today(), -1);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+// Markup is built with html`...`: every interpolated value is escaped unless it came from html or raw().
+// Arrays join (each item escaped unless it is html); null, undefined and false render as nothing.
+class SafeHTML { constructor(s) { this.s = s; } toString() { return this.s; } }
+export const raw = (s) => new SafeHTML(String(s));
+const piece = (v) => (v == null || v === false ? '' : Array.isArray(v) ? v.map(piece).join('') : v instanceof SafeHTML ? v.s : esc(v));
+export const html = (strs, ...vals) => new SafeHTML(strs.reduce((out, s, i) => out + piece(vals[i - 1]) + s));
 export const fmt = (d, opts = { day: 'numeric', month: 'short', year: 'numeric' }) =>
   new Date(d + 'T12:00:00').toLocaleDateString('en-GB', opts);
 export const dayName = (d) => (d === today() ? 'today' : d === yesterday() ? 'yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }));
@@ -19,28 +25,26 @@ export const int = (s) => (/^[0-9]+$/.test(String(s).trim()) ? Number(s) : NaN);
 // book-goals: the daily amount a Finish by target needs, as one line (null when there is nothing to say)
 export const needLine = (b, p) => !p ? null
   : p.passed ? 'Target passed'
-  : `<span class="nw">${b.format === 'audio' ? p.perDay + ' min' : plural(p.perDay, 'page')} a day</span> to finish by <span class="nw">${fmt(b.target, { day: 'numeric', month: 'short' })}</span>`;
+  : html`<span class="nw">${b.format === 'audio' ? p.perDay + ' min' : plural(p.perDay, 'page')} a day</span> to finish by <span class="nw">${fmt(b.target, { day: 'numeric', month: 'short' })}</span>`;
 export const find = (id) => data.books.find((b) => b.id === id);
 export const pct = (book) => Math.round((100 * L.currentPage(data, book)) / book.totalPages);
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const shortDay = (d) => fmt(d, d.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 export const daysAgo = (n) => (n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago');
 export const cover = (b, size = '') => L.coverSrc(b, covers)
-  ? `<span class="cover photo ${size}" aria-hidden="true"><img src="${esc(L.coverSrc(b, covers))}" alt=""></span>`
-  : `<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
+  ? html`<span class="cover photo ${size}" aria-hidden="true"><img src="${L.coverSrc(b, covers)}" alt=""></span>`
+  : html`<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${b.title}</span></span>`;
 // quarter-star rating (book-page-v2): each star is filled from --f (0..1) by a CSS gradient, so 4.25 shows four and a quarter
 const fill = (rating, i) => Math.max(0, Math.min(1, (rating || 0) - (i - 1)));
-const stars = (rating) => [1, 2, 3, 4, 5].map((i) => `<i style="--f: ${fill(rating, i)}">★</i>`).join('');
-export const starDisplay = (rating) => `<span class="stars qs" role="img" aria-label="${rating ? plural(rating, 'star') : 'Not rated'}">${stars(rating)}</span>`;
+const stars = (rating) => [1, 2, 3, 4, 5].map((i) => html`<i style="--f: ${fill(rating, i)}">★</i>`);
+export const starDisplay = (rating) => html`<span class="stars qs" role="img" aria-label="${rating ? plural(rating, 'star') : 'Not rated'}">${stars(rating)}</span>`;
 export const starLine = starDisplay;
 // five whole-star buttons, then +¼ +½ +¾ on top of the whole part; the page handles data-n (whole) and data-q (quarters)
 export const rateControl = (rating, act, id = '') => {
   const whole = Math.floor(rating || 0), part = Math.round(((rating || 0) - whole) * 4);
-  return '<div class="rate qrate" role="group" aria-label="Rating">' +
-    [1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="${act}" data-id="${esc(id)}" data-n="${n}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}"><i style="--f: ${fill(rating, n)}">★</i></button>`).join('') + '</div>' +
-    '<div class="quarters" role="group" aria-label="Add a part of a star">' +
-    [[1, '+¼'], [2, '+½'], [3, '+¾']].map(([q, t]) => `<button type="button" class="quiet" data-act="${act}" data-id="${esc(id)}" data-q="${q}" aria-pressed="${part === q}" ${whole >= 5 ? 'disabled' : ''}>${t}</button>`).join('') + '</div>' +
-    `<p class="muted ratenum">${rating ? plural(rating, 'star') : 'Not rated'}</p>`;
+  return html`<div class="rate qrate" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => html`<button type="button" data-act="${act}" data-id="${id}" data-n="${n}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}"><i style="--f: ${fill(rating, n)}">★</i></button>`)}</div>
+    <div class="quarters" role="group" aria-label="Add a part of a star">${[[1, '+¼'], [2, '+½'], [3, '+¾']].map(([q, t]) => html`<button type="button" class="quiet" data-act="${act}" data-id="${id}" data-q="${q}" aria-pressed="${part === q}" ${whole >= 5 ? 'disabled' : ''}>${t}</button>`)}</div>
+    <p class="muted ratenum">${rating ? plural(rating, 'star') : 'Not rated'}</p>`;
 };
 
 // --- toast with one level of undo ---
