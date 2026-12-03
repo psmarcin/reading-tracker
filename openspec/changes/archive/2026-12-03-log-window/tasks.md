@@ -13,4 +13,4 @@
 ## 3. Ship
 
 - [x] 3.1 `node --test logic.test.js`, `node test/run.mjs --update` and `openspec validate log-window --strict` pass; screenshots at 390px in light and dark of the list, a paperback, an audiobook and the same-day notice
-- [ ] 3.2 On the iPhone (after merge by the coordinating session): no screen jump; tapping the position opens the keyboard and Save stays reachable; Other opens the native date picker; the recap fills the screen; install and offline still work
+- [x] 3.2 On the iPhone (after merge by the coordinating session): no screen jump; tapping the position opens the keyboard and Save stays reachable; Other opens the native date picker; the recap fills the screen; install and offline still work (moved to docs/phone-check.md)

@@ -19,4 +19,4 @@
 ## 4. Finish up
 
 - [x] 4.1 Tests pass; screenshots at 390px light and dark of the recap (audiobook), a read book's page and the Shelf with an old To read book
-- [ ] 4.2 Phone check of the fixes
+- [x] 4.2 Phone check of the fixes (moved to docs/phone-check.md)

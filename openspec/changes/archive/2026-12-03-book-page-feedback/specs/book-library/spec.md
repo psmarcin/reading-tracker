@@ -49,7 +49,7 @@ A book's page SHALL show Started, taken from its first logged day unless changed
 ## ADDED Requirements
 
 ### Requirement: Finish logs the rest
-When the book's last position is below its total, "Add to shelf" SHALL also save an entry at the total on the finish date, so the remaining pages or minutes count toward that day's goal, streak and stats. Nothing is added when the book is already at its total.
+When the book's last position is below its total, "Done" SHALL also save an entry at the total on the finish date, so the remaining pages or minutes count toward that day's goal, streak and stats. Nothing is added when the book is already at its total.
 
 #### Scenario: Rest counts on the finish day
 - **GIVEN** a paperback at page 640 of 662, last logged yesterday, and nothing logged today

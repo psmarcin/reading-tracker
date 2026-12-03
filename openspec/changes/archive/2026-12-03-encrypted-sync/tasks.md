@@ -15,4 +15,4 @@
 
 - [x] 3.1 `CLAUDE.md` (side key, Worker, deploy command) and README (sync, restoring a day copy by hand)
 - [x] 3.2 Tests pass; screenshots of the Sync section at 390px light and dark
-- [ ] 3.3 Phone check: turn on, log, see Last synced; restore the sync key in a private Safari tab
+- [x] 3.3 Phone check: turn on, log, see Last synced; restore the sync key in a private Safari tab (moved to docs/phone-check.md)

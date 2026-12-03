@@ -26,23 +26,28 @@ The reader SHALL be able to add a book with Title, Author, Format (Paperback, E-
 - **THEN** it appears with a duration of 16 h 10 min and position 0 h 0 min
 
 ### Requirement: Finish a book
-When a saved page equals total pages, or the reader marks a book finished, the system SHALL show a three-card recap: the cover with "Finished" and a "Not finished yet" way out; the numbers (days taken, pages, pages per day, best day, reading days, which book of the year it is); and an optional rating with the finish date and "Add to shelf". Only "Add to shelf" finishes the book. The finish date defaults to the entry date, or to the last entry date when finished manually, and is editable.
+The system SHALL show a three-card recap when a saved page equals total pages or Finished is tapped (log window or book page): "Finished" with a "Not finished yet" way out; the numbers (days, pages, pages per day, best day, reading days, nth book of the year); an optional rating with the finish date and "Done". Only "Done" finishes the book. The finish date defaults to the entry date, or the last entry date when finished manually, and is editable.
 
 #### Scenario: Last page logged
 - **WHEN** the reader saves page 662 of 662 for yesterday and goes through the recap
-- **THEN** the book moves to the shelf with yesterday as finish date
+- **THEN** the book moves to Read with yesterday as finish date
 
 #### Scenario: Declines the prompt
 - **WHEN** the reader saves the last page and chooses "Not finished yet"
 - **THEN** the entry is saved and the book stays in progress
 
 #### Scenario: Manual finish
-- **WHEN** the reader marks a book at page 640 of 662 as finished and adds it to the shelf
-- **THEN** the book moves to the shelf with the date of its last entry as finish date
+- **WHEN** the reader marks a book at page 640 of 662 as finished and taps Done
+- **THEN** the book moves to Read with the date of its last entry as finish date
 
 #### Scenario: Recap numbers
 - **GIVEN** a 662-page book first logged 19 days before its finish with reading on 17 of those days
 - **THEN** the recap shows 19 days, 662 pages, about 35 a day and 17 reading days
+
+#### Scenario: Finished from the log window
+- **GIVEN** the log window open with page 650 of 662 typed
+- **WHEN** the reader taps Finished
+- **THEN** page 650 is saved for the selected day and the recap opens with that day as finish date
 
 ### Requirement: Rate a finished book
 The finish recap and the page of a read book SHALL offer an optional rating from 0.25 to 5 stars in steps of a quarter: tapping a star sets that whole number, then +¼, +½ or +¾ refine it. The rating SHALL be changeable later on the book page, and the shelf SHALL show it as partial stars.
@@ -80,7 +85,7 @@ The shelf SHALL lead with the number of books finished this year, their total pa
 - **THEN** Paused (2) and DNF (1) are folded until tapped
 
 ### Requirement: Book detail
-Tapping a book SHALL open its page with cover, title, author, format, status and progress; then its details (format, total, genre, series, source) with Edit book; then Started and Finished dates; then the log, folded, with pages read per day, edit and delete per entry; and Delete book with confirmation. Actions depend on status: Finish, Pause and Log a day while reading; Resume and Log a day when paused or DNF; Log a day when read.
+Tapping a book SHALL open its page with cover, title, author, format, status and progress; then its details (format, total, genre, series, source) with Edit book; then Started and Finished dates; then the log, folded, with pages read per day, edit and delete per entry; and Delete book with confirmation. Actions depend on status: Finish and Pause while reading; Resume when paused or DNF; none when read. The page SHALL NOT offer Log a day.
 
 #### Scenario: Delete an entry
 - **WHEN** the reader deletes one entry
@@ -94,6 +99,10 @@ Tapping a book SHALL open its page with cover, title, author, format, status and
 - **GIVEN** a book with genre Fantasy and source Library
 - **WHEN** the reader opens its page
 - **THEN** the details show Fantasy and Library above a folded log
+
+#### Scenario: No Log a day
+- **WHEN** the reader opens a read book's page
+- **THEN** there is no Log a day button
 
 ### Requirement: Generated covers
 Every book without a cover photo SHALL have a cover drawn by the app from its title: a colour chosen deterministically from the title, with the title on it. The same book SHALL get the same cover everywhere.
@@ -174,7 +183,7 @@ A book's page SHALL offer Edit book, opening the same form filled in. Total page
 - **THEN** the form refuses with the allowed minimum
 
 ### Requirement: Start and finish dates
-A book's page SHALL show Started, taken from its first logged day unless changed, and Finished for read books. Either date SHALL be changeable with the native date picker; Started cannot be after the first logged day nor after Finished.
+A book's page SHALL show Started, taken from its first logged day unless changed, and Finished for read books. Either date SHALL be changeable with the native date picker; Started cannot be after the first logged day nor after Finished, and Finished cannot be before the last logged day. Clearing Started on a book with logged days SHALL keep the field open and say that Started follows the first logged day.
 
 #### Scenario: Automatic start
 - **GIVEN** a book first logged on 28 Oct
@@ -183,6 +192,11 @@ A book's page SHALL show Started, taken from its first logged day unless changed
 #### Scenario: Change the finish date
 - **WHEN** the reader changes Finished to 1 Dec
 - **THEN** the shelf files the book under 1 Dec
+
+#### Scenario: Clear Started with logged days
+- **GIVEN** a book first logged on 28 Oct
+- **WHEN** the reader clears Started and saves
+- **THEN** the field stays open with a message that Started follows the first logged day, 28 Oct
 
 ### Requirement: Note
 A read book SHALL have one optional note, offered after finishing and editable later on its page.
@@ -218,29 +232,6 @@ The pause sheet SHALL offer "Until a date" with the native date picker, limited 
 - **WHEN** the reader picks today
 - **THEN** a message is shown and the book stays reading
 
-### Requirement: To read status
-The add form SHALL offer "Reading now" (default) or "To read". A To read book SHALL NOT appear on Home, in the log window's book list, in goals, in stats or in the shelf summary until it is started.
-
-#### Scenario: Add to the pile
-- **WHEN** the reader adds a book with To read chosen
-- **THEN** the book is saved with the status To read and Home is unchanged
-
-#### Scenario: Default
-- **WHEN** the reader adds a book without changing the choice
-- **THEN** the book is reading, as before
-
-### Requirement: To read on the Shelf
-The Shelf SHALL show To read with its count after Currently Reading, each book with its cover, title, author and a Start button, and search SHALL filter it like the other sections. With no To read books the section SHALL NOT be shown.
-
-#### Scenario: Pile on the Shelf
-- **GIVEN** two To read books
-- **WHEN** the reader opens the Shelf
-- **THEN** To read (2) lists both with a Start button
-
-#### Scenario: Search
-- **WHEN** the reader searches for the author of a To read book
-- **THEN** that book stays visible in To read
-
 ### Requirement: Start a To read book
 Start on the Shelf and Start reading on the book's page SHALL make the book reading from today, so it appears on Home and in the log window. A To read book's page SHALL show the status To read and SHALL NOT offer Log a day, Pause or Finish by.
 
@@ -252,3 +243,62 @@ Start on the Shelf and Start reading on the book's page SHALL make the book read
 #### Scenario: Book page
 - **WHEN** the reader opens a To read book's page
 - **THEN** it shows To read and Start reading, and no Log a day
+
+### Requirement: Undo deleting an entry
+Deleting an entry from a book's log table SHALL show an Undo toast that brings the entry back, as in the Reading log.
+
+#### Scenario: Undo a deleted day
+- **WHEN** the reader deletes a day from a book's log and taps Undo
+- **THEN** the entry is back and the totals are as before
+
+### Requirement: Finish logs the rest
+When the book's last position is below its total, "Done" SHALL also save an entry at the total on the finish date, so the remaining pages or minutes count toward that day's goal, streak and stats. Nothing is added when the book is already at its total.
+
+#### Scenario: Rest counts on the finish day
+- **GIVEN** a paperback at page 640 of 662, last logged yesterday, and nothing logged today
+- **WHEN** the reader finishes it with today as finish date
+- **THEN** today shows 22 pages read and counts toward today's goal and streak
+
+#### Scenario: Already at the end
+- **WHEN** the reader saves page 662 of 662 and adds the book to the shelf
+- **THEN** no second entry is saved
+
+### Requirement: Audiobook recap numbers
+For an audiobook the finish recap SHALL show time listened and time per day in hours and minutes, labelled Listened, never pages.
+
+#### Scenario: Audiobook finished right after adding
+- **GIVEN** an audiobook of 5 h 59 min added today with nothing logged
+- **WHEN** the reader finishes it today
+- **THEN** the recap shows Listened 5 h 59 min, and today shows 359 min listened
+
+### Requirement: Back from a book page
+Back on a book's page SHALL return to the screen the reader came from (Today, Shelf, Stats or the Reading log). When the page was opened directly, Back SHALL go to Today for a reading book and to the Shelf otherwise. The edge swipe SHALL do the same.
+
+#### Scenario: Back to the Shelf
+- **GIVEN** a reading book
+- **WHEN** the reader opens it from the Shelf and taps Back
+- **THEN** the Shelf is shown
+
+### Requirement: Saved To read books
+The add form SHALL NOT offer To read; every new book is Currently Reading. A book already saved as To read SHALL stay valid, SHALL NOT appear on Home, in the log window's book list, in goals, in stats or in the shelf summary until it is started, and SHALL be listed in the Shelf's Paused fold as "not started" with Start.
+
+#### Scenario: Add form
+- **WHEN** the reader opens Add book
+- **THEN** there is no Reading now / To read choice and the added book is reading
+
+#### Scenario: Old To read book
+- **GIVEN** a book saved as To read and one paused book
+- **THEN** Paused (2) lists it as not started with Start
+
+### Requirement: Credit the rest when saving Finished
+Saving Finished on a read book whose last logged position is below its total SHALL also log the rest of the book on that date, as finishing does, and say how much was counted; saving it with nothing missing SHALL only save the date.
+
+#### Scenario: Credit the rest of an old finished book
+- **GIVEN** a read book at page 640 of 662 with Finished 1 Dec
+- **WHEN** the reader taps Change and Save on Finished
+- **THEN** 22 pages count on 1 Dec and a message says "Counted the last 22 pages on 1 Dec"
+
+#### Scenario: Nothing missing
+- **GIVEN** a read book whose last position is its total
+- **WHEN** the reader saves Finished
+- **THEN** only the date is saved and no pages are added

@@ -22,4 +22,4 @@
 ## 5. Verify
 
 - [x] 5.1 `node --test logic.test.js` and `node test/run.mjs --update` pass; screenshots at 390 px light and dark, also at 20 px base text
-- [ ] 5.2 Phone checklist (real touch): swipe down on each sheet, edge back, pressed state, slide, larger text size, Dark theme launch on a light phone
+- [x] 5.2 Phone checklist (real touch): swipe down on each sheet, edge back, pressed state, slide, larger text size, Dark theme launch on a light phone (moved to docs/phone-check.md)

@@ -7,7 +7,7 @@ Gives the reader a simple view of how much they have read over time, across all 
 ## Requirements
 
 ### Requirement: Totals
-The stats screen SHALL show total pages read this week (Monday to Sunday), this month, this year and all time. The home screen SHALL show tiles for pages read today, the current streak and days read this year.
+The stats screen SHALL show total pages read this week (Monday to Sunday), this month, this year and all time, counting paper and e-books only. The home screen SHALL show today's goal progress and the streak instead of tiles.
 
 #### Scenario: Week boundary
 - **GIVEN** 30 pages read last Sunday and 20 pages read this Monday
@@ -15,20 +15,24 @@ The stats screen SHALL show total pages read this week (Monday to Sunday), this 
 - **THEN** this week shows 20
 
 #### Scenario: Home tiles
-- **GIVEN** nothing read today, a 12-day streak and 287 reading days this year
-- **THEN** the tiles show 0, 12 and 287
+- **GIVEN** 6 pages read today against a 10-page goal and a 12-day streak
+- **THEN** home shows 60% of today's goal and a 12-day streak
+
+#### Scenario: Audiobooks are not pages
+- **GIVEN** 20 pages of a paperback and 30 minutes of an audiobook today
+- **THEN** today's page total is 20
 
 ### Requirement: Last 7 days on the home screen
-The home screen SHALL lead with a card showing total pages read in the last 7 days ending today, a one-line status, and one bar per day with its weekday initial and pages; today SHALL be highlighted, an unlogged yesterday SHALL be marked open, and tapping a day SHALL open the log sheet for that day.
+Below Currently Reading the home screen SHALL show today's goal progress (percent and what counted), the streak, and the last 7 days as dots: met, not met, an unlogged yesterday marked open, and today highlighted. Tapping a day SHALL open the log window for that day.
 
 #### Scenario: Yesterday not logged yet
-- **GIVEN** reading on five of the six days before yesterday and nothing since
+- **GIVEN** goal met on five of the six days before yesterday and nothing since
 - **WHEN** the reader opens the app
-- **THEN** five bars are filled, yesterday is marked open and the status invites logging it
+- **THEN** five dots are met, yesterday is marked open and today shows 0% of the goal
 
 #### Scenario: Tap a day
-- **WHEN** the reader taps the bar for three days ago
-- **THEN** the log sheet opens for that date
+- **WHEN** the reader taps the dot for three days ago
+- **THEN** the log window opens for that date
 
 ### Requirement: Streak figures on stats
 The stats screen SHALL show the current streak and the longest streak.

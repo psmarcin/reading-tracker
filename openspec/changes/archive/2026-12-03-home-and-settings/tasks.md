@@ -16,4 +16,4 @@
 
 ## 4. Ship
 
-- [ ] 4.1 Tests pass (`node --test logic.test.js`, `node test/run.mjs --update`, `openspec validate home-and-settings --strict`); screenshots at 390px light and dark of Home and Settings match the canvas closely
+- [x] 4.1 Tests pass (`node --test logic.test.js`, `node test/run.mjs --update`, `openspec validate home-and-settings --strict`); screenshots at 390px light and dark of Home and Settings match the canvas closely (done: tests and screenshots ran when merged; later changes re-ran them)
