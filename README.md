@@ -23,6 +23,7 @@ developing, reload twice to see a change, or tick "Bypass for network" in the br
 
 ```sh
 node --test sync/worker.test.js  # the sync Worker
+node --test test/files.test.js  # sw.js FILES and the deploy copy list name every app file
 node --test js/logic.test.js # logic.js: pages, streaks, totals, estimates, milestones, import
 node test/run.mjs --update   # browser checks in WebKit, plus the update prompt
 ```

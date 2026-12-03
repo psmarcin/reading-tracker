@@ -12,6 +12,7 @@ setup:
 # unit tests for logic.js
 test:
     node --test js/logic.test.js
+    node --test test/files.test.js
 
 # browser checks in WebKit, including the update prompt
 check:
