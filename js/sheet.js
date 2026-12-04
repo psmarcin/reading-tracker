@@ -41,6 +41,8 @@ function tickTimer() {
   el.textContent = L.clockText(t.start, Date.now());
   updateCalc();
 }
+// − and + around the position: one page, or one minute for audiobooks (the +10/+25 chips stay as the big jumps)
+const nudgeButton = (d, audio) => html`<button type="button" class="quiet step" data-act="nudge" data-d="${d}" aria-label="One ${audio ? 'minute' : 'page'} ${d < 0 ? 'less' : 'more'}">${d < 0 ? '−' : '+'}</button>`;
 const posText = (b, n) => (isAudio(b) ? hm(n) : 'page ' + n);
 
 export function openSheet({ date, id, fromBar = false } = {}) {
@@ -74,6 +76,7 @@ export function setDate(date) {
 
 function renderSheet() {
   stopTicker();
+  stopHold();
   const b = find(sheet.id);
   if (!b) {
     logForm.innerHTML = html`<span class="grab" aria-hidden="true"></span>
@@ -96,10 +99,14 @@ function renderSheet() {
     </div>
     ${logged ? html`<p class="logged">Logged ${dayName(sheet.date)}: ${posText(b, logged.page)}${logged.minutes == null ? '' : ' · ' + logged.minutes + ' min'}. Saving replaces the ${audio ? 'position' : 'page'} and adds the minutes.</p>` : ''}
     <div class="field"><span class="label" id="pos-label">${audio ? 'Current position' : 'Page'}</span>
+      <div class="stepper pos">
+      ${nudgeButton(-1, audio)}
       ${audio
         ? html`<div class="hm" role="group" aria-labelledby="pos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" placeholder="${Math.floor(base / 60)}" value="${sheet.h}"><span>h</span>
           <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" placeholder="${String(base % 60).padStart(2, '0')}" value="${sheet.m}"><span>min</span></div>`
         : html`<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${sheet.pos}">`}
+      ${nudgeButton(1, audio)}
+      </div>
     </div>
     <div class="shorts">${steps.map((n) => html`<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`)}</div>
     <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${minutesText(b)}"></label>
@@ -118,7 +125,11 @@ function todayLine(b, v) {
   el.hidden = !p || !!p.passed;
   if (el.hidden) return;
   const from = L.pageBounds(data, b, today()).min, read = Number.isNaN(v) ? p.read : Math.max(0, v - from);
-  el.innerHTML = html`Today <b>${read} / ${p.need}</b> ${isAudio(b) ? 'min' : p.need === 1 ? 'page' : 'pages'} to stay on track for ${fmt(b.target, { day: 'numeric', month: 'short' })}`;
+  const unit = isAudio(b) ? 'min' : p.need === 1 ? 'page' : 'pages', by = fmt(b.target, { day: 'numeric', month: 'short' }), done = read >= p.need;
+  el.classList.toggle('done', done); // the element is reused while typing
+  el.innerHTML = done
+    ? html`Today <b>${read} / ${p.need}</b> ${unit} <span aria-hidden="true">✓</span> on track for ${by}`
+    : html`Today <b>${read} / ${p.need}</b> ${unit} to stay on track for ${by}`;
 }
 
 // everything that follows the typed values, without redrawing (the keyboard stays up)
@@ -154,6 +165,31 @@ export function shortcut(el) {
   sheet.error = '';
   updateCalc();
 }
+
+function nudge(d) {
+  const b = find(sheet.id);
+  if (!b) return;
+  const v = typed(b);
+  setPosition(b, L.applyShortcut(Number.isNaN(v) ? current(b) : v, d, bounds(b)));
+  sheet.error = '';
+  updateCalc();
+}
+
+// press and hold repeats like an iOS stepper: one step at once, then after 400 ms every 100 ms
+let holdDelay = 0, holdRepeat = 0, byPointer = false; // byPointer: pointerdown already stepped, so its click must not
+function stopHold() { clearTimeout(holdDelay); clearInterval(holdRepeat); holdDelay = holdRepeat = 0; }
+dlgLog.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('[data-act=nudge]');
+  if (!el) return;
+  const d = Number(el.dataset.d);
+  byPointer = true;
+  stopHold();
+  nudge(d);
+  holdDelay = setTimeout(() => { holdRepeat = setInterval(() => nudge(d), 100); }, 400);
+});
+dlgLog.addEventListener('pointerup', stopHold);
+// no click follows a cancelled press or one that slid off the button
+for (const type of ['pointercancel', 'pointerleave']) dlgLog.addEventListener(type, () => { stopHold(); byPointer = false; }, true);
 
 dlgLog.addEventListener('input', (e) => {
   const { name, value } = e.target;
@@ -221,6 +257,7 @@ export function finishSheet() {
 
 dlgLog.addEventListener('close', () => {
   stopTicker();
+  stopHold();
   document.documentElement.classList.remove('locked');
   dlgLog.style.removeProperty('--kb');
   scrollTo(0, location.hash === hashAtOpen ? scrollY0 : 0); // a route change has its own scroll
@@ -258,6 +295,7 @@ export const actions = {
   'sheet-close'() { dlgLog.close(); },
   date(el) { setDate(el.dataset.date); },
   short: shortcut,
+  nudge(el) { if (byPointer) byPointer = false; else nudge(Number(el.dataset.d)); }, // a click without a press is the keyboard
   'log-finish': finishSheet,
   'timer-start': timerStart,
   'timer-discard': timerDiscard,

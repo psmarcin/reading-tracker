@@ -32,6 +32,7 @@ export function openRecap(book, date) {
   Object.assign(recap, { id: book.id, date, rating: book.rating ?? null, note: book.note ?? '' });
   renderRecap();
   dlgRecap.showModal();
+  dlgRecap.focus(); // the sheet itself, so no ring on the first button; Tab still reaches every control
 }
 
 export function renderRecap() {
