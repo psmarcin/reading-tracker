@@ -238,7 +238,7 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 .rate { display: flex; gap: .2rem; justify-content: center; }
 .rate button { background: none; min-height: 3rem; min-width: 2.9rem; padding: 0; font-size: 2.6rem; color: var(--line); }
 .rate button.on { color: var(--today); }
-#recap:focus { outline: none; }
+#recap:focus, #log:focus { outline: none; }
 #recap header { justify-content: flex-start; }
 #recap .finishq { margin: 0; font-weight: 800; font-size: 1.1rem; text-align: center; }
 #recap .finishdate { display: flex; align-items: center; justify-content: space-between; gap: .6rem; color: var(--muted); }

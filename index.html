@@ -35,7 +35,7 @@ try { const t = JSON.parse(localStorage.getItem('reading-tracker')).settings.the
   <a href="#/shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15M9 4v15M13.5 5.5l3.6 13.2"/><path d="M3 19.5h18"/></svg>Books</a>
 </nav>
 
-<dialog id="log" class="sheet" aria-labelledby="log-title">
+<dialog id="log" class="sheet" tabindex="-1" aria-labelledby="log-title">
   <form method="dialog" novalidate data-act="log-save"></form>
 </dialog>
 

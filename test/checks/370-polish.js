@@ -25,6 +25,9 @@ export default async function () {
   type('page', 135);
   ok('polish line: dropping the typed value goes back', flat(tl()) === 'Today 15 / 18 pages to stay on track for ' + short(ahead) && !tl().classList.contains('done') && getComputedStyle(tl()).color === plain, flat(tl()));
   await click('[data-act=sheet-close]');
+  await openBook('Targeted');
+  ok('log window: opens with focus on the sheet, not a field (no keyboard on iPhone)', sh().open && D().activeElement === sh() && getComputedStyle(sh()).outlineStyle === 'none', D().activeElement?.outerHTML.slice(0, 60));
+  await click('[data-act=sheet-close]');
 
   // met before opening
   await put([bg('t', 'Targeted', { target: ahead })], [{ bookId: 't', date: yest, page: 120 }, { bookId: 't', date: today, page: 140 }]);

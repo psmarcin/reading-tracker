@@ -51,3 +51,10 @@ Holding a stepper button SHALL repeat the step after a short delay until it is r
 #### Scenario: Labels
 - **WHEN** the log window opens on a paper book
 - **THEN** the buttons are named "One page less" and "One page more"
+
+### Requirement: Log window opens without the keyboard
+Opening the log window SHALL NOT focus a text field, so the phone keyboard stays down until the reader taps a field.
+
+#### Scenario: Open the log window
+- **WHEN** the reader taps a book on Today
+- **THEN** the log window opens with the steppers and shortcuts visible and no keyboard

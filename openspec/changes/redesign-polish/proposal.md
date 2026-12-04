@@ -17,6 +17,8 @@ Four small rough edges are left after the four-change redesign (today-and-deadli
 
 No data change: version 2, `target` already exists and is already validated by `validateBlob` (js/logic.js:596).
 
+- The log window no longer focuses the position field when it opens: on iPhone that raises the keyboard over half the sheet. Focus goes to the sheet; the steppers and shortcuts work without the keyboard, and tapping the field still types.
+
 ## Capabilities
 
 ### New Capabilities

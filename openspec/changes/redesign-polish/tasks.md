@@ -30,3 +30,8 @@
 ## 6. Check by eye
 
 - [x] 6.1 Screenshots at 390px in light and dark: log window with the done line and the steppers (paper and audiobook), add form with Finish by, finish sheet just opened. Text contrast at least 4.5:1.
+
+## 7. No keyboard on open
+
+- [x] 7.1 `js/sheet.js` `focusPosition`: focus the log sheet itself (`#log` gets `tabindex="-1"`, no outline) instead of the Page or hours field, so the iPhone keyboard stays down until the reader taps the field
+- [x] 7.2 `370-polish.js`: the log window opens with focus on the sheet

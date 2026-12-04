@@ -64,9 +64,10 @@ function start(id) {
 
 export function pickBook(id) { start(id); focusPosition(); }
 
-// preventScroll: focusing must not scroll the page behind, or the screen jumps
+// focus the sheet itself, not the position field: on iPhone a focused field opens the keyboard, which covers half the
+// sheet; the steppers and shortcuts work without it, and a tap on the field still types. preventScroll: no page jump.
 function focusPosition() {
-  logForm.elements[sheet.id && isAudio(find(sheet.id)) ? 'h' : 'page']?.focus({ preventScroll: true });
+  dlgLog.focus({ preventScroll: true });
 }
 
 export function setDate(date) {
