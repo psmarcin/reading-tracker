@@ -45,8 +45,7 @@ export default async function () {
   ok('settings: Back control with the back class, edge strip on', !!$('button.back[data-act=goals-back]') && !D().getElementById('edge').hidden);
   await click('.back'); await tick(100);
   ok('settings: Back returns to Goals', W().location.hash === '#/goals' && $('h1').textContent.startsWith('Goals'), W().location.hash);
-  await click($('.ghd .edit'));
-  ok('daily card: Edit opens Settings', W().location.hash === '#/settings');
+  ok('daily card: read-only, no Edit link', !$('.ghd .edit') && !$('a[href="#/settings"]'));
   await open('#/settings'); await click('.back'); await tick(100);
   ok('settings: opened directly, Back goes to Goals', W().location.hash === '#/goals', W().location.hash);
 

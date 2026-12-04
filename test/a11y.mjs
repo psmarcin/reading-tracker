@@ -30,7 +30,7 @@ export async function a11y(browser, port) {
   const screens = [
     ['Paused-book dialog', '#/', null, (page) => page.click('[data-act=back-close]')], // the demo has a paused book due back; it opens on load
     ['Today', '#/'], ['Books', '#/shelf'], ['Goals', '#/goals'], ['Month page', '#/month/' + localDate().slice(0, 7)], ['Year page', '#/year/' + localDate().slice(0, 4)], ['Book page', '#/book/' + reading], ['Calendar', '#/calendar'],
-    ['Calendar (Books)', '#/calendar', (page) => page.click('[data-act=cal-mode][data-mode=books]')], ['Settings', '#/settings'], ['Add book', '#/add'],
+    ['Calendar (Books)', '#/calendar', (page) => page.click('[data-act=cal-mode][data-mode=books]')], ['Reading log', '#/log'], ['Settings', '#/settings'], ['Add book', '#/add'],
     ['Log sheet', '#/', (page) => page.click('[data-act=log-book]')],
   ];
   for (const scheme of ['light', 'dark']) {

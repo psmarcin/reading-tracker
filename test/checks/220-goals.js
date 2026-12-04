@@ -27,7 +27,7 @@ export default async function () {
     const rows = () => $$('.bgoals .bgrow').map((r) => r.querySelector('span').textContent);
     ok('home: both goals with counts', rows().join('|') === '2 of 3 books this month|14 of 24 this year', rows().join('|'));
     ok('home: a thin bar each, at the share done', $$('.bgoals .meter').length === 2 && $$('.bgoals .meter i').map((i) => Math.round(parseFloat(i.style.width))).join() === '67,58' && $('.bgoals .meter').getBoundingClientRect().height <= 8);
-    ok('home: progress sits under the goal card', !!($('.goal').compareDocumentPosition($('.bgoals')) & 4) && !!($('.bgoals').compareDocumentPosition($('a.add')) & 4));
+    ok('home: progress sits under the goal card', !!($('.goal').compareDocumentPosition($('.bgoals')) & 4) && !$('a.add'));
     await put([bg('a', 'Reading'), fin('f1', monthStart)], [], { bookGoals: { month: null, year: 5 } });
     ok('home: only the goal that is on', rows().join('|') === '1 of 5 this year', rows().join('|'));
     await put([bg('a', 'Reading'), fin('f1', monthStart), fin('f2', monthStart), fin('f3', monthStart), fin('f4', monthStart)], [], { bookGoals: { month: 3, year: null } });
