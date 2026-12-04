@@ -36,13 +36,13 @@ export const cover = (b, size = '') => L.coverSrc(b, covers)
   : html`<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${b.title}</span></span>`;
 // quarter-star rating (book-page-v2): each star is filled from --f (0..1) by a CSS gradient, so 4.25 shows four and a quarter
 const fill = (rating, i) => Math.max(0, Math.min(1, (rating || 0) - (i - 1)));
-const stars = (rating) => [1, 2, 3, 4, 5].map((i) => html`<i style="--f: ${fill(rating, i)}">★</i>`);
+const stars = (rating) => [1, 2, 3, 4, 5].map((i) => html`<i class="${fill(rating, i) > 0 ? 'fl' : ''}" style="--f: ${fill(rating, i)}">★</i>`);
 export const starDisplay = (rating) => html`<span class="stars qs" role="img" aria-label="${rating ? plural(rating, 'star') : 'Not rated'}">${stars(rating)}</span>`;
 export const starLine = starDisplay;
 // five whole-star buttons, then +¼ +½ +¾ on top of the whole part; the page handles data-n (whole) and data-q (quarters)
 export const rateControl = (rating, act, id = '') => {
   const whole = Math.floor(rating || 0), part = Math.round(((rating || 0) - whole) * 4);
-  return html`<div class="rate qrate" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => html`<button type="button" data-act="${act}" data-id="${id}" data-n="${n}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}"><i style="--f: ${fill(rating, n)}">★</i></button>`)}</div>
+  return html`<div class="rate qrate" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => html`<button type="button" data-act="${act}" data-id="${id}" data-n="${n}" aria-pressed="${rating === n}" aria-label="${plural(n, 'star')}"><i class="${fill(rating, n) > 0 ? 'fl' : ''}" style="--f: ${fill(rating, n)}">★</i></button>`)}</div>
     <div class="quarters" role="group" aria-label="Add a part of a star">${[[1, '+¼'], [2, '+½'], [3, '+¾']].map(([q, t]) => html`<button type="button" class="quiet" data-act="${act}" data-id="${id}" data-q="${q}" aria-pressed="${part === q}" ${whole >= 5 ? 'disabled' : ''}>${t}</button>`)}</div>
     <p class="muted ratenum">${rating ? plural(rating, 'star') : 'Not rated'}</p>`;
 };
