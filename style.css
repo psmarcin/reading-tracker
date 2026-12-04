@@ -308,8 +308,9 @@ form.inline .msg { flex-basis: 100%; }
 
 /* book detail */
 .back { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--accent-ink); font-weight: 600; }
-.dhead { display: flex; gap: 1rem; align-items: flex-end; margin: .4rem 0 1rem; }
+.dhead { display: flex; gap: 1rem; align-items: flex-start; margin: .4rem 0 1rem; }
 .dhead h1 { margin: 0 0 .3rem; font-size: 1.7rem; }
+.dhead h1.long { font-size: 1.5rem; line-height: 1.15; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { text-align: left; font-size: .8rem; font-weight: 500; color: var(--muted); padding-bottom: .3rem; }
 td { border-top: 1px solid var(--line); padding: .15rem 0; }
@@ -561,3 +562,7 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 
 /* launch-and-badge: checkbox toggle in a Settings row */
 .set input[type=checkbox] { width: 1.75rem; height: 1.75rem; min-height: 0; padding: 0; accent-color: var(--accent); }
+
+/* book-page-polish: a cover photo fills its box, whatever padding the place gives a generated cover (placed last: equal specificity, later wins) */
+.cover.photo { padding: 0; }
+.cover.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }

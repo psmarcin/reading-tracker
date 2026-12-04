@@ -20,6 +20,7 @@ const bounds = (b) => L.pageBounds(data, b, sheet.date);
 // the Minutes field: what the reader typed, else the prefill (audiobook change, book pace), else empty
 // a running timer on this book fills it until the reader types
 const minutesText = (b) => {
+  if (isAudio(b)) return ''; // audiobooks have no Minutes field: listening time is the position change
   if (sheet.touched) return sheet.minutes;
   const t = liveTimer();
   return t?.bookId === b.id ? String(L.timerMinutes(t.start, Date.now())) : String(L.prefillMinutes(data, b, sheet.date, typed(b)) ?? '');
@@ -28,6 +29,7 @@ let ticker = 0; // 1 s clock while the window shows a running timer; no re-rende
 const stopTicker = () => { clearInterval(ticker); ticker = 0; };
 function timerRow(b) {
   const t = liveTimer();
+  if (isAudio(b)) return '';
   if (!t) return b.status === 'reading' ? html`<button type="button" class="quiet timer-start" data-act="timer-start">Start timer</button>` : '';
   if (t.bookId !== b.id) return html`<p class="timer-other">Timer running on <b>${find(t.bookId).title}</b></p>`;
   return html`<div class="timer"><b class="num" id="elapsed" role="timer">${L.clockText(t.start, Date.now())}</b><span>Timer running</span><button type="button" class="quiet" data-act="timer-discard">Discard</button></div>`;
@@ -98,7 +100,7 @@ function renderSheet() {
       <button type="button" data-act="date" data-date="${t}" aria-pressed="${sheet.date === t}">Today</button>
       <label class="other${other ? ' on' : ''}"><span>${other ? fmt(sheet.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Other'}</span><input type="date" data-act="pick" aria-label="Other day" max="${t}" value="${sheet.date}"></label>
     </div>
-    ${logged ? html`<p class="logged">Logged ${dayName(sheet.date)}: ${posText(b, logged.page)}${logged.minutes == null ? '' : ' · ' + logged.minutes + ' min'}. Saving replaces the ${audio ? 'position' : 'page'} and adds the minutes.</p>` : ''}
+    ${logged ? html`<p class="logged">Logged ${dayName(sheet.date)}: ${posText(b, logged.page)}${audio || logged.minutes == null ? '' : ' · ' + logged.minutes + ' min'}. Saving replaces the ${audio ? 'position.' : 'page and adds the minutes.'}</p>` : ''}
     <div class="field"><span class="label" id="pos-label">${audio ? 'Current position' : 'Page'}</span>
       <div class="stepper pos">
       ${nudgeButton(-1, audio)}
@@ -110,7 +112,7 @@ function renderSheet() {
       </div>
     </div>
     <div class="shorts">${steps.map((n) => html`<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`)}</div>
-    <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="optional" value="${minutesText(b)}"></label>
+    ${audio ? '' : html`<label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="optional" value="${minutesText(b)}"></label>`}
     ${timerRow(b)}
     <p class="todayline" id="todayline" hidden></p>
     <p class="calc" id="calc" aria-live="polite"></p>
@@ -137,8 +139,9 @@ function todayLine(b, v) {
 function updateCalc() {
   const b = find(sheet.id);
   if (!b) return;
-  if (!sheet.touched) logForm.elements.minutes.value = minutesText(b);
-  const v = typed(b), read = v - current(b), m = int(logForm.elements.minutes.value);
+  const field = logForm.elements.minutes;
+  if (field && !sheet.touched) field.value = minutesText(b);
+  const v = typed(b), read = v - current(b), m = field ? int(field.value) : NaN;
   let text = '';
   if (!Number.isNaN(read) && read >= 0) {
     const share = L.entryProgress({ minutes: Number.isNaN(m) ? null : m }, read, b, L.goalOn(data.settings, sheet.date));
@@ -217,12 +220,13 @@ function problem(b, v, minutes) {
 function commit(b, finishing) {
   const fail = (msg) => { sheet.error = msg; updateCalc(); return false; };
   if (posEmpty(b)) return finishing ? 'same' : fail(isAudio(b) ? 'Enter where you are in the audiobook.' : 'Enter the page you reached.');
-  const v = typed(b), raw = logForm.elements.minutes.value.trim(), minutes = raw === '' ? null : int(raw);
+  const v = typed(b), raw = isAudio(b) ? '' : logForm.elements.minutes.value.trim(), minutes = raw === '' ? null : int(raw);
   const err = problem(b, v, minutes);
   if (err) return fail(err);
   if (v === current(b) && minutes == null) return finishing ? 'same' : fail('Nothing changed yet. Enter the page you reached.');
   const read = v - current(b), before = clone(data), ms = L.milestones(data, today());
-  setData(L.logEntry(data, b.id, sheet.date, v, minutes));
+  // an audiobook entry never carries minutes: the position replaces the day's (an older entry's minutes would go stale)
+  setData(isAudio(b) ? L.editEntry(data, b.id, sheet.date, v, null) : L.logEntry(data, b.id, sheet.date, v, minutes));
   save();
   return { before, ms, read };
 }

@@ -49,7 +49,7 @@ export function detail(id) {
     <label class="field" for="note">Note</label><textarea id="note" rows="4" data-act="note" data-id="${b.id}" placeholder="One note about this book">${b.note || ''}</textarea></div>` : '';
   const open = view.logOpen === b.id || view.editDay?.id === b.id;
   return html`<button type="button" class="back" data-act="book-back" data-id="${b.id}">‹ Back</button>
-    <div class="dhead">${cover(b, 'm')}<div class="who"><h1>${b.title}</h1>${b.author ? html`<p class="muted">${b.author}</p>` : ''}
+    <div class="dhead">${cover(b, 'm')}<div class="who"><h1 class="${b.title.length > 40 ? 'long' : ''}">${b.title}</h1>${b.author ? html`<p class="muted">${b.author}</p>` : ''}
       <p class="statusline"><span class="pill ${b.status}">${STATUS[b.status]}</span> ${FORMAT[b.format]}</p>
       ${b.status === 'toread' ? '' : html`<div class="meter" aria-hidden="true"><i style="width: ${b.status === 'finished' ? 100 : pct(b)}%"></i></div>`}${where}</div></div>
     ${pausenote}
@@ -62,14 +62,14 @@ export function detail(id) {
     ${b.status === 'reading' ? finishBy(b) : ''}
     ${b.status === 'toread' ? '' : html`<details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
     ${log.length ? html`<table>
-      <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
+      <thead><tr><th>Day</th><th>Page</th><th>Read</th>${audio ? '' : html`<th>Min</th>`}<th></th></tr></thead>
       <tbody>${log.map((r) => view.editDay?.id === b.id && view.editDay.date === r.date
-        ? html`<tr><td class="day">${shortDay(r.date)}</td><td colspan="3"><form class="inline" data-act="edit-day-save" data-id="${b.id}" data-date="${r.date}" novalidate>
+        ? html`<tr><td class="day">${shortDay(r.date)}</td><td colspan="${audio ? 3 : 4}"><form class="inline" data-act="edit-day-save" data-id="${b.id}" data-date="${r.date}" novalidate>
             <input name="day" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="Page reached on ${fmt(r.date)}" value="${r.page}">
             <button>Save</button><button type="button" class="quiet" data-act="edit-day-cancel">Cancel</button>
             <p class="msg" role="alert"></p></form></td></tr>`
         : html`<tr data-act="edit-day" data-id="${b.id}" data-date="${r.date}"><td class="day">${shortDay(r.date)}</td>
-          <td><button type="button" class="cell" data-act="edit-day" data-id="${b.id}" data-date="${r.date}" aria-label="Edit page for ${fmt(r.date)}">${r.page}</button></td><td>+${r.read}</td>
+          <td><button type="button" class="cell" data-act="edit-day" data-id="${b.id}" data-date="${r.date}" aria-label="Edit page for ${fmt(r.date)}">${r.page}</button></td><td>+${r.read}</td>${audio ? '' : html`<td class="mins">${r.minutes ?? ''}</td>`}
           <td><button type="button" class="x" data-act="del-entry" data-id="${b.id}" data-date="${r.date}" aria-label="Delete entry for ${fmt(r.date)}">×</button></td></tr>`)}</tbody>
     </table>` : html`<p class="muted">Nothing logged yet.</p>`}
     </details>`}
