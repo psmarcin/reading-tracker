@@ -46,10 +46,10 @@ jobs:
       # GitHub sometimes lists the just-uploaded artifact a few seconds late ("No artifacts named github-pages"):
       # one retry after a pause instead of a manual re-run.
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
       - if: steps.deployment.outcome == 'failure'
         run: sleep 30
       - id: deployment_retry
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
