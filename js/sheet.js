@@ -91,7 +91,7 @@ function renderSheet() {
   const steps = data.settings.shortcuts[audio ? 'audio' : 'book'];
   // ponytail: transparent native date input over a label, so iOS opens its own picker; no custom calendar
   logForm.innerHTML = html`<span class="grab" aria-hidden="true"></span>
-    <header>${cover(b, 's')}<div class="who"><h2 id="log-title">${b.title}</h2><small>${audio ? 'At ' + hm(base) + ' of ' + hm(b.totalPages) : 'On page ' + base + ' of ' + b.totalPages}</small></div>
+    <header><a class="who-link" href="#/book/${b.id}">${cover(b, 's')}<div class="who"><h2 id="log-title">${b.title}</h2><small>${audio ? 'At ' + hm(base) + ' of ' + hm(b.totalPages) : 'On page ' + base + ' of ' + b.totalPages}</small></div></a>
       <button type="button" class="x" data-act="sheet-close" aria-label="Close">×</button></header>
     <div class="dates" role="group" aria-label="Day to log">
       <button type="button" data-act="date" data-date="${yesterday()}" aria-pressed="${sheet.date === yesterday()}">Yesterday</button>
