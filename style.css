@@ -547,6 +547,20 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 .yfig { text-align: center; }
 .yfig .label { margin: 0; }
 .yfig .meter { height: .55rem; }
+/* month-year-stats: figures, reading vs listening bar, folded earlier months */
+.statpanel h2 { margin-top: 0; }
+.statpanel .pfig { margin: .8rem 0 1.1rem; }
+.statpanel .pfig .label { display: block; margin-top: .2rem; }
+.split { display: flex; gap: 2px; height: .7rem; margin: .7rem 0; border-radius: 1rem; overflow: hidden; background: var(--card2); }
+.split .r { background: var(--accent); }
+.split .a { background: var(--today); }
+.splitkey { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; font-size: .9rem; }
+.splitkey div { display: grid; gap: .1rem; }
+.splitkey span { color: var(--muted); }
+.splitkey b::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .4rem; border-radius: 50%; background: var(--accent); }
+.splitkey .a b::before { background: var(--today); }
+.pastmore summary { cursor: pointer; min-height: 3.2rem; display: flex; align-items: center; font-weight: 700; }
+.pastmore[open] summary { border-bottom: 1px solid var(--line); }
 .ymonth .caps { display: flex; justify-content: space-between; }
 .ygrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem .6rem; }
 .ygrid a { display: grid; gap: .3rem; min-width: 0; justify-items: start; }

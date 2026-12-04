@@ -409,6 +409,39 @@ export const pastMonths = (data, today) => {
   });
 };
 
+// {from, to} of the calendar month or year containing `date` (ponytail: the old Stats screen's day and week kinds stay gone)
+export const periodRange = (kind, date) => {
+  if (kind === 'month') { const m = date.slice(0, 7); return { from: m + '-01', to: addDays(addMonths(m, 1) + '-01', -1) }; }
+  return { from: date.slice(0, 4) + '-01-01', to: date.slice(0, 4) + '-12-31' };
+};
+
+// {date: {pages, mins, audio}}: pages and entry minutes of paper and e-books, audiobook minutes (entry minutes, else the position change)
+export const dayTotals = (data) => {
+  const days = {};
+  for (const book of data.books)
+    for (const r of bookLog(data, book)) {
+      const t = (days[r.date] ||= { pages: 0, mins: 0, audio: 0 });
+      if (book.format === 'audio') t.audio += r.minutes ?? r.read;
+      else { t.pages += r.read; t.mins += r.minutes ?? 0; }
+    }
+  return days;
+};
+
+// figures of the month or year containing `date`: pages read, minutes read, minutes listened, and the days on which each happened
+export const periodStats = (data, kind, date) => {
+  const { from, to } = periodRange(kind, date), s = { pages: 0, mins: 0, audio: 0, pageDays: 0, audioDays: 0 };
+  for (const [d, t] of Object.entries(dayTotals(data))) {
+    if (d < from || d > to) continue;
+    s.pages += t.pages; s.mins += t.mins; s.audio += t.audio;
+    if (t.pages > 0) s.pageDays++;
+    if (t.audio > 0) s.audioDays++;
+  }
+  return s;
+};
+
+// Past months list: the newest PAST_SHOWN earlier months stay visible, the rest fold away
+export const PAST_SHOWN = 6;
+
 // the year page's grid: [{ ym, books }] newest month first, finish order inside a month
 export const yearGrid = (data, year) => {
   const months = [];

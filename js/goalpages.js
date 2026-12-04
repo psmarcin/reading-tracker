@@ -23,6 +23,20 @@ const goalForm = (act, ym, value, label, cancel) => html`<form class="gform" dat
     <div class="grow"><input id="gf-${act}" name="goal" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Off" value="${value}"><button type="submit">Save</button>${cancel && html`<button type="button" class="quiet" data-act="goal-cancel">Cancel</button>`}</div>
     <p class="msg" role="alert"></p></form>`;
 
+// reading figures of a month or year (kind 'month' or 'year', date inside it) and the reading-vs-listening bar
+const statsPanel = (kind, date, title) => {
+  const s = L.periodStats(data, kind, date), sh = s.pageDays + s.audioDays;
+  return html`<section class="panel statpanel"><h2 class="label caps">${title}</h2>
+    <div class="pfig">${[[s.pages, 'pages read'], [s.mins, 'min read'], [s.audio, 'min listened']].map(([n, l]) => html`<div><b class="num">${n.toLocaleString('en-GB')}</b><span class="label">${l}</span></div>`)}</div>
+    <span class="label">Reading vs listening</span>
+    <div class="split" role="img" aria-label="Reading on ${plural(s.pageDays, 'day')}, listening on ${plural(s.audioDays, 'day')}">${sh ? html`<i class="r" style="flex: ${s.pageDays}"></i><i class="a" style="flex: ${s.audioDays}"></i>` : ''}</div>
+    <div class="splitkey"><div class="r"><b>Reading</b><span>${plural(s.pages, 'page')} · ${plural(s.pageDays, 'day')}</span></div>
+      <div class="a"><b>Listening</b><span>${s.audio} min · ${plural(s.audioDays, 'day')}</span></div></div></section>`;
+};
+
+const pastRow = (p) => html`<button type="button" class="prow" data-act="month-go" data-ym="${p.ym}"><b>${monthName(p.ym)}</b>
+        <span class="res">${p.goal ? html`<span class="num">${p.done} / ${p.goal}</span>${p.done >= p.goal && html` <span class="ok" aria-hidden="true">✓</span><span class="sr"> goal met</span>`}${p.bonus ? html` <small>+${p.bonus} bonus</small>` : ''}` : html`<span class="num">${p.done}</span> <small>no goal</small>`}</span></button>`;
+
 export function monthPage(arg) {
   const t = today(), cur = t.slice(0, 7), ym = YM.test(arg) ? arg : cur;
   const ms = L.monthSlots(data, ym, t), name = monthName(ym), past = L.pastMonths(data, t), first = past.at(-1)?.ym ?? cur;
@@ -46,8 +60,9 @@ export function monthPage(arg) {
     ${!ms.goal && n ? html`<ol class="slots plainlist">${ms.books.map((b) => html`<li class="slot full"><a href="#/book/${b.id}">${cover(b, 'slot')}<small>${b.title}</small></a></li>`)}</ol>` : ''}
     ${showForm ? goalForm('month-goal', ym, ms.goal ?? suggest ?? '', ms.goal ? 'Books to finish in ' + name : 'Set a goal for ' + name + (suggest ? ' (last goal was ' + suggest + ')' : ''), !!view.goalEdit)
       : html`<button type="button" class="quiet wide" data-act="goal-edit" data-which="month">Edit goal</button>`}
-    ${earlier.length ? html`<h2 class="label caps">Past months</h2><div class="panel list">${earlier.map((p) => html`<button type="button" class="prow" data-act="month-go" data-ym="${p.ym}"><b>${monthName(p.ym)}</b>
-        <span class="res">${p.goal ? html`<span class="num">${p.done} / ${p.goal}</span>${p.done >= p.goal && html` <span class="ok" aria-hidden="true">✓</span><span class="sr"> goal met</span>`}${p.bonus ? html` <small>+${p.bonus} bonus</small>` : ''}` : html`<span class="num">${p.done}</span> <small>no goal</small>`}</span></button>`)}</div>` : ''}`;
+    ${statsPanel('month', ym + '-01', 'Reading in ' + name)}
+    ${earlier.length ? html`<h2 class="label caps">Past months</h2><div class="panel list">${earlier.slice(0, L.PAST_SHOWN).map(pastRow)}</div>
+      ${earlier.length > L.PAST_SHOWN ? html`<details class="panel list pastmore"><summary>Earlier months (${earlier.length - L.PAST_SHOWN})</summary>${earlier.slice(L.PAST_SHOWN).map(pastRow)}</details>` : ''}` : ''}`;
 }
 
 export function yearPage(arg) {
@@ -62,6 +77,7 @@ export function yearPage(arg) {
       <p class="gline">${status}</p>
       ${y !== cy ? '' : view.goalEdit === 'year' ? goalForm('year-goal', y, goal ?? '', 'Books to finish in ' + y, true)
         : html`<button type="button" class="quiet wide" data-act="goal-edit" data-which="year">${goal ? 'Edit goal' : 'Set goal'}</button>`}</section>
+    ${statsPanel('year', y + '-01-01', 'Reading in ' + y)}
     ${grid.length ? grid.map((m) => html`<section class="ymonth"><h2 class="label caps">${fmt(m.ym + '-01', { month: 'long' })}<span>${m.books.length}</span></h2>
       <div class="ygrid">${m.books.map((b) => html`<a href="#/book/${b.id}">${cover(b)}<span class="sr">${b.title}</span>${starDisplay(b.rating)}</a>`)}</div></section>`)
       : html`<p class="empty">Nothing finished in ${y} yet.</p>`}`;

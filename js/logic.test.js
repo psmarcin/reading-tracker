@@ -888,6 +888,35 @@ test('blob accepts a month goal map, refuses a bad key or value', () => {
   }
 });
 
+test('periodRange: month lengths and year', () => {
+  assert.deepEqual(L.periodRange('month', '2026-02-10'), { from: '2026-02-01', to: '2026-02-28' });
+  assert.deepEqual(L.periodRange('month', '2028-02-10'), { from: '2028-02-01', to: '2028-02-29' }); // leap year
+  assert.deepEqual(L.periodRange('month', '2026-12-31'), { from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(L.periodRange('year', '2026-06-15'), { from: '2026-01-01', to: '2026-12-31' });
+});
+
+// paper Mon 30 pages (40 min) and Tue 5 pages, an audiobook Tue 20 min, an e-book Wed 12 pages (15 min), an audiobook in November (position change only)
+const sdata = () => mk(
+  [book({ id: 'p' }), book({ id: 'e', format: 'ebook' }), book({ id: 'u', format: 'audio', totalPages: 600 })],
+  [['p', '2026-12-07', 30, 40], ['p', '2026-12-08', 35], ['u', '2026-12-08', 25, 20], ['e', '2026-12-09', 12, 15], ['u', '2026-11-03', 25]]);
+
+test('periodStats: pages, minutes read, minutes listened and their days', () => {
+  const s = L.periodStats(sdata(), 'month', '2026-12-01');
+  assert.deepEqual(s, { pages: 47, mins: 55, audio: 20, pageDays: 3, audioDays: 1 });
+});
+
+test('periodStats: audiobook minutes fall back to the position change and never count as minutes read', () => {
+  const s = L.periodStats(sdata(), 'month', '2026-11-15');
+  assert.deepEqual(s, { pages: 0, mins: 0, audio: 25, pageDays: 0, audioDays: 1 });
+});
+
+test('periodStats: a year spans its months, another year is empty', () => {
+  const s = L.periodStats(sdata(), 'year', '2026-06-01');
+  assert.equal(s.pages, 47);
+  assert.equal(s.audioDays, 2);
+  assert.deepEqual(L.periodStats(sdata(), 'year', '2025-06-01'), { pages: 0, mins: 0, audio: 0, pageDays: 0, audioDays: 0 });
+});
+
 test('badgeCount: 1 while today is not met, 0 once it is', () => {
   assert.equal(L.badgeCount({}, '2026-12-04'), 1);
   assert.equal(L.badgeCount({ '2026-12-04': 0.5 }, '2026-12-04'), 1);
