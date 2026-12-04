@@ -42,6 +42,16 @@ export async function remove(...ids) {
   } catch { /* ponytail: an orphan entry costs a few KB */ }
 }
 
+// delete every photo (Delete all data), best effort like remove
+export async function clear() {
+  map.clear();
+  try {
+    const tx = io.db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).clear();
+    await finished(tx);
+  } catch { /* ponytail: an orphan entry costs a few KB */ }
+}
+
 // keep only the photos of these book ids (after an import or restore has been saved)
 export async function prune(ids) {
   const keep = new Set(ids);

@@ -49,6 +49,7 @@ button, .btn { display: inline-flex; align-items: center; justify-content: cente
 button.quiet, .btn.quiet { background: var(--card2); color: var(--text); }
 button.link { background: none; color: var(--accent-ink); padding: 0 .2rem; min-height: 2.75rem; font-weight: 600; }
 button.danger { background: none; color: var(--bad); font-weight: 600; }
+button.danger.wide { width: 100%; min-height: 2.75rem; background: var(--card2); }
 button:active, .btn:active { transform: scale(.98); }
 /* pressed state (needs the touchstart listener in app.js on iOS) and no accidental selection or callout on controls */
 button.card:active, .bgrow:active, .grid a:active, .plain a:active, .covers a:active, button.entry:active, button.pick:active, .opt:active, tr[data-act]:active, .back:active, nav a:active { opacity: .6; }
