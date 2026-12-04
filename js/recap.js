@@ -24,6 +24,7 @@ function celebrateDay() {
     <p class="track" aria-hidden="true">${track}</p>
     <div class="recap-actions"><button type="button" data-act="milestone-close">Tap to continue</button></div></div>`;
   dlgMile.showModal();
+  dlgMile.focus(); // the card itself, so no ring on its button
 }
 
 export function celebrate(key) {
@@ -35,6 +36,7 @@ export function celebrate(key) {
   dlgMile.innerHTML = html`<div><span class="label">Milestone</span><p class="recap-big">${big}</p><h2>${unit}</h2><p class="muted">${line}</p>
     <div class="recap-actions"><button type="button" data-act="milestone-close">Continue</button></div></div>`;
   dlgMile.showModal();
+  dlgMile.focus(); // the card itself, so no ring on its button
 }
 
 dlgMile.addEventListener('click', () => dlgMile.close()); // tap anywhere on the card
