@@ -67,7 +67,8 @@ export const clearTimer = () => { try { localStorage.removeItem(TIMER); } catch 
 // the timer, unless its book is gone or no longer being read: that one is removed
 export function liveTimer() {
   const t = timer();
-  if (t && data.books.find((b) => b.id === t.bookId)?.status !== 'reading') { clearTimer(); return null; }
+  const b = t && data.books.find((x) => x.id === t.bookId);
+  if (t && (b?.status !== 'reading' || b.format === 'audio')) { clearTimer(); return null; } // audiobooks have no timer
   return t;
 }
 

@@ -42,18 +42,18 @@ export default async function () {
   ok('audiobook: position in hours and minutes, no page field', !!sh().querySelector('[name=h]') && !!sh().querySelector('[name=m]') && !sh().querySelector('[name=page]') && sh().textContent.includes('Current position'));
   ok('audiobook shortcuts in minutes', sh().querySelector('.shorts').textContent.replace(/\s+/g, '') === '+15min+30min');
   await click('[data-act=short][data-n="30"]');
-  ok('audiobook shortcut adds to the current position', sh().querySelector('[name=h]').value === '5' && sh().querySelector('[name=m]').value === '42' && sh().querySelector('[name=minutes]').value === '30');
+  ok('audiobook shortcut adds to the current position', sh().querySelector('[name=h]').value === '5' && sh().querySelector('[name=m]').value === '42' && !sh().querySelector('[name=minutes]'));
   type('h', 16); type('m', 30); await save();
   ok('audiobook beyond the end refused', sh().open && msg().includes('16 h 10 min') && store().entries.length === 2, msg());
   type('h', 5); type('m', 37);
-  ok('audiobook minutes prefill with the change', sh().querySelector('[name=minutes]').value === '25' && calc().includes('+25 min'), calc());
-  type('minutes', 20); await save();
-  ok('audiobook saved as minutes with time spent', !sh().open && JSON.stringify(store().entries.find((e) => e.bookId === 'a' && e.date === yest)) === JSON.stringify({ bookId: 'a', date: yest, page: 337, minutes: 20 }), JSON.stringify(store().entries));
+  ok('audiobook shows the change from the position, no Minutes field', !sh().querySelector('[name=minutes]') && calc().includes('+25 min'), calc());
+  await save();
+  ok('audiobook saved as minutes of position, entry minutes null', !sh().open && JSON.stringify(store().entries.find((e) => e.bookId === 'a' && e.date === yest)) === JSON.stringify({ bookId: 'a', date: yest, page: 337, minutes: null }), JSON.stringify(store().entries));
   ok('audiobook toast in minutes', toast().textContent.includes('+25 min'), toast().textContent);
   await openBook('Short'); await setDay(yest);
   ok('audiobook placeholder shows where it stands', sh().querySelector('[name=h]').placeholder === '2' && sh().querySelector('[name=m]').placeholder === '00');
   type('h', 2); type('m', 25);
-  ok('audiobook prefill 2 h 00 to 2 h 25', sh().querySelector('[name=minutes]').value === '25');
+  ok('audiobook prefill 2 h 00 to 2 h 25: change shown, no Minutes field', !sh().querySelector('[name=minutes]') && calc().includes('+25 min'));
   await click('[data-act=sheet-close]');
 
   // the same book on the same day again
