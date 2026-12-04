@@ -99,13 +99,19 @@ let prevRoute = null;
 let lastClick = 0, uaSlid = false;
 document.addEventListener('click', () => { lastClick = Date.now(); }, true);
 addEventListener('popstate', (e) => { uaSlid = !!e.hasUAVisualTransition; });
+// The browser's own scroll restore runs on the old page before hashchange, so the book page jumped for a frame on Back.
+// The app keeps each address's scroll itself: leaving a pushed screen returns the list to where it was; everything else starts at the top.
+history.scrollRestoration = 'manual';
+const scrollOf = {};
 addEventListener('hashchange', (e) => {
   prevRoute = routeOf(e.oldURL);
+  scrollOf[e.oldURL] = scrollY;
   const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open);
   const from = routeOf(e.oldURL), to = routeOf(e.newURL);
   resetRouteView();
   for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry]) if (dlg.open) dlg.close();
-  const swap = () => { render(); scrollTo(0, 0); };
+  const y = pushed(from) && !pushed(to) ? scrollOf[e.newURL] ?? 0 : 0;
+  const swap = () => { render(); scrollTo(0, y); };
   const systemBack = uaSlid || (pushed(from) && !pushed(to) && Date.now() - lastClick > 1000);
   uaSlid = false;
   const slide = pushed(from) !== pushed(to) && !systemBack && !anyOpen && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
