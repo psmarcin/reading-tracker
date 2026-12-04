@@ -13,7 +13,7 @@ export default async function () {
   type('minutes', 45); type('page', 170);
   ok('a typed value is never overwritten', sh().querySelector('[name=minutes]').value === '45');
   type('minutes', ''); type('page', 180);
-  ok('clearing the minutes lets the pace prefill again', sh().querySelector('[name=minutes]').value === '60');
+  ok('a cleared minutes field stays empty, the pace does not refill it', sh().querySelector('[name=minutes]').value === '');
   type('page', 650); await click('[data-act=short][data-n="25"]');
   ok('shortcut clamps in the window', sh().querySelector('[name=page]').value === '662');
   await click('[data-act=sheet-close]');

@@ -177,24 +177,25 @@ function nudge(d) {
 }
 
 // press and hold repeats like an iOS stepper: one step at once, then after 400 ms every 100 ms
-let holdDelay = 0, holdRepeat = 0, byPointer = false; // byPointer: pointerdown already stepped, so its click must not
+let holdDelay = 0, holdRepeat = 0, byPointer = false, pressing = false; // byPointer: pointerdown already stepped, so its click must not
 function stopHold() { clearTimeout(holdDelay); clearInterval(holdRepeat); holdDelay = holdRepeat = 0; }
 dlgLog.addEventListener('pointerdown', (e) => {
   const el = e.target.closest('[data-act=nudge]');
   if (!el) return;
   const d = Number(el.dataset.d);
-  byPointer = true;
+  byPointer = pressing = true;
   stopHold();
   nudge(d);
   holdDelay = setTimeout(() => { holdRepeat = setInterval(() => nudge(d), 100); }, 400);
 });
-dlgLog.addEventListener('pointerup', stopHold);
-// no click follows a cancelled press or one that slid off the button
-for (const type of ['pointercancel', 'pointerleave']) dlgLog.addEventListener(type, () => { stopHold(); byPointer = false; }, true);
+dlgLog.addEventListener('pointerup', () => { pressing = false; stopHold(); });
+// no click follows a cancelled press or one that slid off the button. Only while pressed: a touch also fires pointerleave
+// after pointerup and before its click, and clearing the flag then made one tap step twice.
+for (const type of ['pointercancel', 'pointerleave']) dlgLog.addEventListener(type, () => { stopHold(); if (pressing) byPointer = false; pressing = false; }, true);
 
 dlgLog.addEventListener('input', (e) => {
   const { name, value } = e.target;
-  if (name === 'minutes') Object.assign(sheet, { minutes: value, touched: value !== '' }); // typed values are never overwritten by a prefill
+  if (name === 'minutes') Object.assign(sheet, { minutes: value, touched: true }); // once edited (cleared too), never refilled by the estimate
   else if (name === 'page') sheet.pos = value;
   else if (name === 'h' || name === 'm') sheet[name] = value;
   else return;
