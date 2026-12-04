@@ -37,7 +37,8 @@ export function addBook(id) {
       <label class="pg"${hide('pages')}>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${k === 'pages' && b ? b.totalPages : ''}"></label>
       ${time('total', 'Total duration', k === 'time' && b ? b.totalPages : null, hide('time'))}
       ${b ? '' : html`<label class="pg"${hide('pages')}><span>Current page <small>(optional, if already started)</small></span> <input name="startPage" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"></label>
-      ${time('start', 'Current position', null, hide('time'))}`}
+      ${time('start', 'Current position', null, hide('time'))}
+      <label><span>Finish by <small>(optional)</small></span> <input type="date" name="target" min="${today()}"></label>`}
       <details class="more"><summary>More options <small>Genre, Series, Source</small></summary>
         <div class="stack">
           <label>Genre <select name="genre">${opts(GENRES, b?.genre ?? '')}</select></label>
@@ -106,6 +107,9 @@ export async function saveBook(form, book) {
   };
   const err = L.validateBook(fields, book ? L.currentPage(data, book) : 0, true) || (no && !name ? 'Enter the series name.' : null);
   if (err) return setMsg(form, err);
+  const target = book ? '' : val('target'); // only the add form has it; an edit keeps the book's own
+  const targetErr = L.validateTarget(target, today());
+  if (targetErr) return setMsg(form, targetErr);
   const id = book?.id ?? crypto.randomUUID();
   // an untouched cover stays as it is; a new photo goes to IndexedDB first and the blob keeps the marker, inline only if that fails
   let cv = book?.cover ?? null;
@@ -123,7 +127,7 @@ export async function saveBook(form, book) {
     if (save() && view.draftEdited && !view.draftCover) Covers.remove(book.id);
     location.hash = '#/book/' + book.id;
   } else {
-    data.books.push(L.newBook({ id, ...fields, ...more, createdOn: today() }));
+    data.books.push(L.newBook({ id, ...fields, ...more, ...(target ? { target } : {}), createdOn: today() }));
     save();
     location.hash = '#/';
   }
