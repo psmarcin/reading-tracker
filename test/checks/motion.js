@@ -15,8 +15,11 @@ export default async function () {
   ok('slide: the push class is gone afterwards', !D().documentElement.classList.contains('push'));
   await click('.back'); await settle();
   ok('slide: Back uses a pop transition and ends on Home', n.calls === 2 && n.classes[1].includes('pop') && !!$('.dots7'), n.calls + ' ' + n.classes);
+  await go('#/book/N'); await settle(); const before = n.calls;
+  W().history.back(); await settle();
+  ok('slide: going back with no tap (system back swipe) returns without a second slide', n.calls === before && !!$('.dots7') && !D().documentElement.classList.contains('pop'), (n.calls - before) + ' ' + D().documentElement.className);
   await go('#/calendar'); await settle();
-  ok('slide: the Calendar is a tab, no transition', n.calls === 2 && txt().includes('Calendar'));
+  ok('slide: the Calendar is a tab, no transition', n.calls === before && txt().includes('Calendar'));
   ok('slide: nav and update bar have their own transition names', W().getComputedStyle($('nav')).viewTransitionName === 'nav' && W().getComputedStyle($('#update')).viewTransitionName === 'update');
   await go('#/'); await settle();
   await click('nav .fab'); const calls = n.calls;

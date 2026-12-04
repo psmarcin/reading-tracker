@@ -89,6 +89,11 @@ function pushed(route) { return ['book', 'settings', 'month', 'year'].includes(r
 // ponytail: history.length is no use (the previous entry may be another site), so Back trusts the last in-app hash change.
 // Edit, Add and book pages are not Back targets: after saving an edit, Back uses the fallback instead of reopening the form.
 let prevRoute = null;
+// A Back tap, the edge strip, tabs and links are all clicks. A pop with no click behind it came from the system back swipe,
+// which already slid the page, so the app must not slide it again (ponytail: 1 s window; hasUAVisualTransition where supported).
+let lastClick = 0, uaSlid = false;
+document.addEventListener('click', () => { lastClick = Date.now(); }, true);
+addEventListener('popstate', (e) => { uaSlid = !!e.hasUAVisualTransition; });
 addEventListener('hashchange', (e) => {
   prevRoute = routeOf(e.oldURL);
   const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open);
@@ -96,7 +101,9 @@ addEventListener('hashchange', (e) => {
   resetRouteView();
   for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry]) if (dlg.open) dlg.close();
   const swap = () => { render(); scrollTo(0, 0); };
-  const slide = pushed(from) !== pushed(to) && !anyOpen && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const systemBack = uaSlid || (pushed(from) && !pushed(to) && Date.now() - lastClick > 1000);
+  uaSlid = false;
+  const slide = pushed(from) !== pushed(to) && !systemBack && !anyOpen && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!slide) { swap(); return; }
   const root = document.documentElement, done = () => root.classList.remove('push', 'pop');
   root.classList.add(pushed(to) ? 'push' : 'pop');
