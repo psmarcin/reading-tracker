@@ -17,8 +17,8 @@ export default async function () {
   await openBook('Wind');
   ok('opened from a book: that book, no list', sh().open && sh().querySelector('h2').textContent === 'Wind' && !sh().querySelector('.picks'));
   const seq = [...sh().querySelectorAll('.dates, [name=page], .shorts, [name=minutes], #calc, [data-act=log-finish], .save')].map((e) => (e.matches('.dates') ? 'date' : e.name === 'page' ? 'page' : e.matches('.shorts') ? 'short' : e.name === 'minutes' ? 'min' : e.id === 'calc' ? 'calc' : e.matches('.save') ? 'save' : 'fin'));
-  ok('form order', seq.join() === 'date,page,short,min,calc,fin,save', seq.join());
-  ok('Finished and Save side by side, no steppers', sh().querySelector('.actions [data-act=log-finish]') && sh().querySelector('.actions .save') && !sh().querySelector('[data-n="-1"], [data-n="1"]'));
+  ok('form order', seq.join() === 'date,page,short,min,calc,save,fin', seq.join());
+  ok('Finished below Save, one column, no steppers', sh().querySelector('.actions [data-act=log-finish]') && sh().querySelector('.actions .save') && sh().querySelector('.save').getBoundingClientRect().bottom <= sh().querySelector('[data-act=log-finish]').getBoundingClientRect().top && Math.abs(sh().querySelector('.save').getBoundingClientRect().width - sh().querySelector('[data-act=log-finish]').getBoundingClientRect().width) < 2 && !sh().querySelector('[data-n="-1"], [data-n="1"]'));
   ok('day defaults by clock', pressed() === (new Date().getHours() < 12 ? 'Yesterday' : 'Today'));
   ok('no future dates', sh().querySelector('.dates input').max === today);
   ok('shortcuts from settings', sh().querySelector('.shorts').textContent.replace(/\s+/g, '') === '+10+25');

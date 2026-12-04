@@ -204,6 +204,20 @@ export const currentStreak = (days, today) => {
   return { count: n, nudge: last === addDays(today, -2) };
 };
 
+// what is still needed today, as { state, pages, minutes }: 'met' (today's goal is done), 'keep' (the run ends yesterday),
+// 'nudge' (the run ends the day before yesterday: reading today only starts a new run), 'start' (no run).
+// `goal` is dayProgress(data), `streak` the currentStreak result, `goalToday` the goal in force today.
+// Pages and minutes are alternatives (a day counts the larger share), so both are given, rounded up.
+export const streakNeed = (goal, streak, goalToday, today) => {
+  const p = goal[today] || 0;
+  if (isMet(p)) return { state: 'met', pages: 0, minutes: 0 };
+  const share = 1 - p, up = (n) => Math.ceil(n - 1e-9);
+  return {
+    state: streak.count === 0 ? 'start' : streak.nudge ? 'nudge' : 'keep',
+    pages: up(share * goalToday.pages), minutes: up(share * goalToday.minutes),
+  };
+};
+
 export const longestStreak = (days) => {
   let best = 0, run = 0, prev = null;
   for (const d of countingDays(days)) {
@@ -421,15 +435,19 @@ export const bookGoalProgress = (data, today) => {
   };
 };
 
-// what a reading book with a target needs per day (pages, or minutes for audio) counting today and the target day;
-// null without a target, when not reading or with nothing left; { passed: true } once the target day is gone
+// what a reading book with a target needs per day (pages, or minutes for audio) counting today and the target day.
+// Measured from the start of the day (the last position logged before today, else the start page), so the amount
+// does not fall as the reader logs today. { need, read, done, days, left }: `read` is today's progress so far.
+// null without a target, when not reading or with nothing left at the start of the day;
+// { passed: true } once the target day is gone and the book is not at its end
 export const paceNeeded = (data, book, today) => {
   if (book.status !== 'reading' || !book.target) return null;
-  const left = book.totalPages - currentPage(data, book);
+  if (book.target < today) return currentPage(data, book) >= book.totalPages ? null : { passed: true };
+  const from = pageBounds(data, book, today).min, left = book.totalPages - from;
   if (left <= 0) return null;
-  if (book.target < today) return { passed: true };
-  const days = diffDays(today, book.target) + 1;
-  return { perDay: Math.ceil(left / days), days, left };
+  const days = diffDays(today, book.target) + 1, need = Math.ceil(left / days);
+  const read = Math.max(0, currentPage(data, book) - from);
+  return { need, read, done: read >= need, days, left };
 };
 
 // null when fine (an empty value clears the target), otherwise a message for the reader

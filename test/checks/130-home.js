@@ -9,19 +9,19 @@ export default async function () {
 
   // Currently Reading: row, order, estimate
   await seed([bk('a', 'Older'), bk('b', 'Newer')], [{ bookId: 'a', date: iso(-3), page: 40 }, { bookId: 'b', date: iso(-1), page: 30 }]);
-  ok('row: two books, most recently logged first', $$('.rail button.card').length === 2 && $('.rail button.card b').textContent === 'Newer', $('.rail').textContent);
-  ok('row: sideways and snapping', W().getComputedStyle($('.rail')).overflowX === 'auto' && W().getComputedStyle($('.rail')).scrollSnapType.includes('x'));
-  ok('row: card shows format and percent', $('.rail .card').textContent.includes('Paper') && $('.rail .card').textContent.includes('6%'), $('.rail .card').textContent);
+  ok('row: two books, most recently logged first', $$('.reading button.row').length === 2 && $('.reading button.row b').textContent === 'Newer', $('.reading').textContent);
+  ok('rows: stacked vertically, full width', $$('.reading .row')[1].getBoundingClientRect().top >= $$('.reading .row')[0].getBoundingClientRect().bottom && $('.reading .row').getBoundingClientRect().width > W().innerWidth * 0.8 && !$('.rail'));
+  ok('rows: position and percent', $('.reading .row .pos').textContent === 'p. 30 of 500' && $('.reading .row').textContent.includes('6%'), $('.reading .row').textContent);
   const pos = (x, y) => { const a = $(x), b = $(y); if (!a || !b) throw new Error('missing ' + (a ? y : x)); return !!(a.compareDocumentPosition(b) & 4); };
-  ok('home order: row, goal card, add book', pos('.rail', '.goal') && pos('.goal', 'a.add') && $('a.add').textContent.trim() === '+ Add book' && !$('.hero, .tiles'));
-  await click('.rail button.card');
+  ok('home order: streak card, reading rows, add book', pos('.goal', '.reading') && pos('.reading', 'a.add') && $('a.add').textContent.trim() === '+ Add book' && !$('.hero, .tiles'));
+  await click('.reading button.row');
   ok('card opens that book\'s log window', sh().open && sh().querySelector('h2').textContent === 'Newer'); await click('[data-act=sheet-close]');
   await seed([bk('e', 'Paced', { totalPages: 554 })], days('e', 14, 25));
-  ok('estimate shown', $('.rail .card small').textContent === '204 left · about 9 days', $('.rail .card small').textContent);
+  ok('estimate shown', $('.reading .row small.est').textContent === '204 left · about 9 days', $('.reading .row small.est').textContent);
   await seed([bk('n', 'Quiet')], [{ bookId: 'n', date: iso(-20), page: 40 }]);
-  ok('no recent reading: pages left, no estimate', $('.rail .card small').textContent === '460 left', $('.rail .card small').textContent);
+  ok('no recent reading: pages left, no estimate', $('.reading .row small.est').textContent === '460 left', $('.reading .row small.est').textContent);
   await seed([bk('au', 'Listen', { format: 'audio', totalPages: 600 })], [{ bookId: 'au', date: iso(-1), page: 100 }]);
-  ok('audiobook card: format and time left', $('.rail .card').textContent.includes('Audiobook') && $('.rail .card small').textContent.startsWith('8 h 20 min left'), $('.rail .card').textContent);
+  ok('audiobook row: position and time left', $('.reading .row .pos').textContent === '1 h 40 min of 10 h 00 min' && $('.reading .row small.est').textContent.startsWith('8 h 20 min left'), $('.reading .row').textContent);
 
   // goal card
   await seed([bk('g', 'Goal')], days('g', 5, 10, -6));
@@ -37,7 +37,7 @@ export default async function () {
   ok('audiobooks are not pages: stats week total', [...$$('.lines > div')].some((r) => r.textContent.replace(/\s+/g, ' ').trim() === 'Pages this week20') && L.pagesByDay(store())[today] === 20);
   await go('#/');
   await seed([], []);
-  ok('no books: welcome and goal card, no row', !$('.rail') && !!$('.goal') && txt().includes('Start with one book'));
+  ok('no books: welcome and goal card, no row', !$('.reading') && !!$('.goal') && txt().includes('Start with one book'));
 
   // navigation
   const fab = $('nav .fab').getBoundingClientRect();

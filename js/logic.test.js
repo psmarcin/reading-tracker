@@ -635,16 +635,57 @@ test('book goal progress: off when missing or null', () => {
 test('pace needed per day', () => {
   const d = mk([book({ id: 'a', totalPages: 662, target: '2026-12-19' })], [['a', '2026-12-09', 482]]);
   const b = d.books[0];
-  assert.deepEqual(L.paceNeeded(d, b, T), { perDay: 18, days: 10, left: 180 }); // 10 days counting today
-  assert.equal(L.paceNeeded(d, { ...b, target: T }, T).perDay, 180); // target today: one day
-  assert.equal(L.paceNeeded(d, { ...b, target: '2026-12-20' }, T).perDay, 17); // 180 / 11 rounds up
+  assert.deepEqual(L.paceNeeded(d, b, T), { need: 18, read: 0, done: false, days: 10, left: 180 }); // 10 days counting today
+  assert.equal(L.paceNeeded(d, { ...b, target: T }, T).need, 180); // target today: one day
+  assert.equal(L.paceNeeded(d, { ...b, target: '2026-12-20' }, T).need, 17); // 180 / 11 rounds up
   assert.deepEqual(L.paceNeeded(d, { ...b, target: '2026-12-09' }, T), { passed: true });
   assert.equal(L.paceNeeded(d, { ...b, target: null }, T), null);
   assert.equal(L.paceNeeded(d, { ...b, status: 'paused' }, T), null);
   assert.equal(L.paceNeeded(d, { ...b, status: 'finished', target: '2026-12-09' }, T), null); // finished is never "passed"
   assert.equal(L.paceNeeded(mk([b], [['a', '2026-12-09', 662]]), b, T), null); // nothing left
+  assert.equal(L.paceNeeded(mk([b], [['a', '2026-12-09', 662]]), { ...b, target: '2026-12-09' }, T), null); // passed, but at the end
   const au = book({ id: 'u', format: 'audio', totalPages: 600, target: '2026-12-19' });
-  assert.equal(L.paceNeeded(mk([au], [['u', '2026-12-09', 300]]), au, T).perDay, 30); // minutes
+  assert.equal(L.paceNeeded(mk([au], [['u', '2026-12-09', 300]]), au, T).need, 30); // minutes
+});
+
+test('pace needed: stable through the day, done when reached', () => {
+  const b = book({ id: 'a', totalPages: 662, target: '2026-12-19' });
+  const before = L.paceNeeded(mk([b], [['a', '2026-12-09', 482]]), b, T);
+  const after = L.paceNeeded(mk([b], [['a', '2026-12-09', 482], ['a', T, 490]]), b, T);
+  assert.deepEqual([after.need, after.left, after.days], [before.need, before.left, before.days]);
+  assert.deepEqual([after.read, after.done], [8, false]);
+  const done = L.paceNeeded(mk([b], [['a', '2026-12-09', 482], ['a', T, 500]]), b, T);
+  assert.deepEqual([done.need, done.read, done.done], [18, 18, true]);
+  assert.equal(L.paceNeeded(mk([b], [['a', '2026-12-09', 482], ['a', T, 600]]), b, T).done, true); // more than needed
+  // finishing the book today keeps the row (the start of the day had pages left)
+  assert.equal(L.paceNeeded(mk([b], [['a', '2026-12-09', 482], ['a', T, 662]]), b, T).done, true);
+});
+
+test('pace needed: next day and backfilled yesterday', () => {
+  const b = book({ id: 'a', totalPages: 662, target: '2026-12-19' });
+  // read 30 yesterday: today's need falls, because today starts further on (150 left over 10 days)
+  const next = L.paceNeeded(mk([b], [['a', '2026-12-09', 482], ['a', '2026-12-10', 512]]), b, '2026-12-11');
+  assert.deepEqual([next.need, next.read, next.days, next.left], [17, 0, 9, 150]);
+  // an entry backfilled for yesterday moves the start of today
+  const back = L.paceNeeded(mk([b], [['a', '2026-12-09', 482], ['a', '2026-12-09', 512]]), b, T);
+  assert.equal(back.left, 150);
+  const audio = book({ id: 'u', format: 'audio', totalPages: 600, target: '2026-12-19' });
+  const au = L.paceNeeded(mk([audio], [['u', '2026-12-09', 300], ['u', T, 320]]), audio, T);
+  assert.deepEqual([au.need, au.read, au.done], [30, 20, false]);
+});
+
+test('streak need: met, keep, nudge, start', () => {
+  const g = { pages: 10, minutes: 10 };
+  const run = (days, today = T) => L.streakNeed(days, L.currentStreak(days, today), g, today);
+  assert.deepEqual(run({ '2026-12-09': 1, [T]: 1 }), { state: 'met', pages: 0, minutes: 0 });
+  assert.deepEqual(run({ '2026-12-09': 1, [T]: 1.7 }).state, 'met'); // over 100 percent
+  assert.deepEqual(run({ '2026-12-08': 1, '2026-12-09': 1 }), { state: 'keep', pages: 10, minutes: 10 });
+  assert.deepEqual(run({ '2026-12-09': 1, [T]: 0.7 }), { state: 'keep', pages: 3, minutes: 3 }); // 0.3 x 10, rounded up
+  assert.deepEqual(run({ '2026-12-09': 1, [T]: 0.64 }), { state: 'keep', pages: 4, minutes: 4 }); // 3.6 rounds up
+  assert.equal(run({ '2026-12-08': 1 }).state, 'nudge');
+  assert.equal(run({ '2026-12-05': 1 }).state, 'start');
+  assert.equal(run({}).state, 'start');
+  assert.deepEqual(run({ '2026-12-05': 1, [T]: 0.5 }), { state: 'start', pages: 5, minutes: 5 });
 });
 
 test('target validation', () => {
