@@ -104,11 +104,21 @@ function renderSheet() {
     <div class="shorts">${steps.map((n) => html`<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`)}</div>
     <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${minutesText(b)}"></label>
     ${timerRow(b)}
+    <p class="todayline" id="todayline" hidden></p>
     <p class="calc" id="calc" aria-live="polite"></p>
     <p class="msg" role="alert">${sheet.error}</p>
-    <div class="actions"><button type="button" class="quiet" data-act="log-finish">Finished</button><button class="save">Save</button></div>`;
+    <div class="actions"><button class="save">Save</button><button type="button" class="quiet" data-act="log-finish">Finished this book</button></div>`;
   updateCalc();
   if (liveTimer()?.bookId === b.id) ticker = setInterval(tickTimer, 1000);
+}
+
+// a book with a Finish by target: today's progress against the daily need, previewing what the typed position adds
+function todayLine(b, v) {
+  const el = logForm.querySelector('#todayline'), p = sheet.date === today() ? L.paceNeeded(data, b, today()) : null;
+  el.hidden = !p || !!p.passed;
+  if (el.hidden) return;
+  const from = L.pageBounds(data, b, today()).min, read = Number.isNaN(v) ? p.read : Math.max(0, v - from);
+  el.innerHTML = html`Today <b>${read} / ${p.need}</b> ${isAudio(b) ? 'min' : p.need === 1 ? 'page' : 'pages'} to stay on track for ${fmt(b.target, { day: 'numeric', month: 'short' })}`;
 }
 
 // everything that follows the typed values, without redrawing (the keyboard stays up)
@@ -123,6 +133,7 @@ function updateCalc() {
     text = (read === 0 ? 'No change' : '+' + (isAudio(b) ? read + ' min' : plural(read, 'page'))) + ' · adds ' + Math.round(share * 100) + '% of the goal';
   }
   logForm.querySelector('#calc').textContent = text;
+  todayLine(b, v);
   logForm.querySelector('.msg').textContent = sheet.error;
 }
 

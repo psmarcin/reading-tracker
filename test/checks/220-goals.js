@@ -39,8 +39,9 @@ export default async function () {
     // Finish by
     const ahead = L.addDays(today, 9), pass = L.addDays(today, -1);
     await put([bg('a', 'Targeted', { totalPages: 300, target: ahead }), bg('c', 'Plain')], [{ bookId: 'a', date: yest, page: 120 }]);
-    ok('home card: daily amount to the date', $$('.rail .card').find((c) => c.textContent.includes('Targeted')).querySelector('.need').textContent === '18 pages a day to finish by ' + new Date(ahead + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), $('.rail').textContent);
-    ok('home card: none without a target', !$$('.rail .card').find((c) => c.textContent.includes('Plain')).querySelector('.need'));
+    const row = (name) => $$('.reading .row').find((c) => c.querySelector('.title').textContent.includes(name));
+    ok('home row: today against the daily amount, to the date', row('Targeted').querySelector('.status').textContent.replace(/\s+/g, ' ').trim() === 'Today 0 / 18 pages · by ' + new Date(ahead + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), $('.reading').textContent);
+    ok('home row: no target, nothing logged today, no status line', !row('Plain').querySelector('.status'));
     await go('#/book/a');
     ok('book page: shows Finish by and the amount', $('#target').value === ahead && $('#need').textContent.startsWith('18 pages a day to finish by'), $('#need')?.textContent);
     ok('book page: date input is today or later and 44px', $('#target').min === today && $('#target').getBoundingClientRect().height >= 44);
@@ -55,10 +56,10 @@ export default async function () {
     ok('clear: no target, no amount', !('target' in store().books.find((b) => b.id === 'c')) && !$('#need') && L.validateBlob(store()) === null);
     // target today, audiobook, passed, other statuses
     await put([bg('t', 'Today', { target: today }), bg('u', 'Listen', { format: 'audio', totalPages: 600, target: ahead })], [{ bookId: 'u', date: yest, page: 300 }]);
-    ok('target today: all that is left', $$('.rail .card').find((c) => c.textContent.includes('Today')).querySelector('.need').textContent.startsWith('300 pages a day'), $('.rail').textContent);
-    ok('audiobook: minutes a day', $$('.rail .card').find((c) => c.textContent.includes('Listen')).querySelector('.need').textContent.startsWith('30 min a day to finish by'));
+    ok('target today: all that is left', row('Today').querySelector('.status').textContent.includes('0 / 300 pages'), $('.reading').textContent);
+    ok('audiobook: minutes a day', row('Listen').querySelector('.status').textContent.includes('Today 0 / 30 min'));
     await put([bg('p', 'Late', { target: pass })], []);
-    ok('target passed: neutral wording on card and page', $('.rail .need').textContent === 'Target passed'); await go('#/book/p');
+    ok('target passed: neutral wording on card and page', $('.reading .status').textContent.trim() === 'Target passed'); await go('#/book/p');
     ok('target passed on the page', $('#need').textContent === 'Target passed' && $('#target').value === pass);
     await put([bg('z', 'Paused', { status: 'paused', target: ahead }), bg('r', 'Read', { status: 'finished', finishedOn: yest, target: pass })], []);
     await go('#/book/z'); ok('paused book: no Finish by', !$('#target') && !$('#need'));
