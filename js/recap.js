@@ -7,19 +7,39 @@ import { today, html, find, clone, cover, rateControl, render, showToast, view }
 export const dlgMile = document.getElementById('milestone');
 
 const MILESTONE_TEXT = {
-  streak: (n) => [n, 'days in a row', { 7: 'A whole week of reading.', 30: 'A month without missing a day.', 100: 'A hundred days. Remarkable.', 365: 'A full year, every single day.' }[n]],
+  streak: (n) => [n, 'days in a row', L.STREAK_LINES[n]],
   pages: (n) => [n.toLocaleString('en-GB'), 'pages read', 'Counted since you started tracking.'],
   books: (n) => [n, 'books this year', n === 10 ? 'Double digits.' : 'What a year.'],
 };
 
+// full-screen card for today's goal: the flame, the streak after this save, a four-day track (ponytail: own CSS confetti, no library)
+const FLAME = html`<svg class="flame" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 6C54 30 82 44 82 76 82 100 68 114 50 114 32 114 18 100 18 76 18 58 28 50 34 38 36 48 42 52 46 52 44 36 44 20 50 6Z" fill="var(--accent-big-card)"/><path d="M50 112C38 112 32 102 32 92 32 80 42 74 46 62 56 72 68 80 68 92 68 102 62 112 50 112Z" fill="var(--star)"/></svg>`;
+function celebrateDay() {
+  const n = L.currentStreak(L.dayProgress(data), today()).count;
+  const track = [n - 1, n, n + 1, n + 2].filter((d) => d > 0).map((d) => html`<i class="${d < n ? 'done' : d === n ? 'done now' : ''}">${d}</i>`);
+  dlgMile.setAttribute('aria-label', 'Streak');
+  dlgMile.innerHTML = html`<div><span class="confetti" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => html`<b style="--i:${i}"></b>`)}</span>
+    ${FLAME}<p class="recap-big pop">${n}</p><h2>${n === 1 ? 'day streak' : 'days in a row'}</h2>
+    <p class="muted">Today's goal reached${L.STREAK_LINES[n] ? ' · ' + L.STREAK_LINES[n] : ''}</p>
+    <p class="track" aria-hidden="true">${track}</p>
+    <div class="recap-actions"><button type="button" data-act="milestone-close">Tap to continue</button></div></div>`;
+  dlgMile.showModal();
+  dlgMile.focus(); // the card itself, so no ring on its button
+}
+
 export function celebrate(key) {
   if (!key) return;
+  dlgMile.setAttribute('aria-label', 'Milestone');
+  if (key.startsWith('day:')) return celebrateDay();
   const [kind, ...rest] = key.split(':');
   const [big, unit, line] = MILESTONE_TEXT[kind](Number(rest.at(-1)));
   dlgMile.innerHTML = html`<div><span class="label">Milestone</span><p class="recap-big">${big}</p><h2>${unit}</h2><p class="muted">${line}</p>
     <div class="recap-actions"><button type="button" data-act="milestone-close">Continue</button></div></div>`;
   dlgMile.showModal();
+  dlgMile.focus(); // the card itself, so no ring on its button
 }
+
+dlgMile.addEventListener('click', () => dlgMile.close()); // tap anywhere on the card
 
 // --- finish sheet: rating, note and date on one bottom sheet ---
 
@@ -67,7 +87,7 @@ export const actions = {
     save();
     // queue before closing: the sheet's close handler shows whatever is pending
     const reached = L.crossed(ms, L.milestones(data, today()));
-    if (reached && (!view.recapPending || view.recapPending.startsWith('pages') || reached.startsWith('books'))) view.recapPending = reached;
+    if (reached && (!view.recapPending || view.recapPending.startsWith('pages') || reached.startsWith('books') || (reached.startsWith('day') && !view.recapPending.startsWith('books')))) view.recapPending = reached;
     dlgRecap.close();
     render();
     showToast('Added to Books · ' + b.title, before);

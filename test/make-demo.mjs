@@ -130,7 +130,7 @@ must(new Set(data.books.map((b) => b.format)).size === 3, 'formats');
 must(['reading', 'finished', 'paused', 'dnf'].every((s) => data.books.some((b) => b.status === s)), 'statuses');
 must(L.returnPaused(data, today).returned.join() === 'nawy', 'paused book is not due today');
 const afterLog = L.logEntry(data, 'klar', today, L.currentPage(data, book('klar')) + 20, 25);
-must(L.crossed(L.milestones(data, today), L.milestones(afterLog, today)) === 'streak:30', 'logging today does not reach 30 days');
+must(L.crossed(L.milestones(data, today), L.milestones(afterLog, today)) === 'day:' + today && L.currentStreak(L.dayProgress(afterLog), today).count === 30, 'logging today does not reach 30 days'); // the day card carries the 30-day line
 const afterFinish = L.setStatus(L.logEntry(afterLog, 'wied', today, wiedBook.totalPages, 20), 'wied', 'finished', today);
 must(L.crossed(L.milestones(afterLog, today), L.milestones(afterFinish, today)) === 'books:' + year + ':10', 'finishing does not give the 10th book');
 
