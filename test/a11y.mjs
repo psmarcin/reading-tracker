@@ -21,8 +21,8 @@ export async function a11y(browser, port) {
   const out = [], blob = demoBlob(), reading = JSON.parse(blob).books.find((b) => b.status === 'reading').id;
   const screens = [
     ['Paused-book dialog', '#/', null, (page) => page.click('[data-act=back-close]')], // the demo has a paused book due back; it opens on load
-    ['Today', '#/'], ['Shelf', '#/shelf'], ['Book page', '#/book/' + reading], ['Stats', '#/stats'],
-    ['Reading log', '#/log'], ['Settings', '#/settings'], ['Add book', '#/add'],
+    ['Today', '#/'], ['Shelf', '#/shelf'], ['Book page', '#/book/' + reading], ['Calendar', '#/calendar'],
+    ['Calendar (Books)', '#/calendar', (page) => page.click('[data-act=cal-mode][data-mode=books]')], ['Settings', '#/settings'], ['Add book', '#/add'],
     ['Log sheet', '#/', (page) => page.click('[data-act=log-book]')],
   ];
   for (const scheme of ['light', 'dark']) {

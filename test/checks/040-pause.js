@@ -55,7 +55,7 @@ export default async function () {
   localStorage.setItem('reading-tracker', JSON.stringify(paused([['p1', 'Back One', L.addDays(today, -1)], ['p2', 'Back Two', today], ['p3', 'Away', L.addDays(today, 3)]]))); await open('#/');
   ok('Several at once: one message names both', dlg('back').open && dlg('back').querySelectorAll('.backlist div').length === 2 && dlg('back').textContent.includes('2 paused books are back') && dlg('back').textContent.includes('Back One') && dlg('back').textContent.includes('Back Two') && $$('button.book').length === 2, dlg('back').textContent);
   await click('[data-act=back-close]');
-  await go('#/stats'); await go('#/');
+  await go('#/calendar'); await go('#/');
   ok('no message when nothing returned', !dlg('back').open);
   localStorage.setItem('reading-tracker', JSON.stringify(paused([['p1', 'Forever', null]]))); await open('#/');
   const old = JSON.parse(localStorage.getItem('reading-tracker')); old.books[0].statusLog[0].on = L.addDays(today, -90); localStorage.setItem('reading-tracker', JSON.stringify(old)); await open('#/');

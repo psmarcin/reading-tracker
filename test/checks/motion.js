@@ -8,15 +8,15 @@ export default async function () {
   await seedV();
   const supported = !!D().startViewTransition, n = spy();
   ok('slide: view transitions are available in this browser', supported);
-  await go('#/shelf'); await settle(); await go('#/stats'); await settle(); await go('#/');
+  await go('#/shelf'); await settle(); await go('#/calendar'); await settle(); await go('#/');
   ok('slide: tab switches render at once, no transition', n.calls === 0 && !!$('.dots7'), String(n.calls));
   await go('#/book/N'); await settle();
   ok('slide: opening a book uses one push transition and ends on the book page', n.calls === 1 && n.classes[0].includes('push') && txt().includes('Slide book') && !!$('.back'), n.calls + ' ' + n.classes);
   ok('slide: the push class is gone afterwards', !D().documentElement.classList.contains('push'));
   await click('.back'); await settle();
   ok('slide: Back uses a pop transition and ends on Home', n.calls === 2 && n.classes[1].includes('pop') && !!$('.dots7'), n.calls + ' ' + n.classes);
-  await go('#/log'); await settle();
-  ok('slide: the Reading log slides in too', n.calls === 3 && txt().includes('Reading log'));
+  await go('#/calendar'); await settle();
+  ok('slide: the Calendar is a tab, no transition', n.calls === 2 && txt().includes('Calendar'));
   ok('slide: nav and update bar have their own transition names', W().getComputedStyle($('nav')).viewTransitionName === 'nav' && W().getComputedStyle($('#update')).viewTransitionName === 'update');
   await go('#/'); await settle();
   await click('nav .fab'); const calls = n.calls;

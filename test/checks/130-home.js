@@ -33,8 +33,8 @@ export default async function () {
   ok('home tiles: 60% and a 12-day streak', $('.ring b').textContent === '60%' && $('.streak b').textContent === '12' && $('.counted').textContent === '6 pages', $('.goal').textContent);
   await seed([bk('p', 'Paper'), bk('au', 'Listen', { format: 'audio', totalPages: 600 })], [{ bookId: 'p', date: iso(0), page: 20 }, { bookId: 'au', date: iso(0), page: 30 }]);
   ok('audiobooks are not pages: home shows both measures apart', $('.counted').textContent === '20 pages · 30 min audio', $('.counted').textContent);
-  await go('#/stats');
-  ok('audiobooks are not pages: stats week total', [...$$('.lines > div')].some((r) => r.textContent.replace(/\s+/g, ' ').trim() === 'Pages this week20') && L.pagesByDay(store())[today] === 20);
+  await go('#/calendar');
+  ok('audiobooks are not pages: the day panel shows pages and minutes apart', $('.dayp').textContent.includes('+20 pages') && $('.dayp').textContent.includes('+30 min listened') && L.pagesByDay(store())[today] === 20, $('.dayp')?.textContent);
   await go('#/');
   await seed([], []);
   ok('no books: welcome and goal card, no row', !$('.reading') && !!$('.goal') && txt().includes('Start with one book'));
@@ -75,8 +75,8 @@ export default async function () {
   W().navigator.canShare = () => true; W().navigator.share = async () => {};
   await click('#app [data-act=export]'); await tick(60);
   ok('export from settings: last backup today', localStorage.getItem('reading-tracker-exported') === today && txt().includes('Last backup today'));
-  await go('#/stats');
-  ok('stats no longer holds backup', !txt().includes('Backup') && !$('[data-act=import]'));
+  await go('#/calendar');
+  ok('calendar does not hold backup', !txt().includes('Backup') && !$('[data-act=import]'));
   // the book page has no Log a day, whatever its status (logging stays on Today and the + button)
   {
     const base = store(), bk = base.books.find((x) => x.status === 'reading') || base.books[0];

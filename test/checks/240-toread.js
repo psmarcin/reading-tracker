@@ -61,8 +61,8 @@ export default async function () {
     await click('[data-act=sheet-close]');
     const withoutT = v2([mkT('r1', 'Reading A', 'Ann'), mkT('r2', 'Reading B', 'Bob')], [{ bookId: 'r1', date: yest, page: 40 }]);
     ok('to read: goals, streaks and totals come out the same with and without it', JSON.stringify(L.dayProgress(store(), today)) === JSON.stringify(L.dayProgress(withoutT, today)) && JSON.stringify(L.pagesByDay(store())) === JSON.stringify(L.pagesByDay(withoutT)) && JSON.stringify(L.milestones(store(), today)) === JSON.stringify(L.milestones(withoutT, today)) && JSON.stringify(L.yearSummary(store(), today.slice(0, 4))) === JSON.stringify(L.yearSummary(withoutT, today.slice(0, 4))));
-    await go('#/stats');
-    ok('to read: Stats does not mention it', !txt().includes('Pile One'));
+    await go('#/calendar');
+    ok('to read: Calendar does not mention it', !txt().includes('Pile One'));
     await go('#/book/t1');
     ok('to read: the timer cannot run on it (no log button, liveTimer needs reading)', !$('[data-act=log-book]') && !$('[data-act=timer-start]'));
     ok('to read: an export with the status imports (valid) and old blobs stay valid', L.validateBlob(store()) === null && L.validateBlob(withoutT) === null);

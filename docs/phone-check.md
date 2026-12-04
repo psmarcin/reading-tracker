@@ -5,7 +5,7 @@ twice so the new version is running. Tick each line; anything wrong becomes a ne
 
 ## Feel (native-feel)
 - [ ] Swipe down closes each sheet (log, entry edit, pause)
-- [ ] Swipe from the left edge goes back on a book page and the Reading log
+- [ ] Swipe from the left edge goes back on a book page
 - [ ] Buttons dim while pressed
 - [ ] Opening a book slides in, Back slides out
 - [ ] Larger text size in iOS settings makes the app text larger

@@ -25,7 +25,7 @@ export default async function () {
   ok('hero: audiobooks only: minutes', line() === '3 min keeps your streak', line());
   await put([bg('a', 'Paper'), bg('u', 'Listen', { format: 'audio', totalPages: 600 })], run('a', 3, yest));
   ok('hero: mixed formats: both', line() === '10 pages or 10 min keeps your streak', line());
-  ok('hero: top still links to the reading log', $('a.gtop').getAttribute('href') === '#/log' && $$('.dots7 .dot').length === 7);
+  ok('hero: top links to the Calendar', $('a.gtop').getAttribute('href') === '#/calendar' && $$('.dots7 .dot').length === 7);
 
   // the daily need stays put while the reader logs today
   const ahead = L.addDays(today, 9);

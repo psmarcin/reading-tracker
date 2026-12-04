@@ -60,17 +60,14 @@ export default async function () {
   // an imported id with quotes and markup stays inert text
   const evil = 'x" onfocus="window.__pwn=1" data-x="<b>';
   seedQ([bq(evil, 'Evil id')], [{ bookId: evil, date: yest, page: 50 }]);
-  for (const h of ['#/', '#/shelf', '#/log', '#/stats']) {
-    await open(h); const ids = $$('[data-id]').map((e) => e.dataset.id);
+  for (const h of ['#/', '#/shelf', '#/calendar']) {
+    await open(h);
+    if (h === '#/calendar' && $('[data-act=cal-day][data-date="' + yest + '"]')) await click('[data-act=cal-day][data-date="' + yest + '"]'); // the odd id's entry is on yesterday
+    const ids = $$('[data-id]').map((e) => e.dataset.id);
     ok('quality: the odd id renders as plain text on ' + h, !$('[onfocus]') && !$('[data-x]') && ids.every((i) => i === evil), ids.join('|'));
   }
   await open('#/shelf'); const lnk = $$('a[href^="#/book/"]')[0]; ok('quality: the shelf link carries the whole id', !lnk || decodeURIComponent(lnk.getAttribute('href')).includes(evil) || lnk.getAttribute('href') === '#/book/' + evil, lnk?.getAttribute('href'));
   await open('#/book/' + encodeURIComponent(evil)); await tick(100);
   ok('quality: the odd id book page renders without injected attributes', !$('[onfocus]') && !$('[data-x]'), D().body.innerHTML.slice(0, 200));
 
-  // Back from the Reading log uses the previous in-app screen
-  seedQ([bq('Q3', 'Logged')], [{ bookId: 'Q3', date: yest, page: 50 }]); await open('#/settings'); await go('#/log'); await click('[data-act=log-back]'); await tick(150);
-  ok('quality: Back from the log returns to the screen it was opened from', W().location.hash === '#/settings', W().location.hash);
-  await open('#/log'); await click('[data-act=log-back]'); await tick(150);
-  ok('quality: Back from a log opened directly goes to Stats', W().location.hash === '#/stats', W().location.hash);
 }

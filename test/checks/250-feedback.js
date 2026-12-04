@@ -25,8 +25,8 @@ export default async function () {
     await click('[data-act=recap-done]');
     ok('finish rest: saves an entry at the total on the finish day', store().books[0].status === 'finished' && store().books[0].finishedOn === today && store().entries.some((e) => e.bookId === 'w' && e.date === today && e.page === 662) && store().entries.length === 2, JSON.stringify(store().entries));
     ok('finish rest: today shows 22 pages and the goal is met', L.countedOn(store(), today).pages === 22 && L.dayProgress(store())[today] >= 1, JSON.stringify(L.countedOn(store(), today)));
-    await go('#/stats'); await click('[data-act=period][data-kind=day]');
-    ok('finish rest: Stats Day shows 22 pages', txt().includes('22'), txt().slice(0, 400));
+    await go('#/calendar');
+    ok('finish rest: the Calendar day panel shows 22 pages', $('.dayp').textContent.includes('+22 pages'), txt().slice(0, 400));
     // already at the total: no second entry
     await seedF([mkF('w', 'Wind')], [{ bookId: 'w', date: yest, page: 662 }]);
     await finishToday('w');
@@ -42,10 +42,8 @@ export default async function () {
     await seedF([mkR('N', 'Slide book'), mkR('P', 'Pauser', { status: 'paused' })], [{ bookId: 'N', date: yest, page: 60 }]);
     await go('#/shelf'); await go('#/book/N'); await click('.back'); await tick(100);
     ok('back: Shelf -> book -> Back shows the Shelf', W().location.hash === '#/shelf' && txt().includes('Shelf'), W().location.hash);
-    await go('#/stats'); await go('#/book/N'); await click('.back'); await tick(100);
-    ok('back: Stats -> book -> Back shows Stats', W().location.hash === '#/stats', W().location.hash);
-    await go('#/log'); await go('#/book/N'); await click('.back'); await tick(100);
-    ok('back: Reading log -> book -> Back shows the log', W().location.hash === '#/log', W().location.hash);
+    await go('#/calendar'); await go('#/book/N'); await click('.back'); await tick(100);
+    ok('back: Calendar -> book -> Back shows the Calendar', W().location.hash === '#/calendar', W().location.hash);
     await open('#/book/N'); await click('.back'); await tick(100);
     ok('back: a reading book opened directly goes to Today', W().location.hash === '#/', W().location.hash);
     await open('#/book/P'); await click('.back'); await tick(100);

@@ -14,9 +14,8 @@ export default async function () {
     mk('r1', { status: 'reading', startedOn: today }),
     mk('f1', { status: 'finished', startedOn: today, finishedOn: today, rating: 4, note: evil }),
   ], [{ bookId: 'r1', date: today, page: 20 }, { bookId: 'f1', date: today, page: 300 }])));
-  for (const [hash, where] of [['#/', 'Today'], ['#/shelf', 'Shelf'], ['#/book/r1', 'the book page'], ['#/book/f1', 'a finished book page'], ['#/stats', 'Stats'], ['#/log', 'the log']]) {
+  for (const [hash, where] of [['#/', 'Today'], ['#/shelf', 'Shelf'], ['#/book/r1', 'the book page'], ['#/book/f1', 'a finished book page'], ['#/calendar', 'the Calendar']]) {
     await open(hash);
-    if (where === 'Stats') { await $$('[data-act=period]').find((b) => b.dataset.kind === 'day').click(); await tick(); }
     ok('escape: no injected element on ' + where, !$('#app img[src=x]'), D().getElementById('app').innerHTML.slice(0, 300));
     ok('escape: title shown as text on ' + where, txt().includes(evil), txt().slice(0, 200));
   }

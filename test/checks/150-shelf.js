@@ -33,7 +33,7 @@ export default async function () {
     await click($$('.seg button').find((b) => b.textContent === 'Month'));
     ok('shelf: Month groups December above November, then March', heads().join() === 'December ' + y + ',November ' + y + ',March ' + y + ',December ' + yp, heads().join());
     ok('shelf: Month pressed and remembered over a re-render', $$('.seg button')[1].getAttribute('aria-pressed') === 'true');
-    await go('#/stats'); await go('#/shelf');
+    await go('#/calendar'); await go('#/shelf');
     ok('shelf: Month kept while moving between screens', heads()[0].startsWith('December'));
     await click($$('.seg button').find((b) => b.textContent === 'Year'));
     ok('shelf: back to Year', heads().join() === y + ',' + yp);

@@ -58,9 +58,10 @@ export const render = () => renderApp();
 export const view = {
   shelfView: 'year', // Shelf: 'year' or 'month' grouping of Read; kept for the session
   shelfQuery: '', // Shelf: search text; kept for the session
-  period: { kind: 'week', date: null }, // Stats: period shown, date null = today; reset on route change
-  logShown: 30, // Reading log: days on screen; reset on route change
-  logEditing: null, // Reading log: {id, date} of the entry in the edit sheet; set when the sheet opens
+  calMode: 'goal', // Calendar: 'goal' (goal state per day) or 'books' (covers per day); kept for the session
+  calMonth: null, // Calendar: 'YYYY-MM' shown, null = the current month; reset on route change
+  calDay: null, // Calendar: date in the day panel, null = today in the current month and none in another; reset on route change
+  logEditing: null, // Calendar: {id, date} of the entry in the edit sheet; set when the sheet opens
   editDay: null, // Book page: {id, date} of the log row being edited; reset on route change
   editDate: null, // Book page: {id, field: 'start'|'finish'} of the date being changed; reset on route change
   logOpen: null, // Book page: id of the book whose folded log is open, so a re-render keeps it open; follows the toggle
@@ -70,7 +71,7 @@ export const view = {
   recapPending: null, // milestone waiting for the finish recap to close; taken when the recap closes
   undoData: null, // snapshot the toast's Undo restores; cleared when the toast hides
 };
-const routeState = () => ({ period: { kind: 'week', date: null }, logShown: 30, editDay: null, editDate: null, keyShown: false });
+const routeState = () => ({ calMonth: null, calDay: null, editDay: null, editDate: null, keyShown: false });
 export const resetRouteView = () => Object.assign(view, routeState());
 
 // --- toast with one level of undo ---

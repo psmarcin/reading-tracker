@@ -46,7 +46,7 @@ function goalCard(goal, books, t) {
       <span class="mark" aria-hidden="true">${met ? '✓' : open ? 'log' : ''}</span><span class="d" aria-hidden="true">${fmt(date, { weekday: 'narrow' })}</span></button>`;
   });
   return html`<section class="goal panel" aria-label="Today's goal">
-      <a class="gtop" href="#/log">
+      <a class="gtop" href="#/calendar">
         <div class="streak"><span class="sn"><b class="num">${s.count}</b><small>${s.count === 1 ? 'day' : 'days'}</small></span>
           <small class="slab">Reading streak · best ${L.longestStreak(goal)}${s.nudge && html`<br>yesterday counts`}</small></div>
         <div class="ring" role="img" aria-label="${Math.round(p * 100)}% of today's goal"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40"${p ? '' : raw(' stroke-opacity="0"')} stroke-dasharray="${(Math.min(1, p) * RING).toFixed(1)} ${RING.toFixed(1)}"/></svg><b class="num" data-len="${String(Math.round(p * 100)).length}">${Math.round(p * 100)}%</b></div>
