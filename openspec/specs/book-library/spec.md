@@ -116,12 +116,16 @@ Every book without a cover photo SHALL have a cover drawn by the app from its ti
 - **THEN** its cover has the same colour on home, in the log window, in the recap and on the shelf, on every app start
 
 ### Requirement: First run
-With no books, the home screen SHALL show the empty 7-day card and one invitation to add the book the reader is reading now.
+With no book being read, the home screen SHALL show the empty 7-day card and one invitation, with an "Add book" button, to add the book the reader is reading now. Today SHALL NOT show an Add book button otherwise.
 
 #### Scenario: Empty app
 - **GIVEN** no books
 - **WHEN** the reader opens the app
-- **THEN** the reader sees the empty week and an "Add a book" button
+- **THEN** the reader sees the empty week and an "Add book" button
+
+#### Scenario: Books in progress
+- **GIVEN** a book being read
+- **THEN** Today shows no Add book button
 
 ### Requirement: Pause, quit and resume
 A reading book's page SHALL offer Pause with: 1 week, 1 month, Indefinitely, and Quit reading. The first three set the status Paused (with a return date for the first two); Quit reading sets DNF. Paused and DNF books SHALL NOT appear in Currently Reading; their page SHALL offer Resume, which makes them reading again with their entries intact. Logging a past day SHALL work whatever the book's status.
@@ -315,3 +319,10 @@ When the finish sheet opens, focus SHALL be on the sheet itself, not on a contro
 - **GIVEN** the finish sheet is open
 - **WHEN** the reader presses Tab
 - **THEN** focus moves to a control in the sheet and its ring shows
+
+### Requirement: Add book from the Books tab
+The Books tab SHALL show an "Add book" button, at least 44px high, in its heading row (heading left, button right). It SHALL open the add form.
+
+#### Scenario: Add from Books
+- **WHEN** the reader taps "Add book" on the Books tab
+- **THEN** the add form opens

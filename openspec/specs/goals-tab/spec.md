@@ -18,11 +18,15 @@ The tab bar SHALL read Today, Calendar, the Log button, Goals, Books. The Goals 
 - **THEN** the card shows the goal, "7 / 10 today", the streak 12 and the best streak 20
 
 ### Requirement: Settings from the gear
-The Goals tab SHALL have a gear button, labelled Settings, that opens the Settings screen. Settings SHALL have a Back control that returns to the screen the reader came from, or to Goals when opened directly, and the edge swipe SHALL do the same. The daily goal card's Edit SHALL open Settings.
+The Goals tab SHALL have a gear button, labelled Settings, that opens the Settings screen. It SHALL be the only control on the tab that opens Settings; the daily goal card SHALL be read-only and SHALL NOT link to Settings. Settings SHALL have a Back control that returns to the screen the reader came from, or to Goals when opened directly, and the edge swipe SHALL do the same.
 
 #### Scenario: Open and leave
 - **WHEN** the reader taps the gear on Goals and then Back
 - **THEN** Settings opens, then Goals is shown again
+
+#### Scenario: One way in
+- **WHEN** the reader looks at the daily goal card
+- **THEN** it shows no Edit link and only the gear opens Settings
 
 ### Requirement: Month page
 Opening the month card SHALL show that month's page with previous and next month controls (next not past the current month). It SHALL show the books finished in the month against the month's goal as numbered slots, one per goal book, filled with the cover of each finished book in finish order, and SHALL show books past the goal as bonus. It SHALL list Past months, newest first, each with its own goal, its result and a check mark when met.

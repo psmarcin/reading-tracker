@@ -7,7 +7,7 @@ The tab bar SHALL have a Calendar tab, left of the Log button, that opens a scre
 - **WHEN** the reader taps Calendar
 - **THEN** the current month is shown in a Monday-to-Sunday grid with Goal selected and the Calendar tab marked
 
-#### Scenario: Old address
+#### Scenario: Old addresses
 - **WHEN** the app is opened at the old Stats address
 - **THEN** Today is shown
 
