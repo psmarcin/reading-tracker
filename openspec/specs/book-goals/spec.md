@@ -26,7 +26,7 @@ Under the streak card the Today screen SHALL show, for each goal that is on, how
 - **THEN** the screen where book goals are set opens
 
 ### Requirement: Finish by
-A book being read SHALL offer "Finish by" on its page, below Started and Finished: a date, today or later, chosen with the native date picker, which can be cleared. The date SHALL be kept with the book and be optional.
+A book being read SHALL offer "Finish by" on its page, below Started and Finished: a date, today or later, chosen with the native date picker, which can be cleared. The date SHALL be kept with the book and be optional. While the date input has focus the page SHALL NOT be re-rendered, so the native picker stays open; the page SHALL refresh once the input loses focus.
 
 #### Scenario: Set a target
 - **WHEN** the reader picks 31 Dec on a reading book
@@ -43,6 +43,10 @@ A book being read SHALL offer "Finish by" on its page, below Started and Finishe
 #### Scenario: Past date refused
 - **WHEN** a date before today is entered
 - **THEN** a message is shown and the target is unchanged
+
+#### Scenario: Picker stays open
+- **WHEN** the reader taps the empty Finish by field and the system picker selects a date while the field has focus
+- **THEN** the date is saved, the field stays in place, and the daily amount appears once the field loses focus
 
 ### Requirement: Daily amount needed
 For a reading book with a target the page and the book's Today row SHALL show the amount per day needed to finish by then. It SHALL be computed from the position at the start of the day (the last position logged before today, else the start page): what was left then divided by the days left including today, rounded up, in pages, or in minutes for audiobooks. The amount SHALL NOT change when the reader logs reading today. Alongside it the Today row SHALL show what was read today against it and mark it done when the amount is reached. When the target date has passed and the book is not finished, they SHALL say "Target passed" and nothing else about it.

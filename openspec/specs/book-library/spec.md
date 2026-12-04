@@ -65,8 +65,7 @@ The finish sheet and the page of a read book SHALL offer an optional rating from
 - **THEN** the shelf shows the book without a rating
 
 ### Requirement: Shelf
-The shelf SHALL lead with the number of books finished this year, their total pages and average rating; then Currently Reading; then Read, newest finish first, grouped by year or, with the switch, by month; then Paused and DNF, each folded with its count. Every cover opens the book's page. Books in progress SHALL NOT count in the summary.
-
+The shelf SHALL lead with the number of books finished this year, their pages (full length, paper and e-books only), audiobook time listened and average rating; then Currently Reading; then Read, newest finish first, grouped by year or, with the switch, by month; then Paused and DNF, each folded with its count. Every cover opens the book's page. Books in progress SHALL NOT count in the summary.
 #### Scenario: Summary
 - **GIVEN** two books finished this year with 4 and 5 stars and 900 pages in total
 - **THEN** the shelf leads with 2 books, 900 pages and average 4.5
@@ -87,6 +86,10 @@ The shelf SHALL lead with the number of books finished this year, their total pa
 #### Scenario: Folded statuses
 - **GIVEN** two paused books and one DNF
 - **THEN** Paused (2) and DNF (1) are folded until tapped
+
+#### Scenario: Audiobooks are listened time
+- **GIVEN** a 300-page paperback and a 200-page e-book finished this year, and an audiobook of 6300 minutes
+- **THEN** the shelf shows 3 books and "500 pages · 105 h listened"
 
 ### Requirement: Book detail
 Tapping a book SHALL open its page with cover, title, author, format, status and progress; then its details (format, total, genre, series, source) with Edit book; then Started and Finished dates; then the log, folded, with pages read per day, edit and delete per entry; and Delete book with confirmation. Actions depend on status: Finish and Pause while reading; Resume when paused or DNF; none when read. The page SHALL NOT offer Log a day.
