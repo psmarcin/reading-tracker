@@ -65,7 +65,7 @@ export function detail(id) {
       <thead><tr><th>Day</th><th>Page</th><th>Read</th><th></th></tr></thead>
       <tbody>${log.map((r) => view.editDay?.id === b.id && view.editDay.date === r.date
         ? html`<tr><td class="day">${shortDay(r.date)}</td><td colspan="3"><form class="inline" data-act="edit-day-save" data-id="${b.id}" data-date="${r.date}" novalidate>
-            <input name="day" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Page reached on ${fmt(r.date)}" value="${r.page}">
+            <input name="day" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="Page reached on ${fmt(r.date)}" value="${r.page}">
             <button>Save</button><button type="button" class="quiet" data-act="edit-day-cancel">Cancel</button>
             <p class="msg" role="alert"></p></form></td></tr>`
         : html`<tr data-act="edit-day" data-id="${b.id}" data-date="${r.date}"><td class="day">${shortDay(r.date)}</td>

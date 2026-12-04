@@ -103,14 +103,14 @@ function renderSheet() {
       <div class="stepper pos">
       ${nudgeButton(-1, audio)}
       ${audio
-        ? html`<div class="hm" role="group" aria-labelledby="pos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Hours" placeholder="${Math.floor(base / 60)}" value="${sheet.h}"><span>h</span>
-          <input name="m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Minutes of the position" placeholder="${String(base % 60).padStart(2, '0')}" value="${sheet.m}"><span>min</span></div>`
-        : html`<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${sheet.pos}">`}
+        ? html`<div class="hm" role="group" aria-labelledby="pos-label"><input name="h" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="Hours" placeholder="${Math.floor(base / 60)}" value="${sheet.h}"><span>h</span>
+          <input name="m" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="Minutes of the position" placeholder="${String(base % 60).padStart(2, '0')}" value="${sheet.m}"><span>min</span></div>`
+        : html`<input name="page" class="pagein" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-labelledby="pos-label" placeholder="${base}" value="${sheet.pos}">`}
       ${nudgeButton(1, audio)}
       </div>
     </div>
     <div class="shorts">${steps.map((n) => html`<button type="button" class="quiet" data-act="short" data-n="${n}" aria-label="Add ${n} ${audio ? 'minutes' : 'pages'}">+${n}${audio ? ' min' : ''}</button>`)}</div>
-    <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="optional" value="${minutesText(b)}"></label>
+    <label class="field"><span class="label">Minutes</span><input name="minutes" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="optional" value="${minutesText(b)}"></label>
     ${timerRow(b)}
     <p class="todayline" id="todayline" hidden></p>
     <p class="calc" id="calc" aria-live="polite"></p>
