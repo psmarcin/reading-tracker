@@ -502,22 +502,30 @@ test('milestones: thresholds, crossing, no repeat', () => {
   const books = [book({ totalPages: 5000 }), ...Array.from({ length: 10 }, (_, i) => book({ id: 'f' + i, status: 'finished', finishedOn: '2026-03-0' + (i % 9 + 1) }))];
   const entries = Array.from({ length: 30 }, (_, i) => ['a', L.addDays(T, i - 29), i === 29 ? 2150 : 70 * (i + 1)]);
   const m = L.milestones(mk(books, entries), T);
-  assert.deepEqual([...m].sort(), ['books:2026:10', 'pages:1000', 'pages:2000', 'streak:30', 'streak:7']);
-  assert.equal(L.crossed(new Set(), m), 'books:2026:10'); // books outrank streaks and pages
-  assert.equal(L.crossed(new Set(['books:2026:10']), m), 'streak:30');
+  assert.deepEqual([...m].sort(), ['books:2026:10', 'day:' + T, 'pages:1000', 'pages:2000', 'streak:30', 'streak:7']);
+  assert.equal(L.crossed(new Set(), m), 'books:2026:10'); // books outrank the day card, which outranks streaks and pages
+  assert.equal(L.crossed(new Set(['books:2026:10']), m), 'day:' + T);
+  assert.equal(L.crossed(new Set(['books:2026:10', 'day:' + T]), m), 'streak:30');
   // seventh day: a 6-day streak ending yesterday, then today
   const six = mk([book()], Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 6), 10 * (i + 1)]));
   const seven = L.editEntry(six, 'a', T, 70);
-  assert.equal(L.crossed(L.milestones(six, T), L.milestones(seven, T)), 'streak:7');
+  assert.equal(L.crossed(L.milestones(six, T), L.milestones(seven, T)), 'day:' + T); // the day card carries the streak line
+  assert.equal(L.currentStreak(L.dayProgress(seven), T).count, 7);
   // backfill: six days before yesterday, then yesterday
   const gap = mk([book()], Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 7), 10 * (i + 1)]));
-  assert.equal(L.crossed(L.milestones(gap, T), L.milestones(L.editEntry(gap, 'a', L.addDays(T, -1), 70), T)), 'streak:7');
+  assert.equal(L.crossed(L.milestones(gap, T), L.milestones(L.editEntry(gap, 'a', L.addDays(T, -1), 70), T)), 'streak:7'); // a past day never gives a day card
   // no repeat: more pages the same day
   assert.equal(L.crossed(L.milestones(seven, T), L.milestones(L.editEntry(seven, 'a', T, 80), T)), null);
   // below the goal does not extend the streak; 5 pages + enough minutes does
   const short = mk([book()], [...Array.from({ length: 6 }, (_, i) => ['a', L.addDays(T, i - 6), 10 * (i + 1)]), ['a', T, 65]]);
   assert.ok(!L.milestones(short, T).has('streak:7'));
   assert.ok(L.milestones(L.editEntry(short, 'a', T, 65, 10), T).has('streak:7'));
+  // the day card: only once, only for today, only when the goal is met
+  const one = mk([book()], []);
+  assert.ok(!L.milestones(one, T).has('day:' + T));
+  assert.equal(L.crossed(L.milestones(one, T), L.milestones(L.editEntry(one, 'a', T, 10), T)), 'day:' + T);
+  assert.equal(L.crossed(L.milestones(L.editEntry(one, 'a', T, 10), T), L.milestones(L.editEntry(one, 'a', T, 20), T)), null);
+  assert.ok(!L.milestones(L.editEntry(one, 'a', T, 5, 5), T).has('day:' + T));
   // pages milestones stay page-based and leave audiobook minutes out
   const audio = mk([book({ format: 'audio', totalPages: 5000 })], [['a', T, 2500]]);
   assert.ok(!L.milestones(audio, T).has('pages:1000'));

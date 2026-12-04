@@ -556,11 +556,13 @@ export const backupDue = (lastExport, days, today) => {
 // --- milestones: derived, never stored ---
 
 const STREAK_STEPS = [7, 30, 100, 365], BOOK_STEPS = [10, 25, 50], PAGE_STEP = 1000;
-const RANK = { books: 3, streak: 2, pages: 1 };
+const RANK = { books: 4, day: 3, streak: 2, pages: 1 };
+export const STREAK_LINES = { 7: 'A whole week of reading.', 30: 'A month without missing a day.', 100: 'A hundred days. Remarkable.', 365: 'A full year, every single day.' };
 
-// keys of every milestone reached now: 'streak:30', 'pages:2000', 'books:2026:10'
+// keys of every milestone reached now: 'streak:30', 'pages:2000', 'books:2026:10', 'day:2026-12-04' (today's goal is met)
 export const milestones = (data, today) => {
   const out = new Set(), year = today.slice(0, 4);
+  if (isMet(dayProgress(data)[today] || 0)) out.add('day:' + today);
   const streak = currentStreak(dayProgress(data), today).count;
   for (const n of STREAK_STEPS) if (streak >= n) out.add('streak:' + n);
   // page milestones stay page-based: audiobook minutes are not pages
@@ -573,7 +575,7 @@ export const milestones = (data, today) => {
 
 // the biggest milestone in `after` that was not in `before`, or null
 export const crossed = (before, after) => {
-  const key = (k) => [RANK[k.split(':')[0]], Number(k.split(':').at(-1))];
+  const key = (k) => [RANK[k.split(':')[0]], Number(k.split(':').at(-1)) || 0];
   return [...after].filter((k) => !before.has(k)).sort((a, b) => key(b)[0] - key(a)[0] || key(b)[1] - key(a)[1])[0] ?? null;
 };
 
