@@ -325,13 +325,16 @@ export const finishRest = (data, book, on) => {
   return logEntry(data, book.id, on, book.totalPages, book.format === 'audio' && same?.minutes != null ? rest : null);
 };
 
-// books finished in `year`: count, pages, average rating (null when none rated)
+// books finished in `year`: count, pages (full length of finished paper and ebooks), minutes listened (full length of
+// finished audiobooks, whose totalPages holds minutes), average rating (null when none rated)
 export const yearSummary = (data, year) => {
   const done = data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(year));
   const rated = done.filter((b) => b.rating);
+  const sum = (list) => list.reduce((n, b) => n + b.totalPages, 0);
   return {
     count: done.length,
-    pages: done.reduce((n, b) => n + b.totalPages - b.startPage, 0),
+    pages: sum(done.filter((b) => b.format !== 'audio')),
+    minutes: sum(done.filter((b) => b.format === 'audio')),
     rating: rated.length ? Math.round((10 * rated.reduce((n, b) => n + b.rating, 0)) / rated.length) / 10 : null,
   };
 };

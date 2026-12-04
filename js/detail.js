@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { html, fmt, plural, hm, int, find, clone, pct, shortDay, cover, rateControl, today, needLine, render, showToast, setMsg, view } from './ui.js';
+import { whenBlurred, html, fmt, plural, hm, int, find, clone, pct, shortDay, cover, rateControl, today, needLine, render, showToast, setMsg, view } from './ui.js';
 import * as Covers from './covers.js';
 import { celebrate, openRecap } from './recap.js';
 
@@ -186,13 +186,14 @@ export const changes = {
     if (err) { const m = document.getElementById('target-msg'); m.className = 'msg'; m.textContent = err; return; }
     if (el.value) b.target = el.value; else delete b.target;
     save();
-    render();
+    whenBlurred(el, render);
   },
   'pause-date'(el) { // pause-until-date
     const b = find(el.dataset.id), on = el.value, err = on ? L.validatePauseDate(on, today()) : 'Pick a date.';
     if (!b) return;
     if (err) return setMsg(dlgPause, err);
-    pauseBook(L.setStatus(data, b.id, 'paused', today(), on));
+    // the sheet closes only when the picker is done; the value is read then, not on the first change
+    whenBlurred(el, () => { const v = el.value, e2 = v ? L.validatePauseDate(v, today()) : 'Pick a date.'; if (e2) setMsg(dlgPause, e2); else pauseBook(L.setStatus(data, b.id, 'paused', today(), v)); });
   },
   note(el) { const b = find(el.dataset.id); if (b) { b.note = el.value.trim(); save(); } },
 };

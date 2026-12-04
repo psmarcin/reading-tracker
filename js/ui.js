@@ -51,6 +51,14 @@ export const rateControl = (rating, act, id = '') => {
 let renderApp = () => {};
 export const setRender = (fn) => { renderApp = fn; };
 export const render = () => renderApp();
+// ponytail: iOS opens its date popover on the input and fires change at once; replacing the focused input closes the popover,
+// so run `fn` (the re-render) when the input loses focus. Many changes while focused still run it once.
+export const whenBlurred = (el, fn) => {
+  if (document.activeElement !== el) return fn();
+  if (el._later) return;
+  el._later = true;
+  el.addEventListener('focusout', () => { el._later = false; fn(); }, { once: true });
+};
 
 // --- screen state ---
 // Everything a screen remembers between renders lives here, so one place says what is kept and when it goes.

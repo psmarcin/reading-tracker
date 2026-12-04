@@ -23,7 +23,7 @@ export default async function () {
   ok('skipping the rating', store().books[0].status === 'finished' && store().books[0].rating === null);
 
   await go('#/shelf');
-  ok('shelf summary', $('.lead b').textContent === '1' && $('.lead').textContent.includes('262 pages') && !$('.lead').textContent.includes('average'));
+  ok('shelf summary', $('.lead b').textContent === '1' && $('.lead').textContent.includes('662 pages') && !$('.lead').textContent.includes('average'));
   await go('#/book/' + wind.id); await click('[data-act=rate][data-n="5"]');
   await go('#/shelf');
   ok('rating from detail shows on shelf', $('.lead').textContent.includes('average ★ 5') && $$('.grid .stars').length === 1);
