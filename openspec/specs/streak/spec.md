@@ -54,7 +54,7 @@ The system SHALL report the longest run of consecutive counting days ever record
 - **THEN** the longest streak is 20
 
 ### Requirement: Days read this year
-The system SHALL count the calendar days of the current year whose goal was met. This count SHALL never reset within the year and SHALL be shown alongside the streak.
+The system SHALL count the calendar days of the current year whose goal was met. This count SHALL never reset within the year and SHALL be shown on the Calendar's Goal view.
 
 #### Scenario: After a broken streak
 - **GIVEN** 287 goal-met days this year and a streak that just broke
