@@ -61,6 +61,7 @@ export const view = {
   calMode: 'goal', // Calendar: 'goal' (goal state per day) or 'books' (covers per day); kept for the session
   calMonth: null, // Calendar: 'YYYY-MM' shown, null = the current month; reset on route change
   calDay: null, // Calendar: date in the day panel, null = today in the current month and none in another; reset on route change
+  logShown: 30, // Reading log: days on screen; reset on route change
   logEditing: null, // Calendar: {id, date} of the entry in the edit sheet; set when the sheet opens
   editDay: null, // Book page: {id, date} of the log row being edited; reset on route change
   editDate: null, // Book page: {id, field: 'start'|'finish'} of the date being changed; reset on route change
@@ -72,7 +73,7 @@ export const view = {
   recapPending: null, // milestone waiting for the finish recap to close; taken when the recap closes
   undoData: null, // snapshot the toast's Undo restores; cleared when the toast hides
 };
-const routeState = () => ({ calMonth: null, calDay: null, editDay: null, editDate: null, keyShown: false, goalEdit: null });
+const routeState = () => ({ logShown: 30, calMonth: null, calDay: null, editDay: null, editDate: null, keyShown: false, goalEdit: null });
 export const resetRouteView = () => Object.assign(view, routeState());
 
 // --- toast with one level of undo ---

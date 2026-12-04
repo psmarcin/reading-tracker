@@ -23,7 +23,7 @@ function cell(c, mode, byDay) {
     : html`<button type="button" class="${cls}" data-act="cal-day" data-date="${c.date}" aria-label="${label}" aria-pressed="${sel}">${inner}</button>`;
 }
 
-function entryRow(e, date) {
+export function entryRow(e, date) {
   const read = isAudio(e.book) ? '+' + e.read + ' min listened' : '+' + plural(e.read, 'page');
   const spent = e.minutes == null ? '' : e.minutes + ' min';
   return html`<button type="button" class="entry" data-act="entry-edit" data-id="${e.book.id}" data-date="${date}">${cover(e.book, 's')}
@@ -48,6 +48,7 @@ export function calendar() {
   const first = data.entries.reduce((m, e) => (e.date < m ? e.date : m), t).slice(0, 7);
   const met = weeks.filter((c) => c && c.state === 'met').length, mname = fmt(month + '-01', { month: 'long' });
   return html`<h1>Calendar</h1>
+    <a class="panel logrow" href="#/log"><span>Reading log</span><span aria-hidden="true">›</span></a>
     <div class="seg calseg" role="group" aria-label="Calendar view">${[['goal', 'Goal'], ['books', 'Books']].map(([k, l]) => html`<button type="button" class="quiet" data-act="cal-mode" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`)}</div>
     <section class="panel mcal"><div class="month">
         <button type="button" class="x" data-act="cal-step" data-step="-1" aria-label="Previous month" ${month <= first ? 'disabled' : ''}>‹</button>

@@ -13,7 +13,7 @@ export default async function () {
   ok('rows: stacked vertically, full width', $$('.reading .row')[1].getBoundingClientRect().top >= $$('.reading .row')[0].getBoundingClientRect().bottom && $('.reading .row').getBoundingClientRect().width > W().innerWidth * 0.8 && !$('.rail'));
   ok('rows: position and percent', $('.reading .row .pos').textContent === 'p. 30 of 500' && $('.reading .row').textContent.includes('6%'), $('.reading .row').textContent);
   const pos = (x, y) => { const a = $(x), b = $(y); if (!a || !b) throw new Error('missing ' + (a ? y : x)); return !!(a.compareDocumentPosition(b) & 4); };
-  ok('home order: streak card, reading rows, add book', pos('.goal', '.reading') && pos('.reading', 'a.add') && $('a.add').textContent.trim() === '+ Add book' && !$('.hero, .tiles'));
+  ok('home order: streak card, reading rows, no Add book', pos('.goal', '.reading') && !$('a.add') && !$('.hero, .tiles'));
   await click('.reading button.row');
   ok('card opens that book\'s log window', sh().open && sh().querySelector('h2').textContent === 'Newer'); await click('[data-act=sheet-close]');
   await seed([bk('e', 'Paced', { totalPages: 554 })], days('e', 14, 25));

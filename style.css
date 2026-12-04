@@ -459,6 +459,8 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 .mday.today { outline: 2px solid var(--today); outline-offset: 1px; }
 
 /* calendar: month grid in Goal or Books mode, day panel, goal footer */
+.logrow { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; margin-bottom: .8rem; padding-top: .3rem; padding-bottom: .3rem; font-weight: 700; color: var(--text); touch-action: manipulation; }
+.logrow span:last-child { color: var(--muted); font-size: 1.4rem; }
 .calseg { margin-bottom: .8rem; }
 .calseg button { flex: 1; min-width: 0; padding: 0 .3rem; }
 .mday.sel { box-shadow: 0 0 0 2px var(--text); }
@@ -487,7 +489,6 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 .ghd { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
 .ghd .label, .gcard > .label { margin: 0; font-weight: 700; }
 .gcard > .label { margin-bottom: .4rem; }
-.ghd .edit { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .2rem; color: var(--muted); font-weight: 600; }
 .fig { font: 600 1rem var(--num); color: var(--muted); font-variant-numeric: tabular-nums; }
 .fig b { font-size: 1.4rem; color: var(--text); }
 .bigfig { margin: .2rem 0 .4rem; color: var(--muted); font: 700 1.2rem var(--num); }

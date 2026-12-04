@@ -55,7 +55,7 @@ export default async function () {
   await open('#/stats');
   ok('calendar: #/stats falls to Today', !!$('.goal') && !$('h1')?.textContent.includes('Calendar'));
   await open('#/log');
-  ok('calendar: #/log falls to Today', !!$('.goal') && !$('h1')?.textContent.includes('Calendar'));
+  ok('calendar: #/log opens the Reading log', $('h1')?.textContent === 'Reading log' && $('nav a[href="#/calendar"]').hasAttribute('aria-current'));
 
   // --- the entry edit sheet, moved here from the Reading log ---
   const typo = () => seed([bk('p', 'Paper', { createdOn: d3, startedOn: d3 })], [{ bookId: 'p', date: d3, page: 300 }, { bookId: 'p', date: d2, page: 340 }, { bookId: 'p', date: yest, page: 360 }]);

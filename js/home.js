@@ -69,8 +69,6 @@ export function home() {
   const t = today(), goal = L.dayProgress(data), books = L.readingBooks(data), r = L.backupDue(lastExport(), goal, t);
   return html`${goalCard(goal, books, t)}
     ${books.length ? readingRows(books, t)
-    : html`<div class="welcome"><h2>Start with one book</h2><p class="muted">Add what you're reading now. Then log the page you reach each day; the app counts the rest.</p></div>`}
-    ${bookGoals(t)}
-    <p class="center"><a class="btn add" href="#/add">+ Add book</a></p>
-    ${r.due && html`<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Back up now</button></div>`}`;
+    : html`<div class="welcome"><h2>Start with one book</h2><p class="muted">Add what you're reading now. Then log the page you reach each day; the app counts the rest.</p><p class="center"><a class="btn add" href="#/add">+ Add book</a></p></div>`}
+    ${bookGoals(t)}    ${r.due && html`<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Back up now</button></div>`}`;
 }

@@ -8,7 +8,7 @@ import { slots, monthName } from './goalpages.js';
 function dailyCard(t) {
   const goal = L.dayProgress(data), p = goal[t] || 0, g = L.goalOn(data.settings, t), s = L.currentStreak(goal, t), n = L.streakNeed(goal, s, g, t);
   const left = n.state === 'met' ? html`<span class="ok">✓ Today's goal is done</span>` : plural(n.pages, 'page') + ' or ' + n.minutes + ' min to go';
-  return html`<section class="panel gcard" aria-label="Daily goal"><div class="ghd"><h2 class="label">Daily goal</h2><a class="edit" href="#/settings" aria-label="Edit daily goal">Edit ›</a></div>
+  return html`<section class="panel gcard" aria-label="Daily goal"><div class="ghd"><h2 class="label">Daily goal</h2></div>
     <p class="bigfig"><b class="num">${g.pages}</b> <span>pages or ${g.minutes} min a day</span></p>
     <div class="meter" role="img" aria-label="${Math.round(p * 100)}% of today's goal"><i style="width: ${Math.min(100, p * 100)}%"></i></div>
     <p class="gline">${Math.round(p * 100)}% today · ${left}</p>
