@@ -189,6 +189,9 @@ export const dayProgress = (data) => {
 
 export const isMet = (progress) => progress >= 1 - 1e-9; // fractions of tenths add up with float noise
 
+// app icon badge: 1 while today's goal is not met, else 0. `days` is dayProgress(data).
+export const badgeCount = (days, today) => (isMet(days[today] || 0) ? 0 : 1);
+
 // --- streaks ---
 
 // `days` is dayProgress(data): a date counts when its goal is met
@@ -588,6 +591,7 @@ const validSettings = (s) =>
   s.goals.every((g, i) => !!g && (i === 0 ? g.from === null : isDate(g.from) && (i < 2 || g.from > s.goals[i - 1].from)) && posInt(g.pages) && posInt(g.minutes)) &&
   !!s.shortcuts && ['book', 'audio'].every((k) => Array.isArray(s.shortcuts[k]) && s.shortcuts[k].every(posInt)) &&
   (s.theme === undefined || THEMES.includes(s.theme)) &&
+  (s.badge === undefined || typeof s.badge === 'boolean') &&
   (s.bookGoals === undefined || (!!s.bookGoals && ['month', 'year'].every((k) => s.bookGoals[k] === null || posInt(s.bookGoals[k])) && validMonths(s.bookGoals.months)));
 
 const validBook = (b) =>

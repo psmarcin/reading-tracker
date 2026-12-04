@@ -887,3 +887,18 @@ test('blob accepts a month goal map, refuses a bad key or value', () => {
     assert.match(L.validateBlob(withGoals(mk([book()], []), { months })), /settings/, JSON.stringify(months));
   }
 });
+
+test('badgeCount: 1 while today is not met, 0 once it is', () => {
+  assert.equal(L.badgeCount({}, '2026-12-04'), 1);
+  assert.equal(L.badgeCount({ '2026-12-04': 0.5 }, '2026-12-04'), 1);
+  assert.equal(L.badgeCount({ '2026-12-03': 2 }, '2026-12-04'), 1); // only today counts
+  assert.equal(L.badgeCount({ '2026-12-04': 1 }, '2026-12-04'), 0);
+  assert.equal(L.badgeCount({ '2026-12-04': 0.1 + 0.2 + 0.7 }, '2026-12-04'), 0); // float noise still counts as met
+});
+
+test('badge setting: optional boolean, old exports stay valid', () => {
+  const good = mk([], []);
+  assert.equal(L.validateBlob(good), null);
+  for (const badge of [true, false]) assert.equal(L.validateBlob({ ...good, settings: { ...good.settings, badge } }), null);
+  for (const badge of ['yes', 1, null]) assert.match(L.validateBlob({ ...good, settings: { ...good.settings, badge } }), /settings/);
+});
