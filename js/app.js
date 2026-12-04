@@ -150,4 +150,5 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
   // a new version finished downloading while the app is open: offer a reload instead of waiting for a cold start
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'update-ready') document.getElementById('update').hidden = false; });
+  navigator.serviceWorker.controller?.postMessage({ type: 'hello', since: performance.timeOrigin }); // see the message handler in sw.js
 }
