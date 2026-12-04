@@ -6,25 +6,6 @@ Lets the reader set monthly and yearly targets for finished books and a finish-b
 
 ## Requirements
 
-### Requirement: Goals in settings
-Settings SHALL offer "Books per month" and "Books per year". Each SHALL be off or a whole number of at least 1, and SHALL be off by default. Anything else SHALL be refused with a message and change nothing.
-
-#### Scenario: Off by default
-- **GIVEN** a fresh install
-- **THEN** both goals are off
-
-#### Scenario: Set a goal
-- **WHEN** the reader enters 3 for Books per month
-- **THEN** the goal is stored and Home shows it
-
-#### Scenario: Turn a goal off
-- **WHEN** the reader empties the field
-- **THEN** the goal is off
-
-#### Scenario: Invalid value
-- **WHEN** the reader enters 0 or text
-- **THEN** a message is shown and the goal is unchanged
-
 ### Requirement: Progress on Home
 Under the streak card the Today screen SHALL show, for each goal that is on, how many books were finished in the current month or year against the goal, with a thin progress bar. Each of these rows SHALL be a link to where the goals are set (Settings for now). A yearly goal that is reached SHALL read "Goal reached". Today SHALL show nothing for goals that are off.
 
@@ -98,3 +79,23 @@ For a reading book with a target the page and the book's Today row SHALL show th
 #### Scenario: No target
 - **GIVEN** a reading book without a target
 - **THEN** no daily amount is shown
+
+### Requirement: Month goals are per month
+The monthly book goal SHALL be stored per month (an optional map from month to a whole number of at least 1) and SHALL be set on the month page. Today's month row SHALL use the current month's own goal and SHALL show nothing for a month with no goal. The yearly goal SHALL be set on the year page, off or a whole number of at least 1, off by default.
+
+#### Scenario: New month, no goal yet
+- **GIVEN** a goal of 3 for November and none for December
+- **WHEN** December starts
+- **THEN** Today shows no month row until a December goal is set
+
+#### Scenario: Each month keeps its goal
+- **GIVEN** November with goal 3 and December set to 5
+- **THEN** November's page still shows 3 and December's shows 5
+
+#### Scenario: Old data stays valid
+- **GIVEN** an export or saved data with only the former single month goal, or with none
+- **THEN** it is accepted, and an export with a month map is accepted too
+
+#### Scenario: Bad stored month goal
+- **WHEN** an import has a month key that is not YYYY-MM or a goal that is not a whole number of at least 1
+- **THEN** the import is refused as invalid settings and nothing is changed

@@ -27,3 +27,14 @@ Settings SHALL hold Export, Import and the date of the last backup.
 #### Scenario: Export from settings
 - **WHEN** the reader taps Export in Settings
 - **THEN** the reader receives the JSON file and the last backup shows today
+
+### Requirement: Settings is opened from Goals
+Settings SHALL NOT be a tab. It SHALL open from the Goals tab and keep the daily goal, theme, log shortcuts, backup and sync. It SHALL NOT offer book goals.
+
+#### Scenario: No book goal fields
+- **WHEN** the reader opens Settings
+- **THEN** there is no "Books per month" or "Books per year" field
+
+#### Scenario: Reach it from Goals
+- **WHEN** the reader taps the gear on the Goals tab
+- **THEN** Settings opens with the daily goal first
