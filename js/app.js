@@ -69,7 +69,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'recap-date') Recap.recapDate(e.target);
 });
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
-for (const dlg of [dlgLog, dlgEntry, dlgPause]) swipeDown(dlg);
+for (const dlg of [dlgLog, dlgEntry, dlgPause, dlgRecap]) swipeDown(dlg);
 
 // swipe right from the left edge: the screen's own Back (the strip exists only on pushed screens)
 let edgeFrom = null;

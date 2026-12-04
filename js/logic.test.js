@@ -423,23 +423,6 @@ test('to read: valid in a blob, left out of reading and totals, Start sets readi
   assert.equal(L.returnPaused(mk([tr], []), '2030-01-01').returned.length, 0);
 });
 
-test('finish stats for the recap', () => {
-  const b = book({ id: 'w', totalPages: 662 });
-  const finish = '2026-11-30', first = L.addDays(finish, -18); // 19 days
-  const entries = [];
-  let page = 0;
-  for (let i = 0; i <= 18; i++) {
-    if (i === 5 || i === 11) continue; // 17 reading days
-    page = i === 18 ? 662 : page + (i === 7 ? 58 : 36);
-    entries.push(['w', L.addDays(first, i), page]);
-  }
-  const other = book({ id: 'o', status: 'finished', finishedOn: '2026-03-01' });
-  const s = L.finishStats(mk([b, other], entries), b, finish);
-  assert.deepEqual([s.startedOn, s.days, s.pages, s.perDay, s.readingDays, s.nth], [first, 19, 662, 35, 17, 2]);
-  assert.equal(s.best.read, Math.max(58, 662 - (page = entries.at(-2)[2])));
-  assert.equal(L.finishStats(mk([b], []), b, '2026-01-01').days, 1); // finished with no entries
-});
-
 test('year summary for the shelf', () => {
   const fin = (id, finishedOn, rating, totalPages) => book({ id, status: 'finished', finishedOn, rating, totalPages });
   const d = mk([fin('x', '2026-03-01', 4, 400), fin('y', '2026-11-01', 5, 500), fin('z', '2025-12-01', 2, 100), fin('n', '2026-05-01', null, 50)], []);
@@ -594,11 +577,6 @@ test('finishing logs the rest of the book', () => {
   // already at the total: nothing added, same object
   const done = mk([paper], [['p', '2026-12-09', 662]]);
   assert.equal(L.finishRest(done, paper, T), done);
-  // the recap numbers include the rest
-  const s = L.finishStats(a, audio, T);
-  assert.equal(s.pages, 359);
-  assert.equal(s.best.read, 359);
-  assert.equal(s.readingDays, 1);
 });
 
 test('Finished cannot be before the last logged day', () => {

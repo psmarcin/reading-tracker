@@ -19,8 +19,8 @@ export default async function () {
   // tenth book: nine finished this year, finish the tenth
   const nine = Array.from({ length: 9 }, (_, i) => ({ id: 'f' + i, title: 'F' + i, totalPages: 100, status: 'finished', finishedOn: today.slice(0, 4) + '-01-0' + (i + 1), createdOn: today.slice(0, 4) + '-01-01' }));
   localStorage.setItem('reading-tracker', JSON.stringify(v2([...nine, { id: 't', title: 'Ten', totalPages: 100, createdOn: L.addDays(today, -5) }], [{ bookId: 't', date: L.addDays(today, -2), page: 50 }])));
-  await open('#/book/t'); await click('[data-act=finish]'); await click('[data-act=recap-next]'); await click('[data-act=recap-next]'); await click('[data-act=recap-done]'); await tick(120);
-  ok('milestone: tenth book after recap', !rc().open && mileOpen() && D().getElementById('milestone').textContent.includes('books this year'), D().getElementById('milestone').textContent);
+  await open('#/book/t'); await click('[data-act=finish]'); await click('[data-act=recap-done]'); await tick(120);
+  ok('milestone: tenth book after the finish sheet', !rc().open && mileOpen() && D().getElementById('milestone').textContent.includes('books this year'), D().getElementById('milestone').textContent);
   await click('[data-act=milestone-close]');
 
   await open('#/');

@@ -69,9 +69,8 @@ export default async function () {
   const fin = () => seed([{ id: 'f', title: 'Fin', totalPages: 662, createdOn: L.addDays(today, -9) }, { id: 'g', title: 'Gee', totalPages: 300, createdOn: L.addDays(today, -8) }], [{ bookId: 'f', date: d2, page: 600 }]);
   await fin(); await openBook('Fin'); await setDay(yest); type('page', 650); type('minutes', 20);
   await click('[data-act=log-finish]');
-  ok('Finished saves the typed entry and opens the recap', !sh().open && rc().open && store().entries.some((e) => e.bookId === 'f' && e.date === yest && e.page === 650 && e.minutes === 20) && store().books[0].status === 'reading');
-  await click('[data-act=recap-next]'); await click('[data-act=recap-next]');
-  ok('recap finish date is the selected day, last button Done', $('#recap-date').value === yest && $('[data-act=recap-done]').textContent === 'Done');
+  ok('Finished saves the typed entry and opens the finish sheet', !sh().open && rc().open && store().entries.some((e) => e.bookId === 'f' && e.date === yest && e.page === 650 && e.minutes === 20) && store().books[0].status === 'reading');
+  ok('finish sheet date is the selected day, button Done', $('#recap-date').value === yest && $('[data-act=recap-done]').textContent === 'Done');
   await click('[data-act=recap-done]');
   ok('Done finishes with that date', store().books[0].status === 'finished' && store().books[0].finishedOn === yest && !rc().open);
   await fin(); await openBook('Fin'); await setDay(d2);

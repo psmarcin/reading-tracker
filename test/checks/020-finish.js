@@ -5,15 +5,12 @@ export default async function () {
   // finish via last page: decline, then finish with rating, undo
   const logPage = async (p) => { await openBook('Wind'); await setDay(yest); type('page', p); await save(); };
   await logPage(662);
-  ok('recap opens on last page', rc().open && rc().textContent.includes('Finished.'));
+  ok('finish sheet opens on last page', rc().open && rc().textContent.includes('How was it?') && !rc().textContent.includes('Reading days'));
   await click('[data-act=recap-cancel]');
   ok('declines the prompt', !rc().open && store().books[0].status === 'reading' && store().entries.some((e) => e.date === yest && e.page === 662));
   await openBook('Wind'); await click('[data-act=sheet-close]');
   await go('#/book/' + wind.id); await click('[data-act=finish]');
-  ok('manual finish opens recap with last entry date', rc().open);
-  await click('[data-act=recap-next]');
-  ok('recap numbers', rc().textContent.includes('262') && rc().textContent.includes('Reading days'), rc().textContent.replace(/\s+/g, ' '));
-  await click('[data-act=recap-next]');
+  ok('manual finish opens the sheet with last entry date', rc().open);
   ok('recap date defaults to last entry', $('#recap-date').value === yest);
   ok('recap ends with Done', $('[data-act=recap-done]').textContent === 'Done');
   await click('[data-act=recap-rate][data-n="4"]');
@@ -22,7 +19,7 @@ export default async function () {
   ok('undo a finish offered', !toast().hidden && toast().textContent.includes('Added to Books'));
   await click('[data-act=undo]');
   ok('undo a finish', store().books[0].status === 'reading' && store().books[0].finishedOn === null && store().books[0].rating === null);
-  await go('#/book/' + wind.id); await click('[data-act=finish]'); await click('[data-act=recap-next]'); await click('[data-act=recap-next]'); await click('[data-act=recap-done]');
+  await go('#/book/' + wind.id); await click('[data-act=finish]'); await click('[data-act=recap-done]');
   ok('skipping the rating', store().books[0].status === 'finished' && store().books[0].rating === null);
 
   await go('#/shelf');
