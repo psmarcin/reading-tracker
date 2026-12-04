@@ -14,14 +14,22 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 let refreshing = null;
+let refreshedAt = 0; // when the last refresh finished; a page that started before it runs older files
 const refreshAll = () => (refreshing ??= (async () => {
   const cache = await caches.open(CACHE);
   await Promise.all(FILES.map(async (f) => {
     const r = await fetch(f, { cache: 'no-cache' });
     if (r.ok) await cache.put(keyOf(new URL(f, self.registration.scope)), r);
   }));
+  refreshedAt = Date.now();
   for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage('update-ready');
 })().finally(() => { refreshing = null; }));
+
+// a page asks on start: the 'update-ready' above misses a page that was still loading when the refresh ended
+self.addEventListener('message', (e) => {
+  if (e.data?.type !== 'hello') return;
+  e.waitUntil(Promise.resolve(refreshing).catch(() => {}).then(() => { if (refreshedAt > e.data.since) e.source.postMessage('update-ready'); }));
+});
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
