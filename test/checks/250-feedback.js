@@ -6,18 +6,12 @@ export default async function () {
     const mkF = (id, title, extra = {}) => ({ id, title, author: 'Au', totalPages: 662, createdOn: L.addDays(today, -9), ...extra });
     const finishToday = async (id) => {
       await go('#/book/' + id); await click('[data-act=finish]');
-      await click('[data-act=recap-next]');
-      const step2 = rc().textContent.replace(/\s+/g, ' ');
-      await click('[data-act=recap-next]');
       const pick = $('#recap-date'); pick.value = today; pick.dispatchEvent(new Event('change', { bubbles: true }));
       await click('[data-act=recap-done]');
-      return step2;
     };
     // paperback 640/662 finished today: the 22 pages count today
     await seedF([mkF('w', 'Wind')], [{ bookId: 'w', date: yest, page: 640 }]);
-    await go('#/book/w'); await click('[data-act=finish]'); await click('[data-act=recap-next]');
-    ok('finish rest: the recap counts the rest (22 more pages)', rc().textContent.includes('Pages') && rc().textContent.includes('662'), rc().textContent.replace(/\s+/g, ' '));
-    await click('[data-act=recap-next]');
+    await go('#/book/w'); await click('[data-act=finish]');
     ok('finish rest: the date picker cannot go before the last logged day', $('#recap-date').min === yest && $('#recap-date').max === today);
     { const pick = $('#recap-date'); pick.value = d2; pick.dispatchEvent(new Event('change', { bubbles: true })); }
     ok('finish rest: a day before the last logged day is not taken', $('#recap-date').value === yest);
@@ -31,12 +25,10 @@ export default async function () {
     await seedF([mkF('w', 'Wind')], [{ bookId: 'w', date: yest, page: 662 }]);
     await finishToday('w');
     ok('finish rest: already at the total adds no entry', store().books[0].status === 'finished' && store().entries.length === 1, JSON.stringify(store().entries));
-    // audiobook added today with nothing logged: Listened 5 h 59 min
+    // audiobook added today with nothing logged: finishing credits all 359 minutes
     await seedF([mkF('u', 'Listen', { format: 'audio', totalPages: 359, createdOn: today })], []);
-    const step2 = await finishToday('u');
-    ok('audiobook recap: Listened in h min, never pages', step2.includes('Listened') && step2.includes('5 h 59 min') && !step2.includes('Pages') && !/about 359/.test(step2), step2);
-    ok('audiobook recap: per day and best day in h min', (step2.match(/5 h 59 min/g) || []).length >= 3, step2);
-    ok('audiobook recap: today shows 359 min listened', L.countedOn(store(), today).audioMinutes === 359 && store().books[0].status === 'finished', JSON.stringify(store().entries));
+    await finishToday('u');
+    ok('audiobook finish: today shows 359 min listened', L.countedOn(store(), today).audioMinutes === 359 && store().books[0].status === 'finished', JSON.stringify(store().entries));
     // Back
     const mkR = (id, title, extra = {}) => mkF(id, title, { totalPages: 300, ...extra });
     await seedF([mkR('N', 'Slide book'), mkR('P', 'Pauser', { status: 'paused' })], [{ bookId: 'N', date: yest, page: 60 }]);

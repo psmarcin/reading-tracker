@@ -61,7 +61,7 @@ export default async function () {
   ok('note and rating survive export and import', (() => { const copy = JSON.parse(JSON.stringify(store())); return L.validateBlob(copy) === null && copy.books[1].note === 'The well chapter stayed with me' && copy.books[1].rating === 4.75; })());
   // recap: quarter stars and a note
   localStorage.setItem('reading-tracker', JSON.stringify(v2([{ id: 'p', title: 'Pageone', totalPages: 300, createdOn: L.addDays(today, -9) }], [{ bookId: 'p', date: yest, page: 300 }])));
-  await open('#/book/p'); await click('[data-act=finish]'); await click('[data-act=recap-next]'); await click('[data-act=recap-next]');
+  await open('#/book/p'); await click('[data-act=finish]');
   await click('[data-act=recap-rate][data-n="4"]'); await click('[data-act=recap-rate][data-q="1"]');
   const rn = rc().querySelector('textarea'); rn.value = 'Slow start'; rn.dispatchEvent(new Event('input', { bubbles: true }));
   await click('[data-act=recap-rate][data-q="1"]'); await click('[data-act=recap-rate][data-q="1"]'); await click('[data-act=recap-rate][data-q="1"]');

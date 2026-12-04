@@ -1,7 +1,7 @@
 import * as L from './logic.js';
 import { data, save, setData, liveTimer, startTimer, clearTimer } from './store.js';
 import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast, render, view } from './ui.js';
-import { celebrate, openRecap } from './recap.js';
+import { celebrate, openRecap, dlgRecap } from './recap.js';
 
 // --- log window: one book. A book list first when the reader did not tap a book and 2+ are in progress ---
 
@@ -229,20 +229,22 @@ dlgLog.addEventListener('close', () => {
 // iOS leaves the layout viewport under the keyboard: lift the sheet above it, only while the keyboard is up (unverified on iOS)
 const lift = () => {
   const kb = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop);
-  dlgLog.style.setProperty('--kb', (kb > 120 ? kb : 0) + 'px');
-  if (kb > 120) dlgLog.style.setProperty('--vvh', visualViewport.height + 'px'); else dlgLog.style.removeProperty('--vvh');
+  for (const d of [dlgLog, dlgRecap]) {
+    d.style.setProperty('--kb', (kb > 120 ? kb : 0) + 'px');
+    if (kb > 120) d.style.setProperty('--vvh', visualViewport.height + 'px'); else d.style.removeProperty('--vvh');
+  }
   keepFocusedVisible();
 };
 // the field being typed in stays visible above the pinned Finished / Save row
 function keepFocusedVisible() {
-  const el = document.activeElement;
-  if (!dlgLog.open || !dlgLog.contains(el) || el === dlgLog) return;
-  const r = el.getBoundingClientRect(), d = dlgLog.getBoundingClientRect();
-  const bottom = d.bottom - (dlgLog.querySelector('.actions')?.offsetHeight || 0) - 8;
-  if (r.bottom > bottom) dlgLog.scrollTop += r.bottom - bottom;
-  else if (r.top < d.top + 8) dlgLog.scrollTop -= d.top + 8 - r.top;
+  const el = document.activeElement, dlg = [dlgLog, dlgRecap].find((x) => x.open && x.contains(el));
+  if (!dlg || el === dlg) return;
+  const r = el.getBoundingClientRect(), d = dlg.getBoundingClientRect();
+  const bottom = d.bottom - (dlg.querySelector('.actions')?.offsetHeight || 0) - 8;
+  if (r.bottom > bottom) dlg.scrollTop += r.bottom - bottom;
+  else if (r.top < d.top + 8) dlg.scrollTop -= d.top + 8 - r.top;
 }
-dlgLog.addEventListener('focusin', () => setTimeout(keepFocusedVisible, 60));
+for (const d of [dlgLog, dlgRecap]) d.addEventListener('focusin', () => setTimeout(keepFocusedVisible, 60));
 visualViewport?.addEventListener('resize', lift);
 visualViewport?.addEventListener('scroll', lift);
 

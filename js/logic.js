@@ -322,19 +322,6 @@ export const finishRest = (data, book, on) => {
   return logEntry(data, book.id, on, book.totalPages, book.format === 'audio' && same?.minutes != null ? rest : null);
 };
 
-// numbers for the finish recap (with the rest of the book counted on the finish day)
-export const finishStats = (data0, book, finishedOn) => {
-  const data = finishRest(data0, book, finishedOn);
-  const log = bookLog(data, book).filter((r) => r.date <= finishedOn);
-  const startedOn = log[0]?.date ?? book.createdOn;
-  const days = Math.max(1, diffDays(startedOn, finishedOn) + 1);
-  const pages = book.totalPages - book.startPage;
-  const reading = log.filter((r) => r.read > 0);
-  const best = reading.reduce((b, r) => (r.read > (b?.read ?? 0) ? r : b), null);
-  const nth = data.books.filter((b) => b.id !== book.id && b.status === 'finished' && b.finishedOn?.startsWith(finishedOn.slice(0, 4))).length + 1;
-  return { startedOn, days, pages, perDay: Math.round(pages / days), best, readingDays: reading.length, nth };
-};
-
 // books finished in `year`: count, pages, average rating (null when none rated)
 export const yearSummary = (data, year) => {
   const done = data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(year));
