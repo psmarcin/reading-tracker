@@ -21,7 +21,7 @@ export function addBook(id) {
   view.draftCover = b ? L.coverSrc(b, Covers.map) : null;
   view.draftEdited = false;
   const format = b?.format ?? 'paper', k = kind(format);
-  const locked = !!b && L.entriesOf(data, b.id).length > 0; // pages and minutes cannot swap once positions are logged
+  const locked = !!b && L.entriesOf(data, b.id).length > 0; // pages and minutes cannot swap once positions are logged; paper and e-book both count pages
   const hide = (want) => (k === want ? '' : ' hidden');
   return html`<h1>${b ? 'Edit book' : 'Add book'}</h1>
     <form data-act="${b ? 'edit' : 'add'}" data-id="${b?.id ?? ''}" data-kind="${k}" class="stack bookform" novalidate>
@@ -32,8 +32,8 @@ export function addBook(id) {
           <div class="stack"><label class="btn quiet filebtn">Choose photo<input type="file" name="photo" accept="image/*" data-act="cover-file" aria-label="Choose a cover photo"></label>
           <button type="button" class="quiet" data-act="cover-remove" ${view.draftCover ? '' : 'hidden'}>Remove photo</button></div></div></div>
       <div class="field" role="radiogroup" aria-label="Format"><span class="lab">Format</span>
-        <div class="seg three">${FORMATS.map(([v, t]) => html`<label><input type="radio" name="format" value="${v}" data-act="format"${v === format ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${t}</span></label>`)}</div>
-        ${locked ? html`<small>Format cannot change once reading is logged.</small>` : ''}</div>
+        <div class="seg three">${FORMATS.map(([v, t]) => html`<label><input type="radio" name="format" value="${v}" data-act="format"${v === format ? ' checked' : ''}${locked && kind(v) !== k ? ' disabled' : ''}><span>${t}</span></label>`)}</div>
+        ${locked ? html`<small>${k === 'time' ? 'An audiobook cannot change to pages once listening is logged.' : 'Paper and e-book can swap; an audiobook cannot, once reading is logged.'}</small>` : ''}</div>
       <label class="pg"${hide('pages')}>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" value="${k === 'pages' && b ? b.totalPages : ''}"></label>
       ${time('total', 'Total duration', k === 'time' && b ? b.totalPages : null, hide('time'))}
       ${b ? '' : html`<label class="pg"${hide('pages')}><span>Current page <small>(optional, if already started)</small></span> <input name="startPage" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0"></label>
@@ -103,7 +103,7 @@ export async function saveBook(form, book) {
   const fields = {
     title: val('title'), author: val('author'), format,
     totalPages: audio ? dur('total') : int(val('totalPages')),
-    startPage: book ? (book.format === format ? book.startPage : 0) : audio ? dur('start') : (val('startPage') ? int(val('startPage')) : 0),
+    startPage: book ? (kind(book.format) === kind(format) ? book.startPage : 0) : audio ? dur('start') : (val('startPage') ? int(val('startPage')) : 0),
   };
   const err = L.validateBook(fields, book ? L.currentPage(data, book) : 0, true) || (no && !name ? 'Enter the series name.' : null);
   if (err) return setMsg(form, err);
