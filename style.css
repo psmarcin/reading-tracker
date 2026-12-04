@@ -196,6 +196,7 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 .dates .other { position: relative; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 .dates .other input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; min-height: 0; border: 0; padding: 0; }
 .sheet header .who { flex: 1; min-width: 0; }
+.sheet header .who-link { display: flex; align-items: center; gap: .6rem; flex: 1; min-width: 0; color: inherit; text-decoration: none; touch-action: manipulation; }
 .sheet header h2 { font-size: 1.3rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .sheet header small { font-size: .85rem; }
 .picks { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
