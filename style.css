@@ -69,7 +69,7 @@ input { background: var(--card2); color: var(--text); padding: 0 .9rem; width: 1
 /* generated cover */
 .cover { --w: 2.2rem; flex: none; width: var(--w); aspect-ratio: 2 / 3; border-radius: calc(var(--w) / 14 + 2px); overflow: hidden; display: flex; padding: calc(var(--w) / 9);
   background: linear-gradient(90deg, rgb(0 0 0 / .25), transparent 12%), var(--c); box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 6px 14px rgb(0 0 0 / .14); }
-.cover span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; color: rgb(255 255 255 / .93); font: 600 calc(var(--w) / 8 + 1px)/1.15 ui-serif, Georgia, serif; }
+.cover span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-width: 0; color: rgb(255 255 255 / .93); font: 600 calc(var(--w) / 8 + 1px)/1.15 ui-serif, Georgia, serif; }
 .cover.s { --w: 2rem; } .cover.s span { display: none; }
 .cover.m { --w: 4.5rem; } .cover.l { --w: 10rem; } .cover.xl { --w: 11rem; }
 
@@ -514,7 +514,7 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 .slot .cover { width: 100%; border-radius: .6rem; padding: .5rem; }
 .slot .cover span { font-size: .8rem; }
 .slot small { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot .cw { position: relative; display: block; }
+.slot .cw { position: relative; display: block; min-width: 0; } /* a long title must not widen the slot past its column */
 .slot .no { position: absolute; right: .35rem; bottom: .35rem; width: 1.7rem; height: 1.7rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); color: var(--accent-text); font: 800 .85rem var(--num); }
 .slot .bonus { position: absolute; left: .35rem; bottom: .35rem; height: 1.7rem; display: flex; align-items: center; padding: 0 .45rem; border-radius: .85rem; background: var(--accent); color: var(--accent-text); font: 800 .65rem var(--num); text-transform: uppercase; letter-spacing: .04em; }
 .slot.extra .cover { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
