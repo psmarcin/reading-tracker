@@ -50,12 +50,12 @@ export default async function () {
   const fin = (id) => bg(id, 'Done ' + id, { status: 'finished', finishedOn: today });
   await put([bg('a', 'Reading'), fin('f1'), fin('f2')], [], { bookGoals: { month: 3, year: 2 } });
   const links = $$('.bgoals a.bgrow');
-  ok('goal rows: two links to Settings, a full-size tap target', links.length === 2 && links.every((a) => a.getAttribute('href') === '#/settings' && a.getBoundingClientRect().height >= 44), links.map((a) => a.getAttribute('href')).join());
+  ok('goal rows: links to the month and year pages, a full-size tap target', links.length === 2 && links[0].getAttribute('href') === '#/month/' + today.slice(0, 7) && links[1].getAttribute('href') === '#/year/' + today.slice(0, 4) && links.every((a) => a.getBoundingClientRect().height >= 44), links.map((a) => a.getAttribute('href')).join());
   ok('goal rows: reached year says Goal reached, month does not', links[1].textContent.includes('Goal reached') && !links[0].textContent.includes('Goal reached'), $('.bgoals').textContent);
   await put([bg('a', 'Reading')], [], { bookGoals: { month: null, year: 5 } });
   ok('goal rows: only the one that is on, no Goal reached below the goal', $$('.bgoals a.bgrow').length === 1 && !$('.bgoals').textContent.includes('Goal reached'));
   await click($('.bgoals a.bgrow'));
-  ok('goal rows: tap opens Settings', D().defaultView.location.hash === '#/settings', D().defaultView.location.hash);
+  ok('goal rows: tap opens the year page', D().defaultView.location.hash === '#/year/' + today.slice(0, 4), D().defaultView.location.hash);
 
   // layout at the phone width
   await put([bg('a', 'A very long title that would widen the screen if it could, and keeps going on', { target: ahead }), bg('b', 'Second')], [{ bookId: 'a', date: yest, page: 120 }, { bookId: 'b', date: today, page: 4 }], { bookGoals: { month: 3, year: 24 } });

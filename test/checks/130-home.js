@@ -47,7 +47,7 @@ export default async function () {
   // settings
   await seed([bk('s', 'Set')], [{ bookId: 's', date: iso(-1), page: 12 }]);
   await go('#/settings');
-  ok('settings: nav marks it current', $('nav a[href="#/settings"]').hasAttribute('aria-current') && txt().includes('Daily goal'));
+  ok('settings: no tab is current (it opens from Goals)', !$('nav [aria-current]') && txt().includes('Daily goal'));
   const set = (name, v) => { const i = $('[name="' + name + '"]'); i.value = String(v); i.dispatchEvent(new Event('change', { bubbles: true })); return tick(); };
   ok('settings: yesterday met at 12 of 10', L.isMet(L.dayProgress(store())[iso(-1)]));
   await set('goal-pages', 20);

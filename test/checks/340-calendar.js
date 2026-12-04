@@ -19,7 +19,7 @@ export default async function () {
     { bookId: 'ca', date: dd(20), page: 22 }, { bookId: 'cb', date: dd(20), page: 5 }, { bookId: 'cc', date: dd(20), page: 2 }, { bookId: 'cd', date: dd(20), page: 2 },
   ]);
   await open('#/calendar');
-  ok('calendar: tab in the bar after Today, highlighted', [...D().querySelectorAll('nav a')].map((a) => a.textContent).join() === 'Today,Calendar,Shelf,Settings' && $('nav a[href="#/calendar"]').hasAttribute('aria-current') && $('h1').textContent === 'Calendar');
+  ok('calendar: tab in the bar after Today, highlighted', [...D().querySelectorAll('nav a')].map((a) => a.textContent).join() === 'Today,Calendar,Goals,Books' && $('nav a[href="#/calendar"]').hasAttribute('aria-current') && $('h1').textContent === 'Calendar');
   ok('calendar: Goal mode on the current month, next disabled, previous enabled', $('.calseg [aria-pressed=true]').textContent === 'Goal' && $('[data-act=cal-step][data-step="1"]').disabled && !$('[data-act=cal-step][data-step="-1"]').disabled);
   const nd = L.diffDays(thisMonth + '-01', L.addDays(L.addMonths(thisMonth, 1) + '-01', -1)) + 1;
   ok('calendar: padding then one cell per day, 7 columns, Monday first', $$('.mcalhead span').length === 7 && $('.mcalhead').textContent === 'MTWTFSS' && cells().length % 7 === 0 && cells().filter((c) => c.classList.contains('mday')).length === nd && cells().findIndex((c) => c.classList.contains('mday')) === L.weekdayIndex(thisMonth + '-01'));

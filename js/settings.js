@@ -36,23 +36,16 @@ export function setTheme(theme) {
   save();
   applyTheme(theme);
 }
-// book-goals: Books per month / year, empty means off
-const BOOKGOALS = [['month', 'Books per month'], ['year', 'Books per year']];
-const goalField = (k, label, v) => html`<div class="set"><label for="f-books-${k}">${label}</label><div class="stepper one">
-    <input id="f-books-${k}" name="books-${k}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Off" aria-label="${label}" value="${v ?? ''}" data-act="set"></div></div>`;
-
 export function settings() {
   const g = L.goalOn(data.settings, today()), sh = data.settings.shortcuts, last = lastExport();
-  return html`<h1>Settings</h1>
+  return html`<button type="button" class="back" data-act="goals-back">‹ Back</button>
+    <h1>Settings</h1>
     <section class="panel"><h2>Daily goal</h2>
       <p class="muted">Whichever you reach first counts. A change applies from today; earlier days keep their goal.</p>
       ${field('goal-pages', GOALS[0][1], g.pages)}${field('goal-minutes', GOALS[1][1], g.minutes)}</section>
     <section class="panel"><h2>Theme</h2>
       <p class="muted">System follows the phone's light or dark appearance.</p>
       <div class="seg three" role="radiogroup" aria-label="Theme">${L.THEMES.map((t) => html`<label><input type="radio" name="theme" value="${t}" data-act="theme"${t === L.themeOf(data.settings) ? ' checked' : ''}><span>${THEME_NAMES[t]}</span></label>`)}</div></section>
-    <section class="panel"><h2>Book goals</h2>
-      <p class="muted">Books finished in the month or the year. Leave empty for no goal.</p>
-      ${BOOKGOALS.map(([k, label]) => goalField(k, label, L.bookGoalsOf(data.settings)[k]))}</section>
     <section class="panel"><h2>Log shortcuts</h2>
       <p class="muted">The two quick buttons in the log window.</p>
       ${SHORTS.map(([k, name, unit]) => html`<div class="pair"><span class="label">${name} (${unit})</span><div class="two">${field(k + '-0', 'First', sh[k][0], 'First ' + name.toLowerCase() + ' shortcut')}${field(k + '-1', 'Second', sh[k][1], 'Second ' + name.toLowerCase() + ' shortcut')}</div></div>`)}
@@ -111,13 +104,6 @@ export const fieldValue = (name) => {
 
 // apply one field; returns a message for the reader when the value is not a whole number of at least 1
 export function setField(name, raw) {
-  if (name.startsWith('books-')) { // book-goals: empty turns the goal off
-    const n = String(raw).trim() === '' ? null : int(raw);
-    if (n !== null && !(n >= 1)) return 'Use a whole number of at least 1, or leave it empty.';
-    data.settings = { ...data.settings, bookGoals: { ...L.bookGoalsOf(data.settings), [name.slice(6)]: n } };
-    save();
-    return '';
-  }
   const n = int(raw);
   if (!(n >= 1)) return 'Use a whole number of at least 1.';
   const [kind, part] = name.split('-');

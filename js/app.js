@@ -5,6 +5,8 @@ import { home } from './home.js';
 import * as Add from './add.js';
 import * as Shelf from './shelf.js';
 import * as Calendar from './calendar.js';
+import * as Goals from './goals.js';
+import * as GoalPages from './goalpages.js';
 import * as Settings from './settings.js';
 import * as Sync from './sync.js';
 import * as Covers from './covers.js';
@@ -17,11 +19,11 @@ const { dlgPause, dlgBack } = Detail, { dlgLog } = Sheet, { dlgEntry } = Calenda
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
-  const screen = { '': home, add: Add.addBook, edit: () => Add.addBook(id), shelf: Shelf.shelfScreen, calendar: Calendar.calendar, settings: Settings.settings, book: () => Detail.detail(id) }[route] || home;
+  const screen = { '': home, add: Add.addBook, edit: () => Add.addBook(id), shelf: Shelf.shelfScreen, calendar: Calendar.calendar, goals: Goals.goals, month: () => GoalPages.monthPage(id), year: () => GoalPages.yearPage(id), settings: Settings.settings, book: () => Detail.detail(id) }[route] || home;
   app.innerHTML = String(screen());
-  edge.hidden = route !== 'book'; // edge swipe back only where a Back control exists
+  edge.hidden = !pushed(route); // edge swipe back only where a Back control exists
   if (route === 'shelf') Shelf.filterShelf(app);
-  const tab = { '': '#/', shelf: '#/shelf', calendar: '#/calendar', settings: '#/settings' }[route];
+  const tab = { '': '#/', shelf: '#/shelf', calendar: '#/calendar', goals: '#/goals', month: '#/goals', year: '#/goals' }[route]; // Settings is no tab
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === tab);
 }
 setRender(render);
@@ -29,11 +31,14 @@ setRender(render);
 // --- actions ---
 // Each screen module exports its own handlers by data-act; they are merged here. Only routing and the toast's Undo live in this file.
 
-const merge = (key) => Object.assign({}, ...[Add, Shelf, Calendar, Settings, Detail, Sheet, Recap].map((m) => m[key]));
+const merge = (key) => Object.assign({}, ...[Add, Shelf, Calendar, Goals, GoalPages, Settings, Detail, Sheet, Recap].map((m) => m[key]));
 const click = {
   ...merge('actions'),
-  'book-back'(el, book) { // back to the screen the reader came from; opened directly: Today for a reading book, else the Shelf
-    if (['', 'shelf', 'calendar', 'settings'].includes(prevRoute)) history.back(); else location.hash = book?.status === 'reading' ? '#/' : '#/shelf';
+  'book-back'(el, book) { // back to the screen the reader came from; opened directly: Today for a reading book, else Books
+    if (['', 'shelf', 'calendar', 'goals', 'month', 'year', 'settings'].includes(prevRoute)) history.back(); else location.hash = book?.status === 'reading' ? '#/' : '#/shelf';
+  },
+  'goals-back'() { // Settings, month and year pages: back to where the reader came from, else Goals
+    if (['', 'shelf', 'calendar', 'goals', 'month', 'year'].includes(prevRoute)) history.back(); else location.hash = '#/goals';
   },
   reload() { location.reload(); },
   undo() {
@@ -66,7 +71,7 @@ document.addEventListener('change', (e) => {
 dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
 for (const dlg of [dlgLog, dlgEntry, dlgPause]) swipeDown(dlg);
 
-// swipe right from the left edge: the screen's own Back (the strip exists only on the book page)
+// swipe right from the left edge: the screen's own Back (the strip exists only on pushed screens)
 let edgeFrom = null;
 edge.addEventListener('pointerdown', (e) => { edgeFrom = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 edge.addEventListener('pointerup', (e) => {
@@ -77,10 +82,10 @@ edge.addEventListener('pointerup', (e) => {
   if (dx > 60 && Math.abs(dy) < dx) app.querySelector('.back')?.click();
 });
 edge.addEventListener('pointercancel', () => { edgeFrom = null; });
-// Screens slide only when opening or leaving the book page. Everything else renders synchronously:
+// Screens slide only when opening or leaving a pushed screen (book page, Settings, month and year pages). Everything else renders synchronously:
 // the view transition callback runs later, and other code sets location.hash and reads the DOM next.
 const routeOf = (url) => (url.split('#')[1] || '').split('/')[1] ?? '';
-const pushed = (route) => route === 'book';
+function pushed(route) { return ['book', 'settings', 'month', 'year'].includes(route); }
 // ponytail: history.length is no use (the previous entry may be another site), so Back trusts the last in-app hash change.
 // Edit, Add and book pages are not Back targets: after saving an edit, Back uses the fallback instead of reopening the form.
 let prevRoute = null;
