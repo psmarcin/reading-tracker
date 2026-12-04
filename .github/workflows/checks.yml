@@ -40,7 +40,7 @@ jobs:
           cp -r index.html js sw.js style.css manifest.webmanifest icons .nojekyll _site/
           rm _site/js/logic.test.js
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       # GitHub sometimes lists the just-uploaded artifact a few seconds late ("No artifacts named github-pages"):
