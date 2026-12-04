@@ -21,3 +21,33 @@ For a reading book with a Finish by target, the log window opened on today SHALL
 #### Scenario: Audiobook
 - **GIVEN** an audiobook with a need of 30 minutes and 30 minutes of position logged today
 - **THEN** the line reads "Today 30 / 30 min" with a check and "on track for" the date
+
+### Requirement: Position steppers in the log window
+The log window SHALL show a − and a + button around the position field (Page, or hours and minutes for audiobooks). One press SHALL move the position by one page, or one minute for audiobooks, from the typed value or else from where the day starts, within the start page to the total pages (0 to the length for audiobooks). The live lines SHALL update as when typing, and the +10 and +25 shortcuts SHALL remain.
+
+#### Scenario: One page
+- **GIVEN** a book on page 40 with nothing typed
+- **WHEN** the reader presses +
+- **THEN** the Page field reads 41 and the live line reads "+1 page" with its share of the goal
+
+#### Scenario: Limits
+- **GIVEN** a book of 300 pages with 300 typed
+- **WHEN** the reader presses +
+- **THEN** the Page field still reads 300
+
+#### Scenario: Audiobook rolls over the hour
+- **GIVEN** an audiobook position of 1 h 59 min
+- **WHEN** the reader presses +
+- **THEN** the position reads 2 h 0 min, and − brings it back to 1 h 59 min
+
+
+### Requirement: Stepper holding and labels
+Holding a stepper button SHALL repeat the step after a short delay until it is released. The buttons SHALL be at least 44px and labelled "One page less" and "One page more" ("One minute less" and "One minute more" for audiobooks).
+
+#### Scenario: Holding
+- **WHEN** the reader holds + for about a second
+- **THEN** the position keeps rising until the button is released
+
+#### Scenario: Labels
+- **WHEN** the log window opens on a paper book
+- **THEN** the buttons are named "One page less" and "One page more"
