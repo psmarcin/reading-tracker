@@ -167,7 +167,7 @@ After a successful save, the home screen SHALL show a short confirmation with Un
 - **THEN** the entry is gone and totals, bars and streak are as before
 
 #### Scenario: Undo a finish
-- **GIVEN** the reader finished a book from the recap
+- **GIVEN** the reader finished a book with Done in the finish sheet
 - **WHEN** the reader taps Undo
 - **THEN** the book is back in progress without a finish date or rating
 
