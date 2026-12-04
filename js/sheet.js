@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData, liveTimer, startTimer, clearTimer } from './store.js';
-import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast, render, view } from './ui.js';
+import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast, render, view, whenBlurred } from './ui.js';
 import { celebrate, openRecap, dlgRecap } from './recap.js';
 
 // --- log window: one book. A book list first when the reader did not tap a book and 2+ are in progress ---
@@ -307,4 +307,4 @@ export const actions = {
   'timer-discard': timerDiscard,
 };
 export const submits = { 'log-save': saveSheet };
-export const changes = { pick(el) { setDate(el.value); } };
+export const changes = { pick(el) { whenBlurred(el, () => setDate(el.value)); } };

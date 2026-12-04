@@ -426,8 +426,15 @@ test('to read: valid in a blob, left out of reading and totals, Start sets readi
 test('year summary for the shelf', () => {
   const fin = (id, finishedOn, rating, totalPages) => book({ id, status: 'finished', finishedOn, rating, totalPages });
   const d = mk([fin('x', '2026-03-01', 4, 400), fin('y', '2026-11-01', 5, 500), fin('z', '2025-12-01', 2, 100), fin('n', '2026-05-01', null, 50)], []);
-  assert.deepEqual(L.yearSummary(d, '2026'), { count: 3, pages: 950, rating: 4.5 });
-  assert.deepEqual(L.yearSummary(d, '2024'), { count: 0, pages: 0, rating: null });
+  assert.deepEqual(L.yearSummary(d, '2026'), { count: 3, pages: 950, minutes: 0, rating: 4.5 });
+  assert.deepEqual(L.yearSummary(d, '2024'), { count: 0, pages: 0, minutes: 0, rating: null });
+});
+
+test('year summary: pages are full length of paper and ebooks, audiobook minutes are listened time', () => {
+  const fin = (id, format, totalPages, extra = {}) => book({ id, format, status: 'finished', finishedOn: '2026-04-01', totalPages, ...extra });
+  const d = mk([fin('p', 'paper', 300, { startPage: 100 }), fin('e', 'ebook', 200), fin('a', 'audio', 6300), fin('o', 'audio', 90, { finishedOn: '2025-04-01' }),
+    book({ id: 'r', format: 'audio', status: 'reading', totalPages: 999 })], []);
+  assert.deepEqual(L.yearSummary(d, '2026'), { count: 3, pages: 500, minutes: 6300, rating: null });
 });
 
 test('cover helpers: marker, inline and missing photos', () => {
