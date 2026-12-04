@@ -1,0 +1,25 @@
+## 1. Log window line (js/sheet.js, style.css)
+
+- [ ] 1.1 `todayLine`: when `read >= p.need` print "Today <b>read / need</b> pages|min <span aria-hidden="true">✓</span> on track for D" and set class `done` on `#todayline`; otherwise the current "to stay on track" text and no class. Reset the class each call (the element is reused while typing).
+- [ ] 1.2 `style.css`: `.todayline.done { color: var(--ok); }` (keep `b` in `--text`); check contrast in light and dark.
+
+## 2. Finish by in the add form (js/add.js)
+
+- [ ] 2.1 Render the optional "Finish by" date input (`name="target"`, `min="${today()}"`) in the add form only, after the current position fields and before "More options".
+- [ ] 2.2 `saveBook`: for a new book read `target`; `L.validateTarget(value, today())` error goes to `setMsg` and nothing is saved; a non-empty value is passed to `L.newBook` as `target`. Do not read or write `target` on the edit path.
+- [ ] 2.3 Confirm `node --test test/files.test.js` passes (no module added).
+
+## 3. Finish sheet focus (js/recap.js, index.html, style.css)
+
+- [ ] 3.1 `index.html`: `tabindex="-1"` on `#recap`; `openRecap` calls `dlgRecap.focus()` after `showModal()`. `style.css`: `#recap:focus { outline: none; }`.
+- [ ] 3.2 Check that Tab from the sheet reaches the × and the rating, and shows the ring there.
+
+## 4. Tests
+
+- [ ] 4.1 `js/logic.test.js`: only if logic changes; otherwise note "no logic change" in the commit. (A pinned case that `paceNeeded.done` equals `read >= need` at 0, need - 1, need, need + 1 is cheap and is added if not already covered.)
+- [ ] 4.2 New module `test/checks/370-polish.js`: (a) log window line below the need reads "to stay on track" with no check and no `done` class; (b) typing a position that reaches or passes the need switches it to "Today 4 / 2 pages ✓ on track for D" with `--ok` colour, and back when the typed value drops; (c) audiobook in minutes; (d) add form has an optional Finish by with `min` = today; adding with a date stores `target`, the blob validates and Today shows "Today 0 / N ... by D" at once; adding without one stores no `target`; a past date is refused with a message and nothing is added; (e) editing a book that has a target keeps it and the edit form has no Finish by; (f) opening the finish sheet leaves `document.activeElement` on `#recap`, not the × button, and `:focus-visible` does not match it; the × is still focusable by Tab.
+- [ ] 4.3 Run `node --test js/logic.test.js`, `node --test test/files.test.js` and `node test/run.mjs --update` (axe included).
+
+## 5. Check by eye
+
+- [ ] 5.1 Screenshots at 390px in light and dark: log window with the done line, add form with Finish by, finish sheet just opened. Text contrast at least 4.5:1.
