@@ -3,7 +3,7 @@
 // The deploy step in checks.yml copies the app into _site; a top-level path left out of its cp line is never served.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -13,7 +13,7 @@ const FILES = JSON.parse(read('sw.js').match(/const FILES = (\[.*?\]);/s)[1].rep
 const served = [
   'index.html', 'style.css', 'manifest.webmanifest',
   ...list('js').filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => 'js/' + f),
-  ...list('icons').map((f) => 'icons/' + f),
+  ...list('icons').filter((f) => statSync(new URL('icons/' + f, root)).isFile()).map((f) => 'icons/' + f), // icons/splash/ (launch images) is deployed, not precached
 ];
 
 test('sw.js FILES names every app file', () => {

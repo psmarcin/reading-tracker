@@ -10,6 +10,7 @@ import * as Goals from './goals.js';
 import * as GoalPages from './goalpages.js';
 import * as Settings from './settings.js';
 import * as Sync from './sync.js';
+import * as Badge from './badge.js';
 import * as Covers from './covers.js';
 import * as Detail from './detail.js';
 import * as Sheet from './sheet.js';
@@ -158,6 +159,8 @@ returnPaused();
 render();
 Sync.onChange(Settings.refreshSyncStatus);
 Sync.start();
+Badge.start();
+Badge.update();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
   // a new version finished downloading while the app is open: offer a reload instead of waiting for a cold start

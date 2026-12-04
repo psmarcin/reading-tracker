@@ -558,3 +558,6 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 .dl .need { color: var(--accent-ink); font-weight: 700; }
 .dl .need.passed { color: var(--muted); }
 .dl .chev { color: var(--muted); font-size: 1.6rem; }
+
+/* launch-and-badge: checkbox toggle in a Settings row */
+.set input[type=checkbox] { width: 1.75rem; height: 1.75rem; min-height: 0; padding: 0; accent-color: var(--accent); }

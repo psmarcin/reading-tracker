@@ -3,6 +3,7 @@ import { data, save, setData, lastExport, EXPORTED, TIMER } from './store.js';
 import { today, int, plural, daysAgo, html, render, view, showToast } from './ui.js';
 import * as Sync from './sync.js';
 import * as Covers from './covers.js';
+import * as Badge from './badge.js';
 
 const syncState = Sync.state, syncStatus = Sync.status;
 
@@ -46,6 +47,10 @@ export function settings() {
     <section class="panel"><h2>Theme</h2>
       <p class="muted">System follows the phone's light or dark appearance.</p>
       <div class="seg three" role="radiogroup" aria-label="Theme">${L.THEMES.map((t) => html`<label><input type="radio" name="theme" value="${t}" data-act="theme"${t === L.themeOf(data.settings) ? ' checked' : ''}><span>${THEME_NAMES[t]}</span></label>`)}</div></section>
+    ${Badge.supported() ? html`<section class="panel"><h2>Badge</h2>
+      <div class="set"><label for="f-badge">Badge on the app icon</label><input type="checkbox" id="f-badge" data-act="badge"${data.settings.badge ? ' checked' : ''}></div>
+      <p class="muted">Shows 1 on the home-screen icon while today's goal isn't met. Needs permission for notifications; the app sends none.</p>
+      <p class="msg" id="badge-msg" role="alert"></p></section>` : ''}
     <section class="panel"><h2>Log shortcuts</h2>
       <p class="muted">The two quick buttons in the log window.</p>
       ${SHORTS.map(([k, name, unit]) => html`<div class="pair"><span class="label">${name} (${unit})</span><div class="two">${field(k + '-0', 'First', sh[k][0], 'First ' + name.toLowerCase() + ' shortcut')}${field(k + '-1', 'Second', sh[k][1], 'Second ' + name.toLowerCase() + ' shortcut')}</div></div>`)}
@@ -234,5 +239,12 @@ export const actions = {
 export const changes = {
   set(el) { applySetting(el.name, el.value); },
   theme(el) { setTheme(el.value); },
+  async badge(el) {
+    if (!el.checked) { Badge.disable(); return; }
+    const err = await Badge.enable();
+    const m = document.getElementById('badge-msg');
+    if (err) el.checked = false;
+    if (m) { m.className = 'msg'; m.textContent = err; }
+  },
   import: importFile,
 };
