@@ -29,9 +29,11 @@
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 button, a, input, label, summary { touch-action: manipulation; } /* some iOS versions only honour it on the tapped element */
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.45 -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+/* the strip under the iPhone status bar stays the page colour, so content scrolled up never shows through it greyed */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 7; pointer-events: none; }
 main {
   max-width: 34rem; margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 1rem) calc(env(safe-area-inset-right) + 1rem)
+  padding: calc(env(safe-area-inset-top) + 2rem) calc(env(safe-area-inset-right) + 1rem)
     calc(env(safe-area-inset-bottom) + 7rem) calc(env(safe-area-inset-left) + 1rem);
 }
 h1 { font: 800 2.1rem/1.1 var(--num); letter-spacing: -.02em; margin: .4rem 0 1rem; }
@@ -158,7 +160,9 @@ nav { view-transition-name: nav; }
 #update button { background: var(--accent-text); color: var(--accent); min-height: 2.5rem; }
 
 /* navigation with the central Log button */
-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + .9rem); width: min(32rem, calc(100% - 2rem)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: .45rem .6rem; border-radius: 1.6rem; background: var(--card2); box-shadow: var(--shadow); z-index: 4; }
+nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + .9rem); width: min(32rem, calc(100% - 2rem)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: .45rem .6rem; border-radius: 1.6rem; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); z-index: 4; }
+/* frosted like an iOS tab bar: what scrolls behind is blurred, so the bar's edge stays clear over any card */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { nav { background: color-mix(in srgb, var(--card2) 78%, transparent); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); } }
 nav a { display: flex; flex-direction: column; align-items: center; gap: .1rem; min-height: 2.9rem; justify-content: center; font-size: .7rem; font-weight: 600; color: var(--muted); }
 nav a[aria-current] { color: var(--text); }
 nav svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

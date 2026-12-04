@@ -12,8 +12,8 @@ const opts = (list, cur) => ['', ...list, ...(cur && !list.includes(cur) ? [cur]
   .map((v) => html`<option value="${v}"${v === cur ? ' selected' : ''}>${v || 'None'}</option>`);
 const coverPreview = (title) => cover({ title: title || 'Title', cover: view.draftCover }, 'l');
 const time = (name, label, mins, hidden) => html`<div class="tm field" role="group" aria-label="${label}"${hidden}><span class="lab">${label}</span>
-  <div class="dur"><input name="${name}h" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${label} hours" placeholder="0" value="${mins == null ? '' : Math.floor(mins / 60)}"><span>h</span>
-  <input name="${name}m" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${label} minutes" placeholder="0" value="${mins == null ? '' : mins % 60}"><span>min</span></div></div>`;
+  <div class="dur"><input name="${name}h" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="${label} hours" placeholder="0" value="${mins == null ? '' : Math.floor(mins / 60)}"><span>h</span>
+  <input name="${name}m" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="${label} minutes" placeholder="0" value="${mins == null ? '' : mins % 60}"><span>min</span></div></div>`;
 
 export function addBook(id) {
   const b = id ? find(id) : null;
@@ -34,9 +34,9 @@ export function addBook(id) {
       <div class="field" role="radiogroup" aria-label="Format"><span class="lab">Format</span>
         <div class="seg three">${FORMATS.map(([v, t]) => html`<label><input type="radio" name="format" value="${v}" data-act="format"${v === format ? ' checked' : ''}${locked ? ' disabled' : ''}><span>${t}</span></label>`)}</div>
         ${locked ? html`<small>Format cannot change once reading is logged.</small>` : ''}</div>
-      <label class="pg"${hide('pages')}>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${k === 'pages' && b ? b.totalPages : ''}"></label>
+      <label class="pg"${hide('pages')}>Total pages <input name="totalPages" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" value="${k === 'pages' && b ? b.totalPages : ''}"></label>
       ${time('total', 'Total duration', k === 'time' && b ? b.totalPages : null, hide('time'))}
-      ${b ? '' : html`<label class="pg"${hide('pages')}><span>Current page <small>(optional, if already started)</small></span> <input name="startPage" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"></label>
+      ${b ? '' : html`<label class="pg"${hide('pages')}><span>Current page <small>(optional, if already started)</small></span> <input name="startPage" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="0"></label>
       ${time('start', 'Current position', null, hide('time'))}
       <label><span>Finish by <small>(optional)</small></span> <input type="date" name="target" min="${today()}"></label>`}
       <details class="more"><summary>More options <small>Genre, Series, Source</small></summary>
