@@ -1,6 +1,6 @@
 import * as L from './logic.js';
-import { data, save, setData, lastExport, EXPORTED } from './store.js';
-import { today, int, plural, daysAgo, html, render, view } from './ui.js';
+import { data, save, setData, lastExport, EXPORTED, TIMER } from './store.js';
+import { today, int, plural, daysAgo, html, render, view, showToast } from './ui.js';
 import * as Sync from './sync.js';
 import * as Covers from './covers.js';
 
@@ -58,7 +58,10 @@ export function settings() {
         <label class="btn quiet">Import<input type="file" accept="application/json,.json" data-act="import" hidden></label>
       </div>
       <p class="msg" id="backup-msg" role="alert"></p></section>
-    ${syncPanel()}`;
+    ${syncPanel()}
+    <section class="panel danger-zone"><h2>Danger zone</h2>
+      <p class="muted">Deletes every book, entry, cover photo and goal on this phone. Export a backup first.</p>
+      <button type="button" class="danger wide" data-act="wipe">Delete all data</button></section>`;
 }
 
 // Sync: the sync key shows right after Turn on and on Show sync key, never otherwise (view.keyShown)
@@ -193,6 +196,19 @@ export const actions = {
     render();
   },
   'sync-restore': restoreSync,
+  async wipe() {
+    if (!confirm('Delete all books, entries, photos and goals on this phone? This cannot be undone. Export a backup first if you may want them back.')) return;
+    Sync.turnOff(); // first: the empty data must never be uploaded over the server copy, which stays untouched
+    await Covers.clear();
+    setData(L.emptyData());
+    if (!save()) return;
+    try { localStorage.removeItem(EXPORTED); localStorage.removeItem(TIMER); } catch { /* ponytail: the markers just stay */ }
+    applyTheme(L.themeOf(data.settings));
+    view.keyShown = false;
+    location.hash = '#/';
+    render();
+    showToast('All data deleted'); // no snapshot: no Undo
+  },
   'sync-resume'() { Sync.resume(); render(); },
   step(el) { // settings steppers
     applySetting(el.dataset.field, String(Math.max(1, fieldValue(el.dataset.field) + Number(el.dataset.d))));
