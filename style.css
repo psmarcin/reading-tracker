@@ -477,3 +477,78 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 .pfig { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; text-align: center; }
 .pfig b { display: block; font-size: 1.6rem; line-height: 1.1; }
 .calfoot p { margin-top: .8rem; }
+
+/* --- goals-tab: Goals tab, month page, year page --- */
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.gear { width: 2.9rem; padding: 0; background: var(--card2); color: var(--text); }
+.gear svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gcard { display: block; margin-bottom: .8rem; color: inherit; touch-action: manipulation; }
+a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
+.ghd { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
+.ghd .label, .gcard > .label { margin: 0; font-weight: 700; }
+.gcard > .label { margin-bottom: .4rem; }
+.ghd .edit { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .2rem; color: var(--muted); font-weight: 600; }
+.fig { font: 600 1rem var(--num); color: var(--muted); font-variant-numeric: tabular-nums; }
+.fig b { font-size: 1.4rem; color: var(--text); }
+.bigfig { margin: .2rem 0 .4rem; color: var(--muted); font: 700 1.2rem var(--num); }
+.bigfig b { font-size: 3.2rem; line-height: 1; color: var(--text); }
+.gline { margin: .5rem 0 .2rem; color: var(--muted); font-weight: 500; }
+.ok { color: var(--ok); font-weight: 700; }
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: .8rem; }
+.chips div { display: grid; padding: .7rem .9rem; border-radius: 1rem; background: var(--card2); }
+.chips b { font-size: 1.7rem; line-height: 1.1; }
+.chips span { color: var(--muted); font-size: .9rem; }
+.gcard .meter { height: .55rem; margin: .5rem 0 .4rem; }
+.yline { margin: 1rem 0; color: var(--muted); }
+.yline b { color: var(--text); }
+.strip { display: flex; gap: .4rem; margin: .2rem 0 .4rem; }
+.strip .cover, .strip .more { --w: calc((100% - 2.4rem) / 7); }
+.strip .cover { flex: 1 1 0; min-width: 0; width: auto; border-radius: .4rem; padding: .25rem; }
+.strip .cover span { display: none; }
+.strip .more { flex: 1 1 0; display: flex; align-items: center; justify-content: center; border-radius: .4rem; background: var(--card2); font: 800 .95rem var(--num); }
+.slots { list-style: none; margin: .6rem 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.slot { min-width: 0; }
+.slot a, .slot .tile { display: grid; gap: .3rem; position: relative; min-width: 0; }
+.slot .cover { width: 100%; border-radius: .6rem; padding: .5rem; }
+.slot .cover span { font-size: .8rem; }
+.slot small { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot .cw { position: relative; display: block; }
+.slot .no { position: absolute; right: .35rem; bottom: .35rem; width: 1.7rem; height: 1.7rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); color: var(--accent-text); font: 800 .85rem var(--num); }
+.slot .bonus { position: absolute; left: .35rem; bottom: .35rem; height: 1.7rem; display: flex; align-items: center; padding: 0 .45rem; border-radius: .85rem; background: var(--accent); color: var(--accent-text); font: 800 .65rem var(--num); text-transform: uppercase; letter-spacing: .04em; }
+.slot.extra .cover { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.slot.blank { aspect-ratio: 2 / 3; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--muted); border-radius: .8rem; color: var(--muted); font: 800 1.6rem var(--num); }
+.plainlist { margin-top: 0; }
+.mstep { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr) 2.9rem; align-items: center; text-align: center; padding: .4rem; }
+.mstep .x { background: none; color: var(--text); font-size: 1.5rem; padding: 0; }
+.mstep .x:disabled { color: var(--muted); opacity: .45; }
+.wide { width: 100%; margin: .6rem 0; }
+.caps { text-transform: uppercase; letter-spacing: .08em; margin: 1.4rem 0 .5rem; font-weight: 700; }
+.list { padding: .3rem 1rem; }
+.prow { display: flex; justify-content: space-between; align-items: center; gap: .6rem; width: 100%; min-height: 3.2rem; padding: 0; background: none; color: var(--text); font-weight: 400; border-radius: 0; text-align: left; }
+.prow + .prow { border-top: 1px solid var(--line); }
+.prow b { font-size: 1.05rem; }
+.prow .res { color: var(--text); font-variant-numeric: tabular-nums; }
+.prow .num { font-size: 1.05rem; }
+.prow small { color: var(--muted); font-weight: 600; }
+.gform { display: grid; gap: .4rem; margin: .6rem 0; }
+.gform label { font-weight: 600; }
+.gform .grow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; }
+.gform input { text-align: center; font: 800 1.2rem var(--num); }
+.yfig { text-align: center; }
+.yfig .label { margin: 0; }
+.yfig .meter { height: .55rem; }
+.ymonth .caps { display: flex; justify-content: space-between; }
+.ygrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem .6rem; }
+.ygrid a { display: grid; gap: .3rem; min-width: 0; justify-items: start; }
+.ygrid a:active { opacity: .6; }
+.ygrid .cover { width: 100%; border-radius: .5rem; padding: .4rem; }
+.ygrid .cover span { font-size: .72rem; }
+.ygrid .stars { font-size: .7rem; letter-spacing: 0; }
+.dl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .9rem; min-height: 3.2rem; padding: .7rem 0; }
+.dl + .dl { border-top: 1px solid var(--line); }
+.dl .info { display: grid; gap: .1rem; min-width: 0; }
+.dl .title { font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.dl .by { color: var(--muted); }
+.dl .need { color: var(--accent-ink); font-weight: 700; }
+.dl .need.passed { color: var(--muted); }
+.dl .chev { color: var(--muted); font-size: 1.6rem; }

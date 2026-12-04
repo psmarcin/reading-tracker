@@ -36,9 +36,9 @@ export function shelfScreen() {
   const dnf = data.books.filter((b) => b.status === 'dnf');
   const reading = L.readingBooks(data);
   const seg = (v, label) => html`<button type="button" class="quiet" data-act="shelf-view" data-view="${v}" aria-pressed="${view.shelfView === v}">${label}</button>`;
-  return html`<h1>Shelf</h1>
+  return html`<h1>Books</h1>
     <div class="lead"><b>${sum.count}</b><span>${sum.count === 1 ? 'book' : 'books'} this year<br>${sum.pages.toLocaleString('en-GB')} pages${sum.rating ? ' · average ★ ' + sum.rating : ''}</span></div>
-    <input type="search" id="shelf-q" class="search" data-act="shelf-search" placeholder="Search title, author or series" aria-label="Search the shelf" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${view.shelfQuery}">
+    <input type="search" id="shelf-q" class="search" data-act="shelf-search" placeholder="Search title, author or series" aria-label="Search books" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${view.shelfQuery}">
     ${reading.length ? html`<section class="sec"><h2 class="year">Currently Reading</h2><div class="grid">${reading.map((b) =>
       html`<a href="#/book/${b.id}" data-q="${key(b)}">${cover(b)}${caption(b)}<span class="meta"><span class="meter" style="flex: 1; margin: 0 .5rem 0 0"><i style="width: ${pct(b)}%"></i></span><span>${pct(b)}%</span></span></a>`)}</div></section>` : ''}
     ${groups.length ? html`<section class="sec"><div class="readhead"><h2 class="year">Read</h2><div class="seg" role="group" aria-label="Group Read by">${seg('year', 'Year')}${seg('month', 'Month')}</div></div>

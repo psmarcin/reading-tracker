@@ -18,12 +18,12 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 
 - App modules live in `js/` (`sw.js` stays at the root: its location sets what it controls).
 - `logic.js` pure functions, no DOM or clock (`today` is passed in); `logic.test.js` covers them.
-- `app.js` router, shared event delegation (click, submit, change, input), swipes, view transitions and startup. It builds its handler maps by merging the `actions`, `submits`, `changes` and `inputs` objects each screen module exports (keyed by `data-act`), so a screen's handlers live next to its markup; screens call `render()` from `ui.js`, which `app.js` registers, and never import `app.js`. One module per screen or concern (`home.js`, `shelf.js`, `calendar.js` (month grid in Goal or Books mode, day panel, entry edit sheet), `settings.js` goal, shortcuts and backup,
+- `app.js` router, shared event delegation (click, submit, change, input), swipes, view transitions and startup. It builds its handler maps by merging the `actions`, `submits`, `changes` and `inputs` objects each screen module exports (keyed by `data-act`), so a screen's handlers live next to its markup; screens call `render()` from `ui.js`, which `app.js` registers, and never import `app.js`. One module per screen or concern (`home.js`, `shelf.js`, `calendar.js` (month grid in Goal or Books mode, day panel, entry edit sheet), `goals.js` (Goals tab: daily goal card, month and year cards, Deadlines, gear to Settings), `goalpages.js` (month page `#/month/YYYY-MM` and year page `#/year/YYYY`: goal slots, per-month goals, past months, year cover grid), `settings.js` daily goal, theme, shortcuts, backup and sync (not a tab: opened from the Goals gear, with a `back` control),
   `detail.js`, `add.js` (add and edit form), `lists.js` (genre and source pick lists), `sheet.js` one-book log window, `recap.js` finish recap and milestones, `ui.js` shared helpers
   and toast, `store.js` the data blob); `index.html` shell and dialogs; `style.css`; `sync.js` encrypted sync client (key, upload, restore), `sync/` the Cloudflare Worker (`worker.js`, `worker.test.js`, `wrangler.example.toml`; the real `wrangler.toml` is gitignored); `sw.js` offline cache
   and update prompt (its `FILES` list must name every app file; `test/files.test.js` fails otherwise, and also when the deploy `cp` line in `checks.yml` misses a top-level app path).
 - Markup is built with `html\`...\`` from `ui.js`: every interpolated value is escaped unless it came from `html` or `raw()`, arrays join, `null`/`undefined`/`false` render nothing. Never concatenate markup strings; never call `esc` inside `html`. A `0` renders, so use a ternary, not `n && html`...``.
-- Screen state is one exported `view` object in `ui.js` (Shelf view and search, Calendar mode, month and day, entry being edited, book page editDay, editDate and open log, Add form draft cover, Settings keyShown, queued milestone, toast undo snapshot). Each field has a comment saying when it resets; `resetRouteView()` (called on every route change) restores the route-scoped ones. Assign fields directly; no setters. Timers, DOM handles and the log window's typed values stay in their modules.
+- Screen state is one exported `view` object in `ui.js` (Shelf view and search, Calendar mode, Goals goalEdit, month and day, entry being edited, book page editDay, editDate and open log, Add form draft cover, Settings keyShown, queued milestone, toast undo snapshot). Each field has a comment saying when it resets; `resetRouteView()` (called on every route change) restores the route-scoped ones. Assign fields directly; no setters. Timers, DOM handles and the log window's typed values stay in their modules.
 - `test/` browser checks and the Playwright runner: `smoke.html` is the page shell (refuses to run off localhost because it
   clears storage) and runs the modules in `test/checks/` (one per area, shared helpers in `helpers.js`; each default-exports an async
   function). A module that throws or fails to load is one FAIL line naming it, the run still ends with DONE, and a last check
@@ -35,7 +35,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 { version: 2,
   settings: { goals: [{ from: null|'YYYY-MM-DD', pages: 10, minutes: 10 }],   // ordered; first has from: null
               shortcuts: { book: [10, 25], audio: [15, 30] },
-              bookGoals?: { month: null|int, year: null|int } },   // optional; missing means off
+              bookGoals?: { month: null|int, year: null|int, months?: { 'YYYY-MM': int>=1 } } },   // optional; missing means off. months = each month's own book goal; month = the old single goal, read only for the current month, never written
   books: [{ id, title, author, format: 'paper'|'ebook'|'audio', totalPages, startPage,
             status: 'reading'|'finished'|'paused'|'dnf'|'toread', pausedUntil: null|date,
             statusLog: [{ status, on, until? }], startedOn: null|date, finishedOn: null|date,
@@ -51,6 +51,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
   an in-memory map before the first render; `cover: 'idb'` in the blob is the marker. Inline data URLs migrate there on load
   (write, confirm, then marker; on failure they stay inline). Export and sync upload inline the photos back (`L.withInlineCovers`), so
   files keep the old format; import and restore move them in again.
+- **Navigation.** Tab bar: Today, Calendar, Log button, Goals, Books (route `#/shelf`, `shelf.js`, `view.shelfView` keep the old name). Pushed screens (slide, edge-swipe strip, `back` control, `goals-back` or `book-back`): book page, Settings, month page, year page; Settings highlights no tab. A month's goal is set on its page, final once the month is over; the year goal on the year page.
 - `toread` (shown "To read") is no longer offered: the add form always makes a reading book and the Shelf has no To read section.
   Books already saved as `toread` stay valid (`validateBlob`, no version change) and are listed in the Shelf's Paused fold as
   "not started" with Start. Such a book has no entries and stays off Home, the log window, goals, stats and the shelf summary until

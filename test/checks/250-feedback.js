@@ -41,7 +41,7 @@ export default async function () {
     const mkR = (id, title, extra = {}) => mkF(id, title, { totalPages: 300, ...extra });
     await seedF([mkR('N', 'Slide book'), mkR('P', 'Pauser', { status: 'paused' })], [{ bookId: 'N', date: yest, page: 60 }]);
     await go('#/shelf'); await go('#/book/N'); await click('.back'); await tick(100);
-    ok('back: Shelf -> book -> Back shows the Shelf', W().location.hash === '#/shelf' && txt().includes('Shelf'), W().location.hash);
+    ok('back: Shelf -> book -> Back shows the Shelf', W().location.hash === '#/shelf' && txt().includes('Books'), W().location.hash);
     await go('#/calendar'); await go('#/book/N'); await click('.back'); await tick(100);
     ok('back: Calendar -> book -> Back shows the Calendar', W().location.hash === '#/calendar', W().location.hash);
     await open('#/book/N'); await click('.back'); await tick(100);

@@ -81,7 +81,7 @@ export const actions = {
     if (reached && (!view.recapPending || view.recapPending.startsWith('pages') || reached.startsWith('books'))) view.recapPending = reached;
     dlgRecap.close();
     render();
-    showToast('Added to shelf · ' + b.title, before);
+    showToast('Added to Books · ' + b.title, before);
   },
 };
 export const inputs = { 'recap-note'(el) { recap.note = el.value; } };

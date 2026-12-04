@@ -19,7 +19,7 @@ export default async function () {
   await click('[data-act=recap-rate][data-n="4"]');
   await click('[data-act=recap-done]');
   ok('finish with rating', store().books[0].status === 'finished' && store().books[0].rating === 4 && store().books[0].finishedOn === yest && !rc().open);
-  ok('undo a finish offered', !toast().hidden && toast().textContent.includes('Added to shelf'));
+  ok('undo a finish offered', !toast().hidden && toast().textContent.includes('Added to Books'));
   await click('[data-act=undo]');
   ok('undo a finish', store().books[0].status === 'reading' && store().books[0].finishedOn === null && store().books[0].rating === null);
   await go('#/book/' + wind.id); await click('[data-act=finish]'); await click('[data-act=recap-next]'); await click('[data-act=recap-next]'); await click('[data-act=recap-done]');

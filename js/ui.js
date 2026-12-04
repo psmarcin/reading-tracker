@@ -68,10 +68,11 @@ export const view = {
   draftCover: null, // Add / Edit form: the cover photo as a data URL; set whenever the form renders
   draftEdited: false, // Add / Edit form: photo picked or removed since the form opened; reset when the form renders
   keyShown: false, // Settings: the sync key is visible; reset on route change
+  goalEdit: null, // Month and year pages: 'month' or 'year' while that page's goal form is open; reset on route change
   recapPending: null, // milestone waiting for the finish recap to close; taken when the recap closes
   undoData: null, // snapshot the toast's Undo restores; cleared when the toast hides
 };
-const routeState = () => ({ calMonth: null, calDay: null, editDay: null, editDate: null, keyShown: false });
+const routeState = () => ({ calMonth: null, calDay: null, editDay: null, editDate: null, keyShown: false, goalEdit: null });
 export const resetRouteView = () => Object.assign(view, routeState());
 
 // --- toast with one level of undo ---

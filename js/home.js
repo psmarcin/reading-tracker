@@ -57,12 +57,11 @@ function goalCard(goal, books, t) {
       <div class="dots7" role="group" aria-label="Last 7 days">${dots}</div></section>`;
 }
 
-// book-goals: progress of the monthly and yearly goals that are on, under the reading list; each row links to where the goals are set
-// ponytail: Settings for now. goals-tab retargets these hrefs to #/goals.
+// book-goals: progress of the monthly and yearly goals that are on, under the reading list; each row links to its page on the Goals tab
 function bookGoals(t) {
   const p = L.bookGoalProgress(data, t);
-  const row = (g, text, reached = false) => g && html`<a class="bgrow" href="#/settings"><span>${g.done} of ${g.goal}${text}</span>${reached && g.done >= g.goal && html`<small class="reached">Goal reached</small>`}<span class="meter" role="img" aria-label="${Math.min(100, Math.round(100 * g.done / g.goal))}% of the goal"><i style="width: ${Math.min(100, 100 * g.done / g.goal)}%"></i></span></a>`;
-  const rows = [row(p.month, p.month?.goal === 1 ? ' book this month' : ' books this month'), row(p.year, ' this year', true)].filter(Boolean);
+  const row = (g, text, href, reached = false) => g && html`<a class="bgrow" href="${href}"><span>${g.done} of ${g.goal}${text}</span>${reached && g.done >= g.goal && html`<small class="reached">Goal reached</small>`}<span class="meter" role="img" aria-label="${Math.min(100, Math.round(100 * g.done / g.goal))}% of the goal"><i style="width: ${Math.min(100, 100 * g.done / g.goal)}%"></i></span></a>`;
+  const rows = [row(p.month, p.month?.goal === 1 ? ' book this month' : ' books this month', '#/month/' + t.slice(0, 7)), row(p.year, ' this year', '#/year/' + t.slice(0, 4), true)].filter(Boolean);
   return rows.length ? html`<section class="bgoals panel" aria-label="Book goals">${rows}</section>` : '';
 }
 

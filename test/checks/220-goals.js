@@ -5,24 +5,21 @@ export default async function () {
   {
     const bg = (id, title, extra = {}) => ({ id, title, totalPages: 300, createdOn: L.addDays(today, -40), ...extra });
     const put = (books, entries, settings) => { const d = v2(books, entries); if (settings) d.settings = { ...d.settings, ...settings }; localStorage.setItem('reading-tracker', JSON.stringify(d)); return open('#/'); };
-    const setField = async (name, v) => { const i = $('[name="' + name + '"]'); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); await tick(); };
     const monthStart = today.slice(0, 8) + '01';
     const fin = (id, on) => bg(id, 'Done ' + id, { status: 'finished', finishedOn: on });
-    // goals in settings
+    // goals are set on the Goals tab's month and year pages (Settings has no fields for them)
     await put([bg('a', 'Reading')], []);
     ok('book goals: no progress on Home while both are off', !$('.bgoals'));
     await go('#/settings');
-    ok('book goals: off by default, empty fields', txt().includes('Books per month') && txt().includes('Books per year') && $('[name="books-month"]').value === '' && $('[name="books-year"]').value === '' && !store().settings.bookGoals);
-    await setField('books-month', '3');
-    ok('book goals: a goal is stored', store().settings.bookGoals.month === 3 && store().settings.bookGoals.year === null && $('[name="books-month"]').value === '3', JSON.stringify(store().settings));
-    await setField('books-month', '0');
-    ok('book goals: 0 refused, goal unchanged', !!$('#set-msg').textContent && store().settings.bookGoals.month === 3);
-    await setField('books-year', 'many');
-    ok('book goals: text refused', !!$('#set-msg').textContent && store().settings.bookGoals.year === null);
-    await setField('books-year', '24');
-    await setField('books-month', '');
-    ok('book goals: empty turns a goal off', store().settings.bookGoals.month === null && store().settings.bookGoals.year === 24 && $('[name="books-month"]').value === '');
-    ok('book goals: fields are 44px or more tall', $$('[name^="books-"]').every((e) => e.getBoundingClientRect().height >= 44));
+    ok('book goals: no fields in Settings', !txt().includes('Books per') && !$('[name^="books-"]'));
+    await go('#/month/' + today.slice(0, 7));
+    const form = $('form[data-act=month-goal]'); form.elements.goal.value = '3'; form.requestSubmit(); await tick();
+    ok('book goals: a month goal set on its page is stored for that month', store().settings.bookGoals.months[today.slice(0, 7)] === 3 && store().settings.bookGoals.year === null, JSON.stringify(store().settings));
+    await go('#/year/' + today.slice(0, 4)); await click('[data-act=goal-edit]');
+    const yform = $('form[data-act=year-goal]'); yform.elements.goal.value = '24'; yform.requestSubmit(); await tick();
+    ok('book goals: the year goal is set on the year page', store().settings.bookGoals.year === 24 && store().settings.bookGoals.months[today.slice(0, 7)] === 3);
+    await open('#/');
+    ok('book goals: Home shows the goals set there', $$('.bgoals .bgrow').length === 2);
     // progress on Home
     const lastYear = (today.slice(0, 4) - 1) + '-12-31';
     await put([bg('a', 'Reading'), fin('f1', monthStart), fin('f2', monthStart), ...Array.from({ length: 12 }, (_, i) => fin('y' + i, today.slice(0, 4) + '-01-05')), fin('old', lastYear)], [],
