@@ -816,3 +816,96 @@ test('booksByDay: books of each day of a month, in book order', () => {
   assert.deepEqual(L.booksByDay(d, '2026-11')['2026-11-30'].map((b) => b.id), ['a']); // month boundary
   assert.deepEqual(L.booksByDay(d, '2026-10'), {}); // a month without entries
 });
+
+// --- goals-tab: per-month goals ---
+
+const fin = (id, on, over = {}) => book({ id, title: id.toUpperCase(), status: 'finished', startedOn: '2026-01-01', finishedOn: on, ...over });
+const withGoals = (d, bookGoals) => ({ ...d, settings: { ...d.settings, bookGoals: { month: null, year: null, ...bookGoals } } });
+
+test('monthGoalFor: own entry, legacy for the current month only, else none', () => {
+  const s = (bookGoals) => ({ ...L.defaultSettings(), bookGoals });
+  assert.equal(L.monthGoalFor(L.defaultSettings(), '2026-12', T), null);
+  assert.equal(L.monthGoalFor(s({ month: null, year: null, months: { '2026-12': 4 } }), '2026-12', T), 4);
+  assert.equal(L.monthGoalFor(s({ month: 3, year: null }), '2026-12', T), 3, 'legacy applies to the current month');
+  assert.equal(L.monthGoalFor(s({ month: 3, year: null }), '2026-11', T), null, 'not to a past month');
+  assert.equal(L.monthGoalFor(s({ month: 3, year: null }), '2027-01', T), null, 'nor a later one');
+  assert.equal(L.monthGoalFor(s({ month: 3, year: null, months: { '2026-12': 5 } }), '2026-12', T), 5, 'own entry wins');
+});
+
+test('validateMonthGoal and setMonthGoal', () => {
+  assert.equal(L.validateMonthGoal('4', '2026-12', T), null);
+  assert.equal(L.validateMonthGoal('', '2026-12', T), null);
+  assert.equal(L.validateMonthGoal('3', '2027-02', T), null);
+  for (const bad of ['0', '2.5', 'abc', '-1']) assert.match(L.validateMonthGoal(bad, '2026-12', T), /whole number/);
+  assert.match(L.validateMonthGoal('3', '2026-11', T), /over/);
+  assert.match(L.validateMonthGoal('', '2026-11', T), /over/);
+  const s0 = L.defaultSettings(), s1 = L.setMonthGoal(s0, '2026-12', 4);
+  assert.equal(s0.bookGoals, undefined, 'never mutates');
+  assert.deepEqual(s1.bookGoals.months, { '2026-12': 4 });
+  assert.deepEqual(L.setMonthGoal(s1, '2026-12', null).bookGoals.months, {});
+  assert.deepEqual(L.setMonthGoal(s1, '2027-01', 2).bookGoals.months, { '2026-12': 4, '2027-01': 2 });
+  assert.equal(L.validateBlob({ ...mk([], []), settings: s1 }), null);
+  const legacy = { ...s0, bookGoals: { month: 3, year: 10 } };
+  assert.equal(L.monthGoalFor(L.setMonthGoal(legacy, '2026-12', null, T), '2026-12', T), null, 'a clear is not undone by the legacy goal');
+  assert.equal(L.setMonthGoal(legacy, '2026-12', 5, T).bookGoals.year, 10, 'year goal kept');
+  assert.equal(L.setYearGoal(s1, 24).bookGoals.year, 24);
+  assert.deepEqual(L.setYearGoal(s1, 24).bookGoals.months, { '2026-12': 4 });
+});
+
+test('lastMonthGoal: latest earlier goal, else legacy', () => {
+  const s = (bookGoals) => ({ ...L.defaultSettings(), bookGoals });
+  assert.equal(L.lastMonthGoal(s({ month: null, year: null, months: { '2026-10': 2, '2026-11': 3, '2027-01': 9 } }), '2026-12'), 3);
+  assert.equal(L.lastMonthGoal(s({ month: 6, year: null }), '2026-12'), 6);
+  assert.equal(L.lastMonthGoal(L.defaultSettings(), '2026-12'), null);
+});
+
+test('monthSlots: partial, met with bonus, no goal', () => {
+  const d = withGoals(mk([fin('a', '2026-12-02'), fin('b', '2026-11-03'), fin('c', '2026-11-20'), fin('d', '2026-11-01'), fin('e', '2026-11-28')], []), { months: { '2026-12': 4, '2026-11': 3 } });
+  const dec = L.monthSlots(d, '2026-12', T);
+  assert.deepEqual([dec.goal, dec.slots.map((b) => b?.id ?? null), dec.bonus.length, dec.left, dec.daysLeft], [4, ['a', null, null, null], 0, 3, 22]);
+  const nov = L.monthSlots(d, '2026-11', T);
+  assert.deepEqual([nov.slots.map((b) => b.id), nov.bonus.map((b) => b.id), nov.left, nov.daysLeft], [['d', 'b', 'c'], ['e'], 0, 0]);
+  const none = L.monthSlots(d, '2026-10', T);
+  assert.deepEqual([none.goal, none.slots, none.bonus, none.left], [null, [], [], 0]);
+  assert.equal(L.monthSlots(d, '2027-01', T).daysLeft, 31);
+  assert.equal(L.monthSlots(withGoals(d, {}), '2026-12', T).goal, null);
+});
+
+test('pastMonths: newest first, own goal, bonus, gaps and months before any goal', () => {
+  const d = withGoals(mk([fin('a', '2026-12-02'), fin('b', '2026-10-03'), fin('c', '2026-10-20'), fin('d', '2026-10-21'), fin('e', '2026-11-01'), fin('f', '2026-11-02'),
+    fin('g', '2026-11-03'), fin('h', '2026-11-04'), fin('i', '2026-08-04')], []), { months: { '2026-10': 3, '2026-11': 3, '2026-09': 2 } });
+  assert.deepEqual(L.pastMonths(d, T), [
+    { ym: '2026-11', goal: 3, done: 4, bonus: 1 },
+    { ym: '2026-10', goal: 3, done: 3, bonus: 0 },
+    { ym: '2026-09', goal: 2, done: 0, bonus: 0 },
+    { ym: '2026-08', goal: null, done: 1, bonus: 0 },
+  ]);
+  assert.deepEqual(L.pastMonths(mk([], []), T), []);
+  assert.deepEqual(L.pastMonths(withGoals(mk([fin('a', '2026-12-02')], []), { month: 3 }), T), [], 'the current month is not past, legacy goal or not');
+});
+
+test('finishedIn and yearGrid', () => {
+  const d = mk([fin('b', '2026-03-09'), fin('a', '2026-03-09'), fin('c', '2026-11-02'), fin('d', '2025-12-30'), book({ id: 'r' })], []);
+  assert.deepEqual(L.finishedIn(d, '2026-03').map((b) => b.id), ['a', 'b'], 'finish date, then title');
+  assert.deepEqual(L.yearGrid(d, '2026').map((m) => [m.ym, m.books.map((b) => b.id)]), [['2026-11', ['c']], ['2026-03', ['a', 'b']]]);
+  assert.deepEqual(L.yearGrid(d, '2024'), []);
+});
+
+test('deadlines: reading books with a target, soonest first, passed kept, paused left out', () => {
+  const d = mk([book({ id: 'a', title: 'A', target: '2026-12-16' }), book({ id: 'b', title: 'B', target: '2026-12-12' }), book({ id: 'c', title: 'C', target: '2026-12-01' }),
+    book({ id: 'p', title: 'P', status: 'paused', target: '2026-12-11' }), book({ id: 'n', title: 'N' })], []);
+  const list = L.deadlines(d, T);
+  assert.deepEqual(list.map((x) => x.book.id), ['c', 'b', 'a']);
+  assert.equal(list[0].pace.passed, true);
+  assert.equal(list[1].pace.need, Math.ceil(662 / 3));
+  assert.deepEqual(L.deadlines(mk([book()], []), T), []);
+});
+
+test('blob accepts a month goal map, refuses a bad key or value', () => {
+  const ok = withGoals(mk([book()], []), { months: { '2026-12': 4, '2027-01': 2 } });
+  assert.equal(L.validateBlob(ok), null);
+  assert.equal(L.validateBlob(withGoals(mk([book()], []), { month: 3 })), null);
+  for (const months of [{ '2026-13': 3 }, { '2026-1': 3 }, { december: 3 }, { '2026-12': 0 }, { '2026-12': 2.5 }, { '2026-12': '3' }, []]) {
+    assert.match(L.validateBlob(withGoals(mk([book()], []), { months })), /settings/, JSON.stringify(months));
+  }
+});

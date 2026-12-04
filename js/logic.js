@@ -356,12 +356,84 @@ export const booksFinishedIn = (data, prefix) => data.books.filter((b) => b.stat
 
 // progress of each goal that is on, null for one that is off: { month: {done, goal}|null, year: {done, goal}|null }
 export const bookGoalProgress = (data, today) => {
-  const g = bookGoalsOf(data.settings);
+  const g = bookGoalsOf(data.settings), month = monthGoalFor(data.settings, today.slice(0, 7), today);
   return {
-    month: g.month ? { done: booksFinishedIn(data, today.slice(0, 7)), goal: g.month } : null,
+    month: month ? { done: booksFinishedIn(data, today.slice(0, 7)), goal: month } : null,
     year: g.year ? { done: booksFinishedIn(data, today.slice(0, 4)), goal: g.year } : null,
   };
 };
+
+// --- per-month book goals (goals-tab) ---
+
+const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+// the goal of month `ym` ('YYYY-MM'): its own entry, else the former single goal for the current month only, else null
+export const monthGoalFor = (settings, ym, today) => settings.bookGoals?.months?.[ym] ?? (ym === today.slice(0, 7) ? settings.bookGoals?.month ?? null : null);
+
+// the most recent goal set before `ym` (the former single goal counts as the oldest), to prefill a month that has none; null when there is none
+export const lastMonthGoal = (settings, ym) => {
+  const months = settings.bookGoals?.months ?? {}, k = Object.keys(months).filter((m) => m < ym).sort().at(-1);
+  return k ? months[k] : settings.bookGoals?.month ?? null;
+};
+
+// null when fine (an empty value clears), otherwise a message for the reader: a count is a whole number of at least 1
+export const validateGoalCount = (raw) => (String(raw).trim() === '' || /^[0-9]+$/.test(String(raw).trim()) && Number(raw) >= 1 ? null : 'Use a whole number of at least 1, or leave it empty.');
+export const validateMonthGoal = (raw, ym, today) => (ym < today.slice(0, 7) ? 'That month is over, so its goal cannot change.' : validateGoalCount(raw));
+
+// new settings with the goal of `ym` set (n null clears it). Never mutates. With `today`, setting or clearing the current month
+// also retires the former single goal, which would otherwise come back after a clear.
+export const setMonthGoal = (settings, ym, n, today = '') => {
+  const months = { ...settings.bookGoals?.months };
+  if (n === null) delete months[ym]; else months[ym] = n;
+  const retire = today && ym === today.slice(0, 7);
+  return { ...settings, bookGoals: { ...bookGoalsOf(settings), ...(retire && { month: null }), months } };
+};
+export const setYearGoal = (settings, n) => ({ ...settings, bookGoals: { ...settings.bookGoals, ...bookGoalsOf(settings), year: n } });
+
+// books finished in a period ('YYYY-MM' or 'YYYY'), in finish order (then title)
+export const finishedIn = (data, prefix) =>
+  data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(prefix)).sort((a, b) => a.finishedOn.localeCompare(b.finishedOn) || a.title.localeCompare(b.title));
+
+// the month page: { goal, books, slots, bonus, left, daysLeft }. slots has one entry per goal book (a book or null), bonus the books past the goal;
+// without a goal there are no slots. daysLeft counts today: 0 for a month that is over.
+export const monthSlots = (data, ym, today) => {
+  const goal = monthGoalFor(data.settings, ym, today), books = finishedIn(data, ym), cur = today.slice(0, 7);
+  const dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)), 0).getDate();
+  return {
+    goal, books,
+    slots: goal ? Array.from({ length: goal }, (_, i) => books[i] ?? null) : [],
+    bonus: goal ? books.slice(goal) : [],
+    left: goal ? Math.max(0, goal - books.length) : 0,
+    daysLeft: ym > cur ? dim : ym === cur ? dim - Number(today.slice(8)) + 1 : 0,
+  };
+};
+
+// months before the current one, newest first, from the earliest with a stored goal or a finished book: { ym, goal, done, bonus }.
+// A month with neither a goal nor a finished book is left out.
+export const pastMonths = (data, today) => {
+  const cur = today.slice(0, 7), goals = data.settings.bookGoals?.months ?? {};
+  const seen = new Set(Object.keys(goals));
+  for (const b of data.books) if (b.status === 'finished' && b.finishedOn) seen.add(b.finishedOn.slice(0, 7));
+  return [...seen].filter((m) => m < cur).sort().reverse().map((ym) => {
+    const goal = goals[ym] ?? null, done = booksFinishedIn(data, ym);
+    return { ym, goal, done, bonus: goal ? Math.max(0, done - goal) : 0 };
+  });
+};
+
+// the year page's grid: [{ ym, books }] newest month first, finish order inside a month
+export const yearGrid = (data, year) => {
+  const months = [];
+  for (const b of finishedIn(data, year)) {
+    const ym = b.finishedOn.slice(0, 7);
+    if (months.at(-1)?.ym !== ym) months.push({ ym, books: [] });
+    months.at(-1).books.push(b);
+  }
+  return months.reverse();
+};
+
+// reading books with a Finish by date, soonest first: { book, pace } where pace is paceNeeded (null when nothing is needed). Passed targets stay.
+export const deadlines = (data, today) =>
+  data.books.filter((b) => b.status === 'reading' && b.target).sort((a, b) => a.target.localeCompare(b.target) || a.title.localeCompare(b.title))
+    .map((book) => ({ book, pace: paceNeeded(data, book, today) }));
 
 // what a reading book with a target needs per day (pages, or minutes for audio) counting today and the target day.
 // Measured from the start of the day (the last position logged before today, else the start page), so the amount
@@ -521,12 +593,15 @@ const isStr = (s) => typeof s === 'string';
 const posInt = (n) => isInt(n) && n > 0;
 const dateOrNull = (d) => d === null || isDate(d);
 
+// optional map of 'YYYY-MM' to a whole number of at least 1
+const validMonths = (m) => m === undefined || (!!m && typeof m === 'object' && !Array.isArray(m) && Object.entries(m).every(([k, v]) => YM.test(k) && posInt(v)));
+
 const validSettings = (s) =>
   !!s && Array.isArray(s.goals) && s.goals.length > 0 &&
   s.goals.every((g, i) => !!g && (i === 0 ? g.from === null : isDate(g.from) && (i < 2 || g.from > s.goals[i - 1].from)) && posInt(g.pages) && posInt(g.minutes)) &&
   !!s.shortcuts && ['book', 'audio'].every((k) => Array.isArray(s.shortcuts[k]) && s.shortcuts[k].every(posInt)) &&
   (s.theme === undefined || THEMES.includes(s.theme)) &&
-  (s.bookGoals === undefined || (!!s.bookGoals && ['month', 'year'].every((k) => s.bookGoals[k] === null || posInt(s.bookGoals[k]))));
+  (s.bookGoals === undefined || (!!s.bookGoals && ['month', 'year'].every((k) => s.bookGoals[k] === null || posInt(s.bookGoals[k])) && validMonths(s.bookGoals.months)));
 
 const validBook = (b) =>
   !!b && isStr(b.id) && !!b.id && !validateBook(b) &&
