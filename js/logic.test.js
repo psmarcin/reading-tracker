@@ -52,7 +52,6 @@ test('Audiobooks are not pages: page totals skip them, countedOn splits them', (
   assert.deepEqual(L.countedOn(d, '2026-01-01'), { pages: 0, audioMinutes: 0 });
   d.entries.find((e) => e.bookId === 'u').minutes = 20; // time spent wins over the position change
   assert.equal(L.countedOn(d, T).audioMinutes, 20);
-  assert.equal(L.totals(L.pagesByDay(d), T).all, 20);
 });
 
 test('pages per day sum across books, whatever their status', () => {
@@ -188,11 +187,6 @@ test('longest streak ignores the grace window', () => {
   assert.equal(L.longestStreak({}), 0);
   assert.equal(L.longestStreak({ ...run('2026-03-31', 3), ...run('2026-04-03', 3) }), 6); // across a month and DST
   assert.equal(L.longestStreak({ ...run('2026-06-20', 3), '2026-06-17': 0.9 }), 3); // below the goal
-});
-
-test('totals: week starts Monday', () => {
-  const days = { '2026-12-06': 30, '2026-12-07': 20, '2026-11-30': 7, '2025-12-07': 100 };
-  assert.deepEqual(L.totals(days, '2026-12-07'), { today: 20, week: 20, month: 50, year: 57, all: 157 });
 });
 
 test('last 30 days series includes today and empty days', () => {
@@ -708,94 +702,11 @@ test('blob accepts book goals and targets, missing means off', () => {
 
 });
 
-test('periodRange: Monday weeks, month lengths, year', () => {
-  assert.deepEqual(L.periodRange('day', T), { from: T, to: T });
-  assert.deepEqual(L.periodRange('week', '2026-12-13'), { from: '2026-12-07', to: '2026-12-13' }); // Sunday stays in its week
-  assert.deepEqual(L.periodRange('week', '2026-12-07'), { from: '2026-12-07', to: '2026-12-13' });
-  assert.deepEqual(L.periodRange('week', '2026-12-30'), { from: '2026-12-28', to: '2027-01-03' }); // across the year
-  assert.deepEqual(L.periodRange('month', '2026-02-10'), { from: '2026-02-01', to: '2026-02-28' });
-  assert.deepEqual(L.periodRange('month', '2028-02-10'), { from: '2028-02-01', to: '2028-02-29' }); // leap year
-  assert.deepEqual(L.periodRange('month', '2026-04-30'), { from: '2026-04-01', to: '2026-04-30' });
-  assert.deepEqual(L.periodRange('month', '2026-12-31'), { from: '2026-12-01', to: '2026-12-31' });
-  assert.deepEqual(L.periodRange('year', '2026-06-15'), { from: '2026-01-01', to: '2026-12-31' });
-});
-
-test('shiftPeriod', () => {
-  assert.equal(L.shiftPeriod('day', '2026-03-01', -1), '2026-02-28');
-  assert.equal(L.shiftPeriod('week', '2026-12-07', -1), '2026-11-30');
-  assert.equal(L.shiftPeriod('week', '2026-12-28', 1), '2027-01-04');
-  assert.equal(L.shiftPeriod('month', '2026-01-01', -1), '2025-12-01');
-  assert.equal(L.shiftPeriod('month', '2026-12-01', 1), '2027-01-01');
-  assert.equal(L.shiftPeriod('year', '2026-01-01', -1), '2025-01-01');
-});
-
 // reading week of 2026-12-07..13: paper Mon 30 and Tue 5 pages (the goal is 10 pages), an audiobook Tue 20 min (goal 10 min), an e-book Wed 12 pages with 15 min
 const pdata = () => mk(
   [book({ id: 'p', author: 'Ann', genre: 'Fantasy', status: 'finished', finishedOn: '2026-12-09' }), book({ id: 'e', format: 'ebook', author: 'Ann', genre: 'Fantasy', status: 'finished', finishedOn: '2026-11-20' }),
     book({ id: 'u', format: 'audio', title: 'U', author: 'Bob', genre: 'Crime', totalPages: 600, status: 'finished', finishedOn: '2026-12-08' }), book({ id: 'n', author: 'Cy', status: 'finished', finishedOn: '2026-12-10' })],
   [['p', '2026-12-07', 30, 40], ['p', '2026-12-08', 35], ['u', '2026-12-08', 25, 20], ['e', '2026-12-09', 12, 15]]);
-
-test('periodStats: totals for a week', () => {
-  const s = L.periodStats(pdata(), 'week', '2026-12-09', '2026-12-09');
-  assert.equal(s.from, '2026-12-07');
-  assert.equal(s.days, 3); // Monday to today
-  assert.equal(s.pages, 30 + 5 + 12);
-  assert.equal(s.audio, 20);
-  assert.equal(s.spent, 40 + 20 + 15);
-  assert.equal(s.goalDays, 3);
-  assert.equal(s.pageDays, 3);
-  assert.equal(s.audioDays, 1);
-  assert.deepEqual(s.finished.map((b) => b.id), ['u', 'p', 'n']); // finished in the week, oldest first
-});
-
-test('periodStats: audio minutes fall back to the position change; past periods count all days', () => {
-  const d = mk([book({ id: 'u', format: 'audio', totalPages: 600 })], [['u', '2026-11-03', 25]]);
-  const s = L.periodStats(d, 'month', '2026-11-15', T);
-  assert.equal(s.audio, 25);
-  assert.equal(s.spent, 0);
-  assert.equal(s.days, 30);
-  assert.equal(s.goalDays, 1);
-  assert.equal(L.periodStats(d, 'year', T, T).days, 344); // 1 Jan to 10 Dec
-  assert.equal(L.periodStats(d, 'day', '2026-12-20', T).days, 0); // not yet
-});
-
-test('periodStats: a day below the goal is not met', () => {
-  const d = mk([book({ id: 'p' })], [['p', '2026-12-07', 6]]);
-  assert.equal(L.periodStats(d, 'week', '2026-12-07', T).goalDays, 0);
-});
-
-test('periodStats: top genres and authors among books finished in the period', () => {
-  const s = L.periodStats(pdata(), 'year', T, T);
-  assert.equal(s.finished.length, 4);
-  assert.deepEqual(s.genres, [{ name: 'Fantasy', count: 2 }, { name: 'Crime', count: 1 }]); // the book with no genre is skipped
-  assert.deepEqual(s.authors, [{ name: 'Ann', count: 2 }, { name: 'Bob', count: 1 }, { name: 'Cy', count: 1 }]);
-  assert.deepEqual(L.periodStats(pdata(), 'month', '2026-11-05', T).genres, [{ name: 'Fantasy', count: 1 }]);
-  assert.deepEqual(L.periodStats(pdata(), 'year', '2025-06-01', T).authors, []);
-  const dnf = mk([book({ id: 'x', genre: 'G', status: 'dnf', finishedOn: '2026-12-01' })], []);
-  assert.deepEqual(L.periodStats(dnf, 'year', T, T).genres, []);
-});
-
-test('topCounts: limit and ties', () => {
-  const bs = ['b', 'a', 'c', 'a', 'b', 'd'].map((g) => ({ genre: g }));
-  assert.deepEqual(L.topCounts(bs, 'genre', 3), [{ name: 'a', count: 2 }, { name: 'b', count: 2 }, { name: 'c', count: 1 }]);
-});
-
-test('periodSeries: 7 days, every day of the month, 12 months, none for a day', () => {
-  const w = L.periodSeries(pdata(), 'week', T, T);
-  assert.equal(w.length, 7);
-  assert.deepEqual(w.map((b) => b.pages), [30, 5, 12, 0, 0, 0, 0]);
-  assert.deepEqual(w.map((b) => b.audio), [0, 20, 0, 0, 0, 0, 0]);
-  assert.deepEqual(w.map((b) => b.future), [false, false, false, false, true, true, true]);
-  assert.equal(L.periodSeries(pdata(), 'month', '2026-02-10', T).length, 28);
-  assert.equal(L.periodSeries(pdata(), 'month', T, T).length, 31);
-  const y = L.periodSeries(pdata(), 'year', T, T);
-  assert.equal(y.length, 12);
-  assert.equal(y[11].pages, 47);
-  assert.equal(y[10].pages, 0);
-  assert.equal(y[11].future, false);
-  assert.equal(y.at(-1).to, '2026-12-31');
-  assert.deepEqual(L.periodSeries(pdata(), 'day', T, T), []);
-});
 
 test('dayEntries', () => {
   const e = L.dayEntries(pdata(), '2026-12-08');
@@ -894,4 +805,14 @@ test('syncAgo reads as just now, minutes, hours, days', () => {
   assert.equal(at(7200), '2 hours ago');
   assert.equal(at(86400 * 3), '3 days ago');
   assert.equal(L.syncAgo(new Date(t + 5000).toISOString(), t), 'just now'); // clock a little ahead
+});
+
+test('booksByDay: books of each day of a month, in book order', () => {
+  const d = mk([book({ id: 'a' }), book({ id: 'u', format: 'audio', totalPages: 600 }), book({ id: 'c' })],
+    [['c', '2026-12-02', 10], ['u', '2026-12-02', 20], ['a', '2026-12-02', 5], ['a', '2026-12-05', 9], ['a', '2026-11-30', 3], ['c', '2027-01-01', 4]]);
+  const m = L.booksByDay(d, '2026-12');
+  assert.deepEqual(Object.keys(m).sort(), ['2026-12-02', '2026-12-05']);
+  assert.deepEqual(m['2026-12-02'].map((b) => b.id), ['a', 'u', 'c']); // audiobook included, data.books order
+  assert.deepEqual(L.booksByDay(d, '2026-11')['2026-11-30'].map((b) => b.id), ['a']); // month boundary
+  assert.deepEqual(L.booksByDay(d, '2026-10'), {}); // a month without entries
 });

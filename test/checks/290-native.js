@@ -60,7 +60,7 @@ export default async function () {
   ok('edge swipe: strip hidden on Home', edge.hidden);
   await go('#/book/N'); await swipe(20);
   ok('edge swipe: a short swipe does nothing', W().location.hash === '#/book/N');
-  await go('#/log'); ok('edge swipe: strip on the Reading log', !edge.hidden);
+  await go('#/calendar'); ok('edge swipe: no strip on the Calendar, a tab', edge.hidden);
   await go('#/edit/N');
   fill($('form[data-act=edit]'), { title: 'Changed title' });
   ok('edge swipe: not on the edit form', edge.hidden);

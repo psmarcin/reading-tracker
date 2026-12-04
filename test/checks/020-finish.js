@@ -38,8 +38,8 @@ export default async function () {
   ok('reading cover opens book page', W().location.hash === '#/book/' + klara.id && txt().includes('Finish') && !txt().includes('Mark finished'));
   await go('#/shelf');
 
-  await go('#/stats');
-  ok('stats: Week by default, next disabled', $('.pseg [aria-pressed=true]').textContent === 'Week' && $('.month b').textContent === 'This week' && $('[data-act=period-step][data-step="1"]').disabled);
-  ok('stats renders', $$('.pbars i').length >= 7 && txt().includes('Days read this year') && txt().includes('Estimated finish') && txt().includes('Reading vs listening') && !$('.cal'));
+  await go('#/calendar');
+  ok('calendar: Goal mode on this month, next disabled', $('.calseg [aria-pressed=true]').textContent === 'Goal' && $('[data-act=cal-step][data-step="1"]').disabled);
+  ok('calendar renders the grid and the footer', $$('.mday').length >= 28 && txt().includes('best streak') && txt().includes('read in'));
   await go('#/settings');
 }
