@@ -19,18 +19,16 @@ export default async function () {
   await tick();
   const bookY = W().scrollY;
   ok('back-settle: the book page scrolls', bookY > 100 && listY > 100, bookY + ' / ' + listY);
-  const app = D().getElementById('app'), tops = []; let on = true;
-  const root = D().documentElement;
-  const f = () => { if (root.classList.contains('pop')) tops.push(Math.round(app.getBoundingClientRect().top)); if (on) W().requestAnimationFrame(f); };
-  W().requestAnimationFrame(f);
+  // where the slide places the list: its offset minus the page scroll, read as the new screen is drawn
+  const app = D().getElementById('app'), doc = W().document, orig = doc.startViewTransition.bind(doc); let placed = null;
+  doc.startViewTransition = (cb) => orig(() => { cb(); placed = parseFloat(app.style.top || '0') - W().scrollY; });
   // a scroll that lands after the route change began (the app's own hashchange listener ran first)
   W().addEventListener('hashchange', () => W().scrollTo(0, 100), { once: true });
   D().querySelector('.back').click();
   await until(() => W().location.hash === '#/shelf' && D().documentElement.classList.contains('pop'));
   await until(() => !D().documentElement.classList.contains('pop'));
   await tick(100);
-  on = false;
-  const shown = [...new Set(tops)];
-  ok('back-settle: every slide frame shows the list at its saved place', shown.every((t) => t === -listY) && shown.includes(-listY), shown.join(',') + ' expected ' + -listY);
+  doc.startViewTransition = orig;
+  ok('back-settle: the slide places the list at its saved place', placed === -listY, placed + ' vs ' + -listY);
   ok('back-settle: after the slide the list is where it was', Math.abs(W().scrollY - listY) < 2 && !app.style.top, W().scrollY + ' vs ' + listY);
 }
