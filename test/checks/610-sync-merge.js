@@ -8,6 +8,7 @@ export default async function () {
   const fake = async (url, init = {}) => {
     const method = init.method || 'GET', h = init.headers || {};
     srv.log.push({ method, ifMatch: h['If-Match'] });
+    if (srv.gate) await srv.gate; // held by the check, to see the button mid-sync
     const tag = '"' + srv.ver + '"';
     if (method === 'PUT') {
       if (h['If-Match'] && h['If-Match'] !== tag) return R('changed', { status: 412, headers: { ETag: tag } });
@@ -53,8 +54,10 @@ export default async function () {
   // desktop: a Sync now button (fine pointer) syncs on click and says what happened
   const btn = $('.syncnow');
   ok('sync-merge: Today has a Sync now button on desktop', !!btn && W().getComputedStyle(btn).display !== 'none' && btn.getAttribute('aria-label') === 'Sync now' && btn.title.startsWith('Sync now'), btn && btn.outerHTML);
-  btn.click(); await tick(0);
+  let letGo; srv.gate = new Promise((r) => { letGo = r; });
+  btn.click(); await tick();
   ok('sync-merge: the button spins while syncing', !!$('.syncnow.spin'));
+  srv.gate = null; letGo();
   await until(() => !$('.syncnow.spin'));
   ok('sync-merge: then says Up to date', D().querySelector('#toast span').textContent === 'Up to date.', D().querySelector('#toast span').textContent);
 
