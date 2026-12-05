@@ -2,9 +2,9 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff; --card: #f3f4f8; --card2: #e9ecf4; --text: #121826; --muted: #596275; --line: #dfe3ec;
-  /* --accent-big is the orange for large numbers (3:1 on the page; -card on a card); --star fills stars, --gold-line is their thin outline and the today ring; --today is amber text only */
-  /* --accent fills buttons (dark --accent-text on it); --accent-ink is orange used as text or a thin line on the page */
-  --accent: #f0703f; --accent-text: #1c0c06; --accent-ink: #c2410c; --accent-big: #ee6a37; --accent-big-card: #e8622c; --star: #f5b301; --gold-line: #a8740a; --star-edge: #a8740a; --today: #8f5b0c; --ok: #167a42; --bad: #b42318;
+  /* --accent is the one fill orange: buttons (dark --accent-text on it), bars and big numbers (3:1 on page and card); --accent-ink is orange used as small text or a thin line (4.5:1) */
+  /* --star fills stars, --gold-line is their thin outline and the today ring; --today is amber text only */
+  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --star: #f5b301; --gold-line: #a8740a; --star-edge: #a8740a; --today: #8f5b0c; --ok: #167a42; --bad: #b42318;
   --toast-link: #ffb199;
   --shadow: 0 10px 30px rgb(18 24 38 / .12);
   --num: -apple-system, "SF Pro Display", system-ui, sans-serif;
@@ -14,13 +14,13 @@
 :root[data-theme=dark] {
   color-scheme: dark;
   --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
-  --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --accent-big: #ff7a59; --accent-big-card: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
+  --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
   --shadow: 0 10px 30px rgb(0 0 0 / .4);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
     --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
-    --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --accent-big: #ff7a59; --accent-big-card: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
+    --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
     --shadow: 0 10px 30px rgb(0 0 0 / .4);
   }
 }
@@ -239,11 +239,11 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 .flame { width: 5rem; height: 6rem; }
 .track { display: flex; gap: .6rem; margin: .4rem 0 0; }
 .track i { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2px solid var(--line); color: var(--muted); font: 700 .9rem var(--num); }
-.track i.done { background: var(--accent-big-card); border-color: var(--accent-big-card); color: var(--accent-text); }
-.track i.now { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent-big-card); transform: scale(1.12); }
+.track i.done { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.track i.now { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); transform: scale(1.12); }
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti b { position: absolute; top: 22%; left: calc(8% + var(--i) * 12%); width: .5rem; height: .9rem; border-radius: 2px; background: var(--star); opacity: .85; }
-.confetti b:nth-child(3n) { background: var(--accent-big-card); }
+.confetti b:nth-child(3n) { background: var(--accent); }
 .confetti b:nth-child(3n+1) { background: var(--ok); }
 @media (prefers-reduced-motion: no-preference) {
   .recap-big.pop { animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
@@ -258,7 +258,7 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 #milestone { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; background: radial-gradient(120% 70% at 50% 25%, var(--card2), var(--bg) 70%); }
 #milestone > div { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; text-align: center;
   padding: calc(env(safe-area-inset-top) + 3.5rem) 1.5rem calc(env(safe-area-inset-bottom) + 1.5rem); max-width: 30rem; margin: 0 auto; }
-.recap-big { font: 800 7.5rem/1 var(--num); color: var(--accent-big-card); letter-spacing: -.04em; margin: 0; }
+.recap-big { font: 800 7.5rem/1 var(--num); color: var(--accent); letter-spacing: -.04em; margin: 0; }
 .recap-actions { display: grid; gap: .4rem; width: 100%; margin-top: 1rem; }
 .recap-actions button { min-height: 3.3rem; font-size: 1.05rem; font-weight: 800; border-radius: 1.1rem; }
 .rate { display: flex; gap: .2rem; justify-content: center; }
@@ -289,8 +289,8 @@ form.inline button { min-height: 2.5rem; padding: 0 .9rem; }
 form.inline .msg { flex-basis: 100%; }
 
 /* shelf */
-.lead { display: flex; align-items: baseline; gap: .7rem; margin: .2rem 0 1.2rem; }
-.lead b { font: 800 4rem/1 var(--num); color: var(--accent-big); letter-spacing: -.03em; }
+.lead { display: flex; align-items: center; gap: .7rem; margin: .2rem 0 1.2rem; }
+.lead b { font: 800 4rem/1 var(--num); color: var(--accent); letter-spacing: -.03em; }
 .lead span { color: var(--muted); line-height: 1.35; }
 .year { font: 700 .9rem system-ui, sans-serif; color: var(--muted); margin: 1.4rem 0 .7rem; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem .8rem; }

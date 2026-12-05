@@ -18,12 +18,12 @@ export default async function () {
 
   await seedT('light');
   const fab = $('nav .fab');
-  ok(tag + 'Light orange: bright fill, dark text >= 4.5', cs(fab).backgroundColor === 'rgb(240, 112, 63)' && contrast(cs(fab).color, cs(fab).backgroundColor) >= 4.5, cs(fab).backgroundColor + ' ' + cs(fab).color);
+  ok(tag + 'Light orange: bright fill, dark text >= 4.5', cs(fab).backgroundColor === 'rgb(232, 98, 44)' && contrast(cs(fab).color, cs(fab).backgroundColor) >= 4.5, cs(fab).backgroundColor + ' ' + cs(fab).color);
   const pct = $('.card .pct');
   ok(tag + 'Light orange: orange text >= 4.5 on its card', contrast(cs(pct).color, cs($('button.card')).backgroundColor) >= 4.5 && contrast(cs(pct).color, WHITE) >= 4.5, cs(pct).color);
   await go('#/settings');
   const on = $('.seg input:checked + span');
-  ok(tag + 'Light orange: selected pill is the bright fill with dark text', cs(on).backgroundColor === 'rgb(240, 112, 63)' && contrast(cs(on).color, cs(on).backgroundColor) >= 4.5);
+  ok(tag + 'Light orange: selected pill is the bright fill with dark text', cs(on).backgroundColor === 'rgb(232, 98, 44)' && contrast(cs(on).color, cs(on).backgroundColor) >= 4.5);
 
   await seedT('dark');
   ok(tag + 'Forced dark: navy ground, coral fill, both bar colours dark', D().documentElement.dataset.theme === 'dark' && cs(D().body).backgroundColor === NAVY && cs($('nav .fab')).backgroundColor === 'rgb(255, 122, 89)' && metas().every((c) => c === '#0d1322'), cs(D().body).backgroundColor + ' ' + metas());
