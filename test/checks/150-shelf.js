@@ -21,7 +21,7 @@ export default async function () {
     const field = () => $('#shelf-q');
     const q = async (v) => { const i = field(); i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); await tick(); };
     const y = today.slice(0, 4), yp = String(Number(y) - 1);
-    ok('shelf: summary counts finished this year only', $('.lead b').textContent === '3' && $('.lead').textContent.includes('900 pages') && $('.lead').textContent.includes('average ★ 4'), $('.lead').textContent);
+    ok('shelf: summary counts finished this year only', $('.lead b').textContent === '3' && !$('.lead').textContent.includes('pages') && $('.lead').textContent.includes('average ★ 4'), $('.lead').textContent);
     ok('shelf: sections in order', $$('main h2.year, main summary').map((e) => e.textContent.split(' · ')[0]).join('|').startsWith('Currently Reading|Read|' + y + '|' + yp + '|Paused (2)|DNF (1)'), $$('main h2.year, main summary').map((e) => e.textContent).join('|'));
     ok('shelf: Currently Reading shows covers with percent, not in summary', $$('.sec')[0].querySelectorAll('a').length === 2 && $$('.sec')[0].textContent.includes('0%'));
     ok('shelf: books newest finish first under the year', $$('.grp')[0].querySelector('.cap b').textContent === 'Solaris' && shown().indexOf('Miecz przeznaczenia') < shown().indexOf('Ostatnie życzenie'));

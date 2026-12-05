@@ -66,13 +66,9 @@ export default async function () {
     ok('log button: ' + t + ' shadow neutral', /rgba?\(0, 0, 0/.test(W().getComputedStyle($('nav .fab')).boxShadow));
   }
 
-  // shelf summary: pages = full length of finished paper and ebooks; audiobooks as hours listened
+  // shelf summary: count and average only (reading figures live on the Yearly page)
   const books = [fin('p', { totalPages: 300, startPage: 100 }), fin('e', { format: 'ebook', totalPages: 200 }), fin('a', { format: 'audio', totalPages: 6300 }), fin('old', { finishedOn: (Number(year) - 1) + '-05-01', totalPages: 999 })];
   await put(books, [], '#/shelf');
   const lead = $('.lead').textContent.replace(/\s+/g, ' ');
-  ok('shelf: pages are full length, listened time in hours', $('.lead b').textContent === '3' && lead.includes('500 pages · 105 h listened'), lead);
-  await put([fin('a', { format: 'audio', totalPages: 45 })], [], '#/shelf');
-  ok('shelf: under an hour shows minutes, no pages-as-minutes', $('.lead').textContent.includes('0 pages · 45 min listened'), $('.lead').textContent);
-  await put([fin('p', { totalPages: 120 })], [], '#/shelf');
-  ok('shelf: no listened part without audiobooks', !$('.lead').textContent.includes('listened'), $('.lead').textContent);
+  ok('shelf: lead has the count and no pages or listened time', $('.lead b').textContent === '3' && !/pages|listened|min|h listened/.test(lead.replace('books this year', '')), lead);
 }

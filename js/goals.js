@@ -10,8 +10,8 @@ function dailyCard(t) {
   const left = n.state === 'met' ? html`<span class="ok">✓ Today's goal is done</span>` : plural(n.pages, 'page') + ' or ' + n.minutes + ' min to go';
   return html`<section class="panel gcard" aria-label="Daily goal"><div class="ghd"><h2 class="label">Daily goal</h2></div>
     <p class="bigfig"><b class="num">${g.pages}</b> <span>pages or ${g.minutes} min a day</span></p>
-    <div class="meter" role="img" aria-label="${Math.round(p * 100)}% of today's goal"><i style="width: ${Math.min(100, p * 100)}%"></i></div>
-    <p class="gline">${Math.round(p * 100)}% today · ${left}</p>
+    <div class="meter" role="img" aria-label="${L.sharePct(p)}% of today's goal"><i style="width: ${Math.min(100, p * 100)}%"></i></div>
+    <p class="gline">${L.sharePct(p)}% today · ${left}</p>
     <div class="chips"><div><b class="num">${s.count}</b><span>day streak</span></div><div><b class="num">${L.longestStreak(goal)}</b><span>best streak</span></div></div></section>`;
 }
 
@@ -47,7 +47,7 @@ export function goals() {
   const t = today(), sum = L.yearSummary(data, t.slice(0, 4));
   return html`<div class="ghead"><h1>Goals</h1><button type="button" class="gear" data-act="open-settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></div>
     ${dailyCard(t)}${monthCard(t)}${yearCard(t)}${deadlines(t)}
-    <p class="center yline"><b class="num">${sum.count}</b> ${sum.count === 1 ? 'book' : 'books'} this year${sum.rating ? html` · average rating <b class="num">${sum.rating}</b> ★` : ''}</p>`;
+    <p class="center yline"><b class="num">${sum.count}</b> ${sum.count === 1 ? 'book' : 'books'} this year${sum.rating ? html` · average rating <b class="num">${sum.rating.toFixed(2)}</b> ★` : ''}</p>`;
 }
 
 export const actions = { 'open-settings'() { location.hash = '#/settings'; } };

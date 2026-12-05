@@ -423,18 +423,35 @@ test('to read: valid in a blob, left out of reading and totals, Start sets readi
   assert.equal(L.returnPaused(mk([tr], []), '2030-01-01').returned.length, 0);
 });
 
-test('year summary for the shelf', () => {
-  const fin = (id, finishedOn, rating, totalPages) => book({ id, status: 'finished', finishedOn, rating, totalPages });
-  const d = mk([fin('x', '2026-03-01', 4, 400), fin('y', '2026-11-01', 5, 500), fin('z', '2025-12-01', 2, 100), fin('n', '2026-05-01', null, 50)], []);
-  assert.deepEqual(L.yearSummary(d, '2026'), { count: 3, pages: 950, minutes: 0, rating: 4.5 });
-  assert.deepEqual(L.yearSummary(d, '2024'), { count: 0, pages: 0, minutes: 0, rating: null });
+test('year summary: count and average rating to two decimals', () => {
+  const fin = (id, finishedOn, rating) => book({ id, status: 'finished', finishedOn, rating });
+  const d = mk([fin('x', '2026-03-01', 4), fin('y', '2026-11-01', 4.25), fin('z', '2026-12-01', 4.25), fin('o', '2025-12-01', 2), fin('n', '2026-05-01', null)], []);
+  assert.deepEqual(L.yearSummary(d, '2026'), { count: 4, rating: 4.17 });
+  assert.deepEqual(L.yearSummary(d, '2024'), { count: 0, rating: null });
 });
 
-test('year summary: pages are full length of paper and ebooks, audiobook minutes are listened time', () => {
-  const fin = (id, format, totalPages, extra = {}) => book({ id, format, status: 'finished', finishedOn: '2026-04-01', totalPages, ...extra });
-  const d = mk([fin('p', 'paper', 300, { startPage: 100 }), fin('e', 'ebook', 200), fin('a', 'audio', 6300), fin('o', 'audio', 90, { finishedOn: '2025-04-01' }),
-    book({ id: 'r', format: 'audio', status: 'reading', totalPages: 999 })], []);
-  assert.deepEqual(L.yearSummary(d, '2026'), { count: 3, pages: 500, minutes: 6300, rating: null });
+test('year summary leaves reading figures to periodStats: audiobooks never become pages', () => {
+  const d = mk([book({ id: 'p', status: 'finished', finishedOn: '2026-04-01', totalPages: 300 }), book({ id: 'a', format: 'audio', status: 'finished', finishedOn: '2026-04-02', totalPages: 600 })],
+    [['p', '2026-04-01', 100], ['a', '2026-04-02', 60]]);
+  const ps = L.periodStats(d, 'year', '2026-06-01');
+  assert.equal(L.yearSummary(d, '2026').count, 2);
+  assert.deepEqual([ps.pages, ps.audio], [100, 60]);
+});
+
+test('firstYear: earliest finished book or entry', () => {
+  assert.equal(L.firstYear(mk([], [])), null);
+  const d = mk([book({ id: 'f', status: 'finished', finishedOn: '2023-02-01' }), book({ id: 'r' })], [['r', '2024-05-05', 10]]);
+  assert.equal(L.firstYear(d), '2023');
+  assert.equal(L.firstYear(mk([book({ id: 'r' })], [['r', '2022-05-05', 10], ['r', '2025-01-01', 20]])), '2022');
+});
+
+test('sharePct never shows 100 below the goal', () => {
+  assert.equal(L.sharePct(0.996), 99);
+  assert.equal(L.sharePct(1), 100);
+  assert.equal(L.sharePct(1 - 1e-12), 100);
+  assert.equal(L.sharePct(1.5), 150);
+  assert.equal(L.sharePct(0.333), 33);
+  assert.equal(L.sharePct(0), 0);
 });
 
 test('cover helpers: marker, inline and missing photos', () => {

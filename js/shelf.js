@@ -30,9 +30,6 @@ const folded = (title, list, line) => list.length ? html`<details class="fold se
     ${b.status === 'toread' ? html`<button type="button" data-act="start" data-id="${b.id}" aria-label="Start ${b.title}">Start</button>`
       : html`<button type="button" class="quiet" data-act="resume" data-id="${b.id}">Resume</button>`}</div>`)}</details>` : '';
 
-// ponytail: whole hours from 1 h up, minutes below
-const listened = (min) => (min < 60 ? min + ' min' : Math.round(min / 60).toLocaleString('en-GB') + ' h') + ' listened';
-
 export function shelfScreen() {
   const year = today().slice(0, 4), sum = L.yearSummary(data, year), groups = readGroups();
   const paused = data.books.filter((b) => b.status === 'paused' || b.status === 'toread');
@@ -40,7 +37,7 @@ export function shelfScreen() {
   const reading = L.readingBooks(data);
   const seg = (v, label) => html`<button type="button" class="quiet" data-act="shelf-view" data-view="${v}" aria-pressed="${view.shelfView === v}">${label}</button>`;
   return html`<div class="ghead"><h1>Books</h1><a class="btn add" href="#/add">+ Add book</a></div>
-    <div class="lead"><b>${sum.count}</b><span>${sum.count === 1 ? 'book' : 'books'} this year<br>${sum.pages.toLocaleString('en-GB')} pages${sum.minutes ? ' · ' + listened(sum.minutes) : ''}${sum.rating ? ' · average ★ ' + sum.rating : ''}</span></div>
+    <div class="lead"><b>${sum.count}</b><span>${sum.count === 1 ? 'book' : 'books'} this year${sum.rating ? html`<br>average ★ ${sum.rating.toFixed(2)}` : ''}</span></div>
     <input type="search" id="shelf-q" class="search" data-act="shelf-search" placeholder="Search title, author or series" aria-label="Search books" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${view.shelfQuery}">
     ${reading.length ? html`<section class="sec"><h2 class="year">Currently Reading</h2><div class="grid">${reading.map((b) =>
       html`<a href="#/book/${b.id}" data-q="${key(b)}">${cover(b)}${caption(b)}<span class="meta"><span class="meter" style="flex: 1; margin: 0 .5rem 0 0"><i style="width: ${pct(b)}%"></i></span><span>${pct(b)}%</span></span></a>`)}</div></section>` : ''}

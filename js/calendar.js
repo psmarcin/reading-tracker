@@ -33,7 +33,7 @@ export function entryRow(e, date) {
 function dayPanel(date, goal) {
   const entries = L.dayEntries(data, date), p = goal[date] || 0, met = L.isMet(p);
   return html`<section class="panel dayp" aria-label="${dayTitle(date)}"><header><h2>${date === today() ? 'Today' : dayTitle(date)}</h2>
-      <span class="share${met ? ' met' : ''}">${met ? '✓ ' : ''}${Math.round(p * 100)}%${met ? html`<span class="sr"> goal met</span>` : ''}</span></header>
+      <span class="share${met ? ' met' : ''}">${met ? '✓ ' : ''}${L.sharePct(p)}%${met ? html`<span class="sr"> goal met</span>` : ''}</span></header>
     ${entries.length ? entries.map((e) => entryRow(e, date)) : html`<p class="muted">Nothing logged this day.</p>`}
     <button type="button" class="logday" data-act="log-day" data-date="${date}">Log for this day</button></section>`;
 }

@@ -68,9 +68,13 @@ export function monthPage(arg) {
 export function yearPage(arg) {
   const t = today(), cy = t.slice(0, 4), y = /^\d{4}$/.test(arg) ? arg : cy;
   const goal = y === cy ? L.bookGoalsOf(data.settings).year : null, grid = L.yearGrid(data, y), n = grid.reduce((s, m) => s + m.books.length, 0);
+  const first = L.firstYear(data) ?? cy;
   const status = !goal ? '' : n > goal ? html`<span class="ok">+${n - goal} over your goal</span>` : n === goal ? html`<span class="ok">✓ Goal reached</span>` : (goal - n) + ' to go';
   return html`<button type="button" class="back" data-act="goals-back">‹ Back</button>
-    <h1>${y}</h1>
+    <h1>Yearly goal</h1>
+    <div class="panel mstep"><button type="button" class="x" data-act="year-step" data-y="${y}" data-step="-1" aria-label="Previous year" ${y <= first ? 'disabled' : ''}>‹</button>
+      <b>${y}</b>
+      <button type="button" class="x" data-act="year-step" data-y="${y}" data-step="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
     <section class="panel yfig"><p class="label">Books finished</p>
       <p class="bigfig"><b class="num">${n}</b>${goal && html` <span>of ${goal}</span>`}</p>
       ${goal && html`<div class="meter" role="img" aria-label="${Math.min(100, Math.round(100 * n / goal))}% of the goal"><i style="width: ${Math.min(100, 100 * n / goal)}%"></i></div>`}
@@ -86,7 +90,11 @@ export function yearPage(arg) {
 // ponytail: replace, not push, so Back leaves the month pages in one step. The address is absolute so a click dispatched from another frame still resolves against this page.
 const openMonth = (ym) => location.replace(location.href.split('#')[0] + '#/month/' + ym);
 
+// ponytail: same replace as the month stepper; the goal itself stays current-year only
+const openYear = (y) => location.replace(location.href.split('#')[0] + '#/year/' + y);
+
 export const actions = {
+  'year-step'(el) { openYear(String(Number(el.dataset.y) + (Number(el.dataset.step) < 0 ? -1 : 1))); },
   'goal-edit'(el) { view.goalEdit = el.dataset.which === 'year' ? 'year' : 'month'; render(); },
   'goal-cancel'() { view.goalEdit = null; render(); },
   'month-step'(el) { openMonth(L.addMonths(el.dataset.ym, Number(el.dataset.step) < 0 ? -1 : 1)); },
