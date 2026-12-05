@@ -156,7 +156,7 @@ async function restoreSync() {
   err ||= L.validateBlob(blob);
   if (err) return syncMsg(err + ' Nothing was changed.');
   if (!(await replaceAll(blob, 'the sync copy'))) return syncMsg('');
-  Sync.adopt(key.server, key.code, got.ver); // after the save, which marked the data as changed: this phone now matches the copy
+  Sync.adopt(key.server, key.code, got.ver, blob); // after the save, which marked the data as changed: this phone now matches the copy
   view.keyShown = false;
   render();
   syncMsg('Linked. This device now stays up to date with this key.', true);

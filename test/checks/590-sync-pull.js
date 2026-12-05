@@ -52,30 +52,26 @@ export default async function () {
   await until(() => puts().length === 1 && sync().ver === '"3"');
   ok('sync-pull: an upload names the version it started from and records the new one', puts()[0].ifMatch === '"2"' && sync().ver === '"3"' && !sync().dirty, JSON.stringify(puts()) + ' ' + JSON.stringify(sync()));
 
-  // both changed: the other device uploads, then this one saves; nothing is overwritten
+  // both changed: the other device uploads, then this one saves; the stale upload is refused and the two are merged (sync-merge)
   await other([...mine, { bookId: 'P1', date: today, page: 120 }]);
-  const serverBytes = srv.bytes;
   await goal(13); visible(true);
-  await until(() => sync().conflict);
-  ok('sync-pull: a stale upload is refused and the server copy stays', puts().at(-1).ifMatch === '"3"' && srv.bytes === serverBytes && srv.ver === 4, srv.ver);
-  ok('sync-pull: this device keeps its change and stops syncing', store().settings.goals.at(-1).pages === 13 && sync().conflict && sync().dirty, JSON.stringify(sync()));
-  ok('sync-pull: Settings says both changed and nothing was overwritten', $('#sync-status').textContent.includes('both changed') && $('#sync-status').className === 'msg', $('#sync-status').textContent);
-  const m = srv.log.length; visible(false); await tick(300);
-  ok('sync-pull: while the copies differ nothing is pulled or uploaded', srv.log.length === m && store().settings.goals.at(-1).pages === 13);
+  await until(() => srv.ver === 5 && !sync().dirty);
+  ok('sync-pull: a stale upload is refused, then the merged copy goes up naming the server version', puts().some((p) => p.ifMatch === '"3"') && puts().at(-1).ifMatch === '"4"' && srv.ver === 5, JSON.stringify(puts()));
+  ok('sync-pull: the merge keeps this device\'s goal and the other device\'s reading', store().settings.goals.at(-1).pages === 13 && store().entries.some((e) => e.page === 120) && !sync().conflict, JSON.stringify(store().entries));
 
   // a newer copy waits while a sheet is open
-  localStorage.setItem(SK, JSON.stringify({ server: ADDR, code, lastOk: null, dirty: false, error: null, ver: '"4"' }));
+  localStorage.setItem(SK, JSON.stringify({ server: ADDR, code, lastOk: null, dirty: false, error: null, ver: '"' + srv.ver + '"' }));
   localStorage.setItem('reading-tracker', JSON.stringify(v2([book], mine)));
   await open('#/');
   await tick(1300);
   await click('nav .fab');
   await other([...mine, { bookId: 'P1', date: today, page: 150 }]);
   visible(false); await tick(400);
-  ok('sync-pull: a newer copy waits while the log sheet is open', store().entries.length === 1 && sync().ver === '"4"', JSON.stringify(store().entries));
+  ok('sync-pull: a newer copy waits while the log sheet is open', store().entries.length === 1 && sync().ver === '"5"', JSON.stringify(store().entries));
   D().getElementById('log').close();
   visible(false);
   await until(() => store().entries.length === 2);
-  ok('sync-pull: it comes in once the sheet is closed', store().entries.some((e) => e.page === 150) && sync().ver === '"5"', JSON.stringify(sync()));
+  ok('sync-pull: it comes in once the sheet is closed', store().entries.some((e) => e.page === 150) && sync().ver === '"6"', JSON.stringify(sync()));
 
   // linking another device remembers the version it got
   localStorage.removeItem(SK);
@@ -83,5 +79,5 @@ export default async function () {
   $('#sync-restore').value = L.syncKey(ADDR, code);
   await click('[data-act=sync-restore]');
   await until(() => sync()?.ver);
-  ok('sync-pull: Link this device keeps the version it linked to', sync().ver === '"5"' && !sync().dirty && $('#sync-msg').textContent.includes('Linked'), JSON.stringify(sync()) + ' ' + $('#sync-msg').textContent);
+  ok('sync-pull: Link this device keeps the version it linked to', sync().ver === '"6"' && !sync().dirty && $('#sync-msg').textContent.includes('Linked'), JSON.stringify(sync()) + ' ' + $('#sync-msg').textContent);
 }

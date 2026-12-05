@@ -1,5 +1,5 @@
 import * as Sync from './sync.js';
-import { showToast } from './ui.js';
+import { showToast, view, render } from './ui.js';
 
 // Pull to refresh on Today: drag down from the top of the page to sync now (send what waits, then fetch a newer copy).
 // Touch events, not pointer events: iOS cancels the pointer once the page starts its top bounce. Only while sync is on.
@@ -27,6 +27,19 @@ export async function release() {
   busy = false;
   if (said) showToast(said);
 }
+
+// the desktop Sync now button on Today (home.js); data-act handlers are merged by app.js
+export const actions = {
+  async 'sync-now'() {
+    if (view.syncing) return;
+    view.syncing = true;
+    render();
+    const said = await Sync.syncNow();
+    view.syncing = false;
+    render();
+    if (said) showToast(said);
+  },
+};
 
 addEventListener('touchstart', (e) => { y0 = e.touches.length === 1 && canPull() ? e.touches[0].clientY : null; }, { passive: true });
 addEventListener('touchmove', (e) => { if (y0 !== null) drag((e.touches[0].clientY - y0) / 2); }, { passive: true });
