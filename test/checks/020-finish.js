@@ -1,7 +1,10 @@
-import { ok, W, txt, go, store, $, $$, sh, rc, toast, click, yest, type, openBook, setDay, save, S } from './helpers.js';
+import { ok, W, txt, go, store, $, $$, sh, rc, toast, click, yest, d2, d3, type, openBook, setDay, save, seed } from './helpers.js';
 
 export default async function () {
-  const { wind, klara } = S;
+  // two books in progress, as a reader who has just started: Wind from page 400 with two logged days, Klara not logged yet
+  const wind = { id: 'wind', title: 'Wind', author: 'Patrick Rothfuss', totalPages: 662, startPage: 400, createdOn: d3 };
+  const klara = { id: 'klara', title: 'Klara <i>', author: 'Kazuo Ishiguro', totalPages: 303, createdOn: d3 };
+  await seed([wind, klara], [{ bookId: 'wind', date: d3, page: 410 }, { bookId: 'wind', date: d2, page: 420 }]);
   // finish via last page: decline, then finish with rating, undo
   const logPage = async (p) => { await openBook('Wind'); await setDay(yest); type('page', p); await save(); };
   await logPage(662);

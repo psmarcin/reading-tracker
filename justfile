@@ -14,7 +14,7 @@ test:
     node --test js/logic.test.js
     node --test test/files.test.js
 
-# browser checks in WebKit, including the update prompt
+# browser checks in WebKit, including the update prompt (one area: node test/run.mjs --only calendar)
 check:
     node test/run.mjs --update
 

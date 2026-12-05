@@ -1,7 +1,10 @@
-import { L, ok, tick, W, open, go, store, $, $$, click, today, v2, dlg, S } from './helpers.js';
+import { L, ok, tick, W, open, go, store, $, $$, click, today, yest, d2, d3, v2, dlg, seed } from './helpers.js';
 
 export default async function () {
-  const { klara } = S;
+  // one book read and one in progress (Klara is the only book on Home)
+  const klara = { id: 'klara', title: 'Klara <i>', author: 'Kazuo Ishiguro', totalPages: 303, createdOn: d3 };
+  await seed([{ id: 'wind', title: 'Wind', author: 'Patrick Rothfuss', totalPages: 662, startPage: 400, status: 'finished', finishedOn: yest, rating: 5, createdOn: d3 }, klara],
+    [{ bookId: 'wind', date: d3, page: 410 }, { bookId: 'wind', date: d2, page: 420 }, { bookId: 'wind', date: yest, page: 662 }]);
   // --- pause, quit, resume ---
   await go('#/book/' + klara.id);
   ok('Pause button, no DNF button on a reading book', !!$('[data-act=pause]') && !$('[data-act=dnf]'));

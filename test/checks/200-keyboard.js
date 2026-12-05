@@ -8,6 +8,7 @@ export default async function () {
     dd = L.logEntry(dd, 'kb', L.addDays(today, -1), 343, 19);
     localStorage.setItem('reading-tracker', JSON.stringify(dd)); await open('#/');
     await click('[data-act=log-book][data-id="kb"]');
+    await tick(300); // a fresh page's first visualViewport events run lift(), which would reset the values set below
     sh().style.setProperty('--kb', '330px'); sh().style.setProperty('--vvh', '500px'); await tick(60);
     const save = sh().querySelector('.actions .save'), sr = save.getBoundingClientRect(), dr = sh().getBoundingClientRect();
     const hit = D().elementFromPoint(sr.left + sr.width / 2, sr.top + sr.height / 2);
