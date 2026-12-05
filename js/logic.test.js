@@ -966,13 +966,24 @@ test('badge setting: optional boolean, old exports stay valid', () => {
 
 test('lookupHits maps an Open Library answer defensively', () => {
   const full = { title: ' The Glass Orchard ', author_name: ['Mira Quell'], first_publish_year: 1998, number_of_pages_median: 312, cover_i: 1001 };
-  assert.deepEqual(L.lookupHits({ docs: [full] }), [{ title: 'The Glass Orchard', author: 'Mira Quell', year: 1998, pages: 312, coverId: 1001 }]);
+  assert.deepEqual(L.lookupHits({ docs: [full] }), [{ title: 'The Glass Orchard', author: 'Mira Quell', year: 1998, pages: 312, coverId: 1001, edition: null }]);
   // missing or odd fields become empty, several authors join
   assert.deepEqual(L.lookupHits({ docs: [{ title: 'Bare', author_name: ['A. One', 7, 'B. Two'], number_of_pages_median: 0, cover_i: -1, first_publish_year: '1990' }] }),
-    [{ title: 'Bare', author: 'A. One, B. Two', year: null, pages: null, coverId: null }]);
+    [{ title: 'Bare', author: 'A. One, B. Two', year: null, pages: null, coverId: null, edition: null }]);
   // a doc without a title is skipped; at most 8 rows
   assert.equal(L.lookupHits({ docs: [{ author_name: ['X'] }, { title: '  ' }, { title: 42 }, null] }).length, 0);
   assert.equal(L.lookupHits({ docs: Array.from({ length: 12 }, (_, i) => ({ title: 'T' + i })) }).length, 8);
   // malformed answers give no rows
   for (const bad of [null, undefined, 'x', {}, { docs: 'x' }, []]) assert.deepEqual(L.lookupHits(bad), []);
+});
+
+test('lookupHits prefers the matched edition; editionPages reads its page count', () => {
+  const work = { title: 'The Glass Orchard', author_name: ['Mira Quell'], number_of_pages_median: 400, cover_i: 1001 };
+  const ed = { key: '/books/OL123M', title: 'Szklany sad', cover_i: 2002 };
+  assert.deepEqual(L.lookupHits({ docs: [{ ...work, editions: { docs: [ed] } }] })[0], { title: 'Szklany sad', author: 'Mira Quell', year: null, pages: 400, coverId: 2002, edition: '/books/OL123M' });
+  // an edition without title or cover falls back to the work's; an odd key is dropped
+  assert.deepEqual(L.lookupHits({ docs: [{ ...work, editions: { docs: [{ key: '../../evil', title: ' ' }] } }] })[0], { title: 'The Glass Orchard', author: 'Mira Quell', year: null, pages: 400, coverId: 1001, edition: null });
+  assert.equal(L.lookupHits({ docs: [{ ...work, editions: { docs: [] } }] })[0].edition, null);
+  assert.equal(L.editionPages({ number_of_pages: 408 }), 408);
+  for (const bad of [null, {}, { number_of_pages: 0 }, { number_of_pages: '408' }]) assert.equal(L.editionPages(bad), null);
 });

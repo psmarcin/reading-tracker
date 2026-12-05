@@ -753,8 +753,14 @@ const wholePos = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 export const lookupHits = (json) => (Array.isArray(json?.docs) ? json.docs : [])
   .filter((d) => typeof d?.title === 'string' && d.title.trim())
   .slice(0, 8)
-  .map((d) => ({
-    title: d.title.trim(),
-    author: Array.isArray(d.author_name) ? d.author_name.filter((a) => typeof a === 'string' && a.trim()).join(', ') : '',
-    year: wholePos(d.first_publish_year), pages: wholePos(d.number_of_pages_median), coverId: wholePos(d.cover_i),
-  }));
+  .map((d) => {
+    const e = d.editions?.docs?.[0]; // the edition that best matches the query (a translation found by its ISBN, say); the work's details otherwise
+    return {
+      title: typeof e?.title === 'string' && e.title.trim() ? e.title.trim() : d.title.trim(),
+      author: Array.isArray(d.author_name) ? d.author_name.filter((a) => typeof a === 'string' && a.trim()).join(', ') : '',
+      year: wholePos(d.first_publish_year), pages: wholePos(d.number_of_pages_median), coverId: wholePos(e?.cover_i) ?? wholePos(d.cover_i),
+      edition: typeof e?.key === 'string' && /^\/books\/OL\d+M$/.test(e.key) ? e.key : null, // only ever an Open Library edition path
+    };
+  });
+// an Open Library edition record's own page count, or null
+export const editionPages = (json) => wholePos(json?.number_of_pages);

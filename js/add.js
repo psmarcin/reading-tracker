@@ -146,10 +146,10 @@ export async function saveBook(form, book) {
 // Only the typed query leaves the phone: no cookies, no referrer, nothing from the reader's data. sw.js ignores other origins,
 // so these answers and covers are never cached. One request at a time: a new search or a pick cancels the one in flight.
 const SEARCH = 'https://openlibrary.org/search.json', COVERS = 'https://covers.openlibrary.org/b/id/';
-const FIELDS = 'title,author_name,first_publish_year,number_of_pages_median,cover_i';
+const FIELDS = 'key,title,author_name,first_publish_year,number_of_pages_median,cover_i,editions,editions.key,editions.title,editions.cover_i'; // editions: the one matching the query (Open Library leaves it empty unless key is asked for too)
 const NET = { credentials: 'omit', referrerPolicy: 'no-referrer' }, WAIT = 8000;
 let current = null; // AbortController of the search or cover download in flight
-let coverLoad = null; // the picked cover's download, so Add waits for it (at most WAIT) instead of saving without it
+let coverLoad = null; // the pick's follow-up (edition pages, then cover), so Add waits for it (at most WAIT each) instead of saving without it
 
 const lookupForm = () => html`<form data-act="lookup" role="search" class="lookup" novalidate>
       <label for="lookup-q" class="lab">Look up <small>(optional: title, author or ISBN)</small></label>
@@ -205,10 +205,22 @@ export async function pickHit(el) {
   const said = (t) => { setMsg(form, t); form.querySelector('.msg').classList.add('ok'); };
   said('Filled in. Check the details.');
   refreshCover(form); // the generated cover follows the new title
-  if (!hit.coverId) return;
-  const load = coverLoad = fetchCover(form, hit.coverId);
+  const pages = form.dataset.kind === 'pages' && hit.edition; // audiobooks hold minutes: no edition page count
+  if (!hit.coverId && !pages) return;
+  const load = coverLoad = (async () => { if (pages) await editionPages(form, hit.edition); if (hit.coverId) await fetchCover(form, hit.coverId); })();
   await load;
   if (coverLoad === load) coverLoad = null;
+}
+
+// the matched edition's own page count replaces the work's median; none, or a failure, keeps the median
+// ponytail: a total typed in the moment before the answer arrives is overwritten; the request is quick
+async function editionPages(form, key) {
+  const { ctl, res } = start('https://openlibrary.org' + key + '.json');
+  let pages = null;
+  try { pages = L.editionPages(await (await res).json()); } catch { /* keeps the median already filled */ }
+  if (stale(ctl, form)) return;
+  current = null;
+  if (pages && form.dataset.kind === 'pages') form.elements.totalPages.value = pages;
 }
 
 async function fetchCover(form, coverId) {
