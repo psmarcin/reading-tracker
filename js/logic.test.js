@@ -742,6 +742,19 @@ test('calendarWeeks: Wednesday-first padding, month lengths, states, today and f
   assert.equal(L.calendarWeeks({}, '2026-12', '2026-12-31').flat().filter(Boolean).length, 31);
 });
 
+test('calendarWeeks: met days know their met neighbours, across week rows but not month edges', () => {
+  // April 2026: the 1st is a Wednesday, so the 5th is a Sunday and the 6th a Monday
+  const g = { '2026-03-31': 1, '2026-04-01': 1, '2026-04-02': 1, '2026-04-05': 1, '2026-04-06': 1, '2026-04-08': 1, '2026-04-09': 0.5 };
+  const by = Object.fromEntries(L.calendarWeeks(g, '2026-04', '2026-05-02').flat().filter(Boolean).map((c) => [c.date, c]));
+  const run = (d) => [by[d].runPrev, by[d].runNext];
+  assert.deepEqual(run('2026-04-01'), [false, true]); // the month edge ends the run
+  assert.deepEqual(run('2026-04-02'), [true, false]);
+  assert.deepEqual(run('2026-04-05'), [false, true]); // Sunday into Monday on the next row
+  assert.deepEqual(run('2026-04-06'), [true, false]);
+  assert.deepEqual(run('2026-04-08'), [false, false]); // next day only some reading
+  assert.equal(by['2026-04-09'].runPrev, undefined);
+});
+
 test('base text size follows the phone body size within 16..20', () => {
   assert.equal(L.baseFontPx(17), 16); // the iPhone default
   assert.equal(L.baseFontPx(13), 16); // desktop WebKit: clamped up

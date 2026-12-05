@@ -270,6 +270,8 @@ export const calendarWeeks = (goal, month, today) => {
     cells.push({ date, state: future ? 'future' : isMet(p) ? 'met' : p > 0 ? 'some' : 'none', today: date === today });
   }
   while (cells.length % 7) cells.push(null);
+  // met days next to met days of the same month, for the Goal view's streak band
+  cells.forEach((c, i) => { if (c?.state === 'met') { c.runPrev = cells[i - 1]?.state === 'met'; c.runNext = cells[i + 1]?.state === 'met'; } });
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 };
 
