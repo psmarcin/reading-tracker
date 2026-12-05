@@ -179,6 +179,9 @@ export function start() {
   addEventListener('online', retry);
   // visible: retry what failed or pull; hidden: send a pending change now, the 10 s timer may never fire in the background
   document.addEventListener('visibilitychange', retry);
+  // devices linked before merges existed have no base: when nothing waits, the data here is the server copy at ver
+  const s = state();
+  if (s && !s.paused && !s.dirty && s.ver && !loadBase() && !Covers.unreadable(data.books)) keepBase(L.withInlineCovers(data, covers));
   setTimeout(retry, OPEN_DELAY);
 }
 

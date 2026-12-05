@@ -24,6 +24,14 @@ export default async function () {
   const sync = () => JSON.parse(localStorage.getItem(SK));
   const bk = (id, title) => ({ id, title, author: 'A', totalPages: 300, createdOn: L.addDays(today, -9) });
 
+  // a device linked before merges existed (version known, nothing waiting, no base) stores its base on open
+  localStorage.setItem('reading-tracker', JSON.stringify(v2([bk('S1', 'Seed book')], [])));
+  localStorage.setItem(SK, JSON.stringify({ server: ADDR, code, lastOk: null, dirty: false, error: null, ver: '"7"' }));
+  localStorage.removeItem(BASE);
+  await open('#/');
+  ok('sync-merge: an older linked device gets its base on open', JSON.parse(localStorage.getItem(BASE) || 'null')?.books?.[0]?.id === 'S1', localStorage.getItem(BASE));
+  localStorage.removeItem(BASE);
+
   // last synced: one book, version 1; then the computer renames it and adds a book, while this phone added another
   const base = v2([bk('M1', 'Merge book')], [{ bookId: 'M1', date: yest, page: 40 }]);
   await put(base);
