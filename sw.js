@@ -2,7 +2,7 @@
 // background. When a refreshed file differs from the cached one, fetch every app file fresh and
 // tell open pages, which offer a reload. No version number to remember to bump.
 const CACHE = 'reading-tracker';
-const FILES = ['./', 'style.css', 'js/app.js', 'js/store.js', 'js/ui.js', 'js/home.js', 'js/shelf.js', 'js/settings.js', 'js/detail.js', 'js/add.js', 'js/lists.js', 'js/sheet.js', 'js/calendar.js', 'js/log.js', 'js/goals.js', 'js/goalpages.js', 'js/recap.js', 'js/logic.js', 'js/sync.js', 'js/covers.js', 'js/badge.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const FILES = ['./', 'style.css', 'js/app.js', 'js/store.js', 'js/ui.js', 'js/home.js', 'js/shelf.js', 'js/settings.js', 'js/detail.js', 'js/add.js', 'js/lists.js', 'js/sheet.js', 'js/calendar.js', 'js/log.js', 'js/goals.js', 'js/goalpages.js', 'js/recap.js', 'js/logic.js', 'js/sync.js', 'js/refresh.js', 'js/covers.js', 'js/badge.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const TEXT = /(\/|\.js|\.css|\.webmanifest)$/; // compared by content; icons are not
 const keyOf = (url) => (url.pathname.endsWith('/index.html') ? url.pathname.slice(0, -10) : url.pathname);
 
