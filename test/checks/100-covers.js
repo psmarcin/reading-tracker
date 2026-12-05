@@ -78,7 +78,7 @@ export default async function () {
   await open('#/settings');
   const w = W(), cov = await w.eval("import('/js/covers.js')"), syn = await w.eval("import('/js/sync.js')");
   const good = cov.io.db;
-  const fetched = []; w.fetch = async (url) => { fetched.push(url); return { ok: true, status: 200 }; };
+  const fetched = []; w.fetch = async (url) => { fetched.push(url); return { ok: true, status: 200, headers: new w.Headers() }; };
   const kept = [...cov.map]; cov.map.clear(); cov.io.db = null; // IndexedDB failed this session: nothing was loaded
   let asked = null, made = false;
   w.confirm = (m) => { asked = m; return false; };

@@ -56,7 +56,7 @@ export function settings() {
       ${SHORTS.map(([k, name, unit]) => html`<div class="pair"><span class="label">${name} (${unit})</span><div class="two">${field(k + '-0', 'First', sh[k][0], 'First ' + name.toLowerCase() + ' shortcut')}${field(k + '-1', 'Second', sh[k][1], 'Second ' + name.toLowerCase() + ' shortcut')}</div></div>`)}
       <p class="msg" id="set-msg" role="alert"></p></section>
     <section class="panel"><h2>Backup</h2>
-      <p class="muted">${syncState() ? 'Sync keeps an encrypted copy off this phone. Export now and then as a second copy.' : 'Your data lives only on this phone. Export it now and then and keep the file somewhere safe.'}
+      <p class="muted">${syncState() ? 'Sync keeps your devices up to date through an encrypted copy on your server. Export now and then as a second copy.' : 'Your data lives only on this phone. Export it now and then and keep the file somewhere safe.'}
         <br>Last backup ${last ? daysAgo(L.diffDays(last, today())) : 'never'}.</p>
       <div class="row">
         <button type="button" class="quiet" data-act="export">Export</button>
@@ -72,12 +72,12 @@ export function settings() {
 // Sync: the sync key shows right after Turn on and on Show sync key, never otherwise (view.keyShown)
 const syncPanel = () => {
   const s = syncState();
-  const restore = html`<div class="grp"><h2>Restore from sync</h2>
-        <p class="muted">On a new phone, paste the sync key. It replaces everything in the app.</p>
-        <input id="sync-restore" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Sync key" aria-label="Sync key to restore">
-        <div class="row"><button type="button" class="quiet" data-act="sync-restore">Restore</button></div></div>`;
+  const restore = html`<div class="grp"><h2>Link this device</h2>
+        <p class="muted">On a new phone or a computer, paste the sync key from your other device. It replaces everything here, and from then on both stay up to date.</p>
+        <input id="sync-restore" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Sync key" aria-label="Sync key to link">
+        <div class="row"><button type="button" class="quiet" data-act="sync-restore">Link</button></div></div>`;
   if (!s) return html`<section class="panel sync"><h2>Sync</h2>
-      <p class="muted">Keeps an encrypted copy of your data on a server you run, so a lost phone loses nothing. The server cannot read it. Paste the server address once; it is not stored in the app's files.</p>
+      <p class="muted">Keeps your phone and computer up to date through an encrypted copy of your data on a server you run, so a lost phone loses nothing. The server cannot read it. Paste the server address once; it is not stored in the app's files.</p>
       <input id="sync-server" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://" aria-label="Sync server address">
       <div class="row"><button type="button" data-act="sync-on">Turn on sync</button></div>
       ${restore}
@@ -85,8 +85,8 @@ const syncPanel = () => {
   const key = L.syncKey(s.server, s.code);
   return html`<section class="panel sync"><h2>Sync</h2>
       ${s.paused ? '' : html`<p><b>Sync is on.</b></p>`}
-      <p class="${s.error || s.paused ? 'msg' : 'muted'}" id="sync-status">${syncStatus()}</p>
-      ${view.keyShown ? html`<p class="muted">This sync key is the only way to restore your data on another phone. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
+      <p class="${s.error || s.paused || s.conflict ? 'msg' : 'muted'}" id="sync-status">${syncStatus()}</p>
+      ${view.keyShown ? html`<p class="muted">This sync key links another phone or computer, and is the only way to get your data back on a new one. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
       <code class="key" id="sync-key">${key}</code>` : ''}
       <div class="row">${view.keyShown ? html`<button type="button" class="quiet" data-act="sync-copy">Copy</button>` : ''}
         <button type="button" class="quiet" data-act="sync-show">${view.keyShown ? 'Hide' : 'Show'} sync key</button>
@@ -101,7 +101,7 @@ export function refreshSyncStatus() {
   const el = document.getElementById('sync-status'), s = syncState();
   if (!el || !s) return;
   el.textContent = syncStatus();
-  el.className = s.error ? 'msg' : 'muted';
+  el.className = s.error || s.conflict ? 'msg' : 'muted';
 }
 
 // the stored value of a field (steppers start from it, not from what is typed)
@@ -156,10 +156,10 @@ async function restoreSync() {
   err ||= L.validateBlob(blob);
   if (err) return syncMsg(err + ' Nothing was changed.');
   if (!(await replaceAll(blob, 'the sync copy'))) return syncMsg('');
-  Sync.adopt(key.server, key.code); // after the save, which marked the data as changed: this phone now matches the copy
+  Sync.adopt(key.server, key.code, got.ver); // after the save, which marked the data as changed: this phone now matches the copy
   view.keyShown = false;
   render();
-  syncMsg('Restored. Sync is on with this key.', true);
+  syncMsg('Linked. This device now stays up to date with this key.', true);
 }
 
 async function importFile(input) {

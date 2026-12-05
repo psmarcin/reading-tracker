@@ -39,7 +39,7 @@ export default async function () {
   // turn on
   $('#sync-server').value = ' ' + ADDR + ' '; await click('[data-act=sync-on]'); await tick(300);
   const s1 = JSON.parse(localStorage.getItem(SK) || 'null'), code = s1?.code;
-  ok('sync: Turn on shows Sync is on, the sync key, Copy and the warning', txt().includes('Sync is on') && keyText() === 'https://sync.example/#' + code && !!$('[data-act=sync-copy]') && txt().includes('only way to restore'), txt());
+  ok('sync: Turn on shows Sync is on, the sync key, Copy and the warning', txt().includes('Sync is on') && keyText() === 'https://sync.example/#' + code && !!$('[data-act=sync-copy]') && txt().includes('only way to get your data back'), txt());
   ok('sync: the code is 128 bits as 26 base32 characters, the address is kept in the sync key only', L.cleanCode(code) === code && s1.server === 'https://sync.example' && !localStorage.getItem('reading-tracker').includes('sync.example') && !localStorage.getItem('reading-tracker').includes(code));
   const k = await L.deriveSync(code);
   ok('sync: the data is uploaded at once, to the derived id, with the derived write token', puts(w).length === 1 && puts(w)[0].url === 'https://sync.example/v/' + k.id && puts(w)[0].auth === 'Bearer ' + k.token, JSON.stringify(w.log.map((r) => r.url)));

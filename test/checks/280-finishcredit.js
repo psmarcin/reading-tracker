@@ -31,7 +31,7 @@ export default async function () {
   localStorage.removeItem(SK); await open('#/settings');
   ok('wording: sync off, Backup says the data lives only on this phone', backup().includes('lives only on this phone'), backup());
   syncOn(); await open('#/settings');
-  ok('wording: sync on, Backup says sync keeps an encrypted copy and Export is a second copy', backup().includes('Sync keeps an encrypted copy off this phone') && backup().includes('second copy') && !backup().includes('lives only'), backup());
+  ok('wording: sync on, Backup says sync keeps devices up to date and Export is a second copy', backup().includes('Sync keeps your devices up to date') && backup().includes('second copy') && !backup().includes('lives only'), backup());
   syncOn({ paused: true }); await open('#/settings');
   ok('wording: sync paused says so once', count(txt(), 'Sync is paused') === 1, txt());
 }
