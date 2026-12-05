@@ -2,25 +2,45 @@
 <!-- Browser checks for the app. They clear the app storage on this origin, so they refuse to run anywhere but localhost. Run them with: node test/run.mjs -->
 <script type="module">
 if (!['localhost', '127.0.0.1'].includes(location.hostname)) { document.getElementById('out').textContent = 'Local only: these checks clear the app storage.'; throw new Error('refusing to run off localhost'); }
-import { ok, out } from './checks/helpers.js';
+import { ok, out, f, tick, idbClear } from './checks/helpers.js';
 // Each area of the app has a module in test/checks/ that default-exports an async function of checks. Modules named NNN-name.js run in
 // number order; the runner (test/run.mjs) serves the sorted file list as checks/index.json, so adding a module needs no edit here.
 // An unnumbered module (motion.js) runs only when asked for. A module that throws (or fails to load) is one FAIL line with its name;
 // the run goes on and still ends with DONE.
+// Every module starts clean: the iframe is emptied and the app's localStorage and cover store are cleared before it runs, so a module
+// seeds what it needs and passes the same alone (?only=name) as in the full run.
 const files = await (await fetch('./checks/index.json')).json();
 const nameOf = (f) => f.replace(/^\d+-/, '').replace(/\.js$/, '');
 const ALL = files.filter((f) => /^\d+-/.test(f)).map(nameOf), file = {};
 for (const f of files) file[nameOf(f)] = f;
-// ?themes: only the theme checks, in a phone set to dark; ?motion: only the screen slide, with motion allowed (see test/run.mjs)
-const q = location.search, mods = q.includes('themes') ? ['theme'] : q.includes('motion') ? ['motion'] : ALL;
-const ran = [], made = {};
-localStorage.clear();
+// ?only=a,b: just those modules, by name without the number; ?themes: the theme checks (run in a phone set to dark); ?motion: the
+// screen slide, with motion allowed (see test/run.mjs). &limit=ms: how long one module may take.
+const q = new URLSearchParams(location.search);
+const asked = q.get('only')?.split(',').filter(Boolean) ?? (q.has('themes') ? ['theme'] : q.has('motion') ? ['motion'] : ALL);
+for (const n of asked) if (!file[n]) ok('no check module named ' + n, false, 'names: ' + Object.keys(file).join(', '));
+const mods = asked.filter((n) => file[n]);
+const LIMIT = Number(q.get('limit')) || 60000; // ponytail: generous default for a page opened by hand; run.mjs passes its own
+const outEl = document.getElementById('out'), TIMEOUT = {}, ran = [], made = {}, times = {};
 for (const name of mods) {
-  const before = out.length;
-  try { await (await import('./checks/' + file[name])).default(); ran.push(name); }
-  catch (e) { ok('check module ' + name + ' threw', false, (String(e) + ' | ' + (e.stack || '')).replace(/\n/g, ' | ')); }
+  outEl.dataset.running = name; // the runner names this module if the page stops answering
+  f.src = 'about:blank'; await tick();
+  localStorage.clear(); await idbClear();
+  const before = out.length, t0 = performance.now();
+  let timer = 0, timedOut = false;
+  try {
+    const limit = new Promise((_, no) => { timer = setTimeout(() => no(TIMEOUT), LIMIT); });
+    await Promise.race([import('./checks/' + file[name]).then((m) => m.default()), limit]);
+    ran.push(name);
+  } catch (e) {
+    if (e === TIMEOUT) { timedOut = true; ok('check module ' + name + ' timed out after ' + LIMIT / 1000 + ' s', false); }
+    else ok('check module ' + name + ' threw', false, (String(e) + ' | ' + (e.stack || '')).replace(/\n/g, ' | '));
+  } finally { clearTimeout(timer); }
   made[name] = out.length - before;
+  times[name] = Math.round(performance.now() - t0);
+  if (timedOut) break; // the stuck module may still be driving the iframe: the rest would not be a fair run
 }
+delete outEl.dataset.running;
+outEl.dataset.times = JSON.stringify(times); // ms per module, for finding slow ones
 ok('every check module ran and made checks', mods.every((n) => ran.includes(n) && made[n] > 0), mods.filter((n) => !ran.includes(n) || !made[n]).join());
-document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+outEl.textContent = out.join('\n') + '\nDONE';
 </script>

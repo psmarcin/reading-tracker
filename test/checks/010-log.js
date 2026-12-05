@@ -1,4 +1,4 @@
-import { L, ok, tick, W, open, txt, go, store, $, $$, sh, toast, click, fill, today, yest, d2, d3, type, calc, msg, openBook, setDay, pressed, save, S } from './helpers.js';
+import { L, ok, tick, W, open, txt, go, store, $, $$, sh, toast, click, fill, today, yest, d2, d3, type, calc, msg, openBook, setDay, pressed, save } from './helpers.js';
 
 export default async function () {
   await open();
@@ -10,7 +10,7 @@ export default async function () {
   ok('add: missing total rejected', $('.msg').textContent.includes('total') && !store());
   fill(form, { title: 'Wind', author: 'Patrick Rothfuss', totalPages: '662', startPage: '400' }); form.requestSubmit(); await tick();
   await go('#/add'); form = $('form[data-act=add]'); fill(form, { title: 'Klara <i>', author: 'Kazuo Ishiguro', totalPages: '303' }); form.requestSubmit(); await tick();
-  const [wind, klara] = store().books; S.wind = wind; S.klara = klara;
+  const [wind, klara] = store().books;
   ok('two books listed, escaped, cover colour stable', $$('button.book').length === 2 && txt().includes('Klara <i>') && $('button.book .cover').getAttribute('style').includes(L.coverColor(wind.title)) || $$('button.book .cover')[1].getAttribute('style').includes(L.coverColor(wind.title)));
 
   // --- log window: one book ---

@@ -1,9 +1,8 @@
 // Shared helpers for the browser checks in test/checks/. smoke.html runs the modules; each default-exports an async function.
+// Every module starts with empty storage and no cover photos (smoke.html clears them), so it seeds what it needs: seed(), v2() or the app's own forms.
 import * as L from '../../js/logic.js';
 export { L };
 export const out = []; export const ok = (name, cond, extra = '') => { out.push((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' :: ' + extra)); document.getElementById('out').textContent = out.join('\n'); }; // progress-hook
-// values that one module hands to a later one (the first-run books)
-export const S = {};
 export const f = document.getElementById('f');
 export const tick = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 export const D = () => f.contentDocument, W = () => f.contentWindow;

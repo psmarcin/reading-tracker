@@ -26,7 +26,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 - Screen state is one exported `view` object in `ui.js` (Shelf view and search, Calendar mode, Reading log shown, Goals goalEdit, month and day, entry being edited, book page editDay, editDate and open log, Add form draft cover, Settings keyShown, queued milestone, toast undo snapshot). Each field has a comment saying when it resets; `resetRouteView()` (called on every route change) restores the route-scoped ones. Assign fields directly; no setters. Timers, DOM handles and the log window's typed values stay in their modules.
 - `test/` browser checks and the Playwright runner: `smoke.html` is the page shell (refuses to run off localhost because it
   clears storage) and runs the modules in `test/checks/` (one per area, shared helpers in `helpers.js`; each default-exports an async
-  function). A module that throws or fails to load is one FAIL line naming it, the run still ends with DONE, and a last check
+  function). Before each module the page empties the iframe and clears localStorage and the cover store, so every module seeds its own data and passes the same alone as in the full run (no state is handed from one module to the next). A module that throws or fails to load is one FAIL line naming it and the run goes on; a module still running after the per-module limit (`LIMIT` in `run.mjs`, 60 s) is one FAIL line naming it and ends that page. Either way the page ends with DONE, and a last check
   requires every module to have run and made checks. Modules are named `NNN-name.js` (gaps of 10) and run in number order; `test/run.mjs` serves the folder listing as `checks/index.json`, so a new module needs no list edit, only a free number (two branches picking the same number is a rename, not a conflict in a shared file). An unnumbered module (`motion.js`) runs only when asked for (`?motion`); `?themes` selects `theme` by name without the prefix. `openspec/` specs and changes. `docs/` design notes.
 
 ## Data shape (version 2)
@@ -74,8 +74,9 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 - `just` lists the recipes below (`just setup`, `test`, `check`, `ci`, `serve`, `demo <day> <out>`).
 - `node --test test/files.test.js` sw.js `FILES` and the deploy `cp` line against the files on disk.
 - `node --test js/logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
-- `node test/run.mjs [--update]` browser checks in WebKit. One-time setup:
+- `node test/run.mjs [--update] [--only a,b] [--shards N]` browser checks in WebKit. One-time setup:
   `cd test && npm install && npx playwright install webkit` (it serves the app with its own small node server). `--update` also checks the update prompt.
+  `--only calendar,goalstab` runs just those modules (names without the number; skips the theme, motion and axe passes): use it while working on one screen, then run everything. The full run deals the numbered modules over `--shards` pages that run at once (default 4; `--shards 1` is one page, in order). A page that stops answering is a FAIL line naming the module it was running; nothing ends in a bare exit 1.
   CI (`.github/workflows/checks.yml`) runs the three `node --test` commands and this one on every push and pull request.
 - `node --test sync/worker.test.js` Worker tests (in-memory KV). Deploy: `cd sync && npx wrangler deploy` (needs the gitignored `wrangler.toml` with the KV namespace id; allowed origins: `npx wrangler secret put ALLOWED_ORIGINS`). Never commit the Worker's URL, the account's subdomain or the namespace id.
 - `miniserve --index index.html -p 8000 .` to try it locally (`brew install miniserve`; the tests do not need it).
