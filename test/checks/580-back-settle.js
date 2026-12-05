@@ -22,8 +22,9 @@ export default async function () {
   const app = D().getElementById('app'), tops = []; let on = true;
   const f = () => { tops.push(Math.round(app.getBoundingClientRect().top)); if (on) W().requestAnimationFrame(f); };
   W().requestAnimationFrame(f);
+  // a late scroll one frame after the route change, inside the window the slide waits through
+  W().addEventListener('hashchange', () => W().requestAnimationFrame(() => W().scrollTo(0, 100)), { once: true });
   D().querySelector('.back').click();
-  W().requestAnimationFrame(() => W().scrollTo(0, 100)); // a late scroll, just after the tap
   await until(() => W().location.hash === '#/shelf' && D().documentElement.classList.contains('pop'));
   await until(() => !D().documentElement.classList.contains('pop'));
   await tick(100);
