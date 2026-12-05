@@ -602,3 +602,16 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 /* book-page-polish: a cover photo fills its box, whatever padding the place gives a generated cover (placed last: equal specificity, later wins) */
 .cover.photo { padding: 0; }
 .cover.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* book-lookup: search on the add form, result rows (button.card gives the grid, pressed state and no-select) */
+.lookup { display: grid; gap: .3rem; margin-bottom: 1.2rem; }
+.lookup .lab { font-size: .9rem; color: var(--muted); }
+.lookrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.lookrow input { font-size: 1rem; -webkit-appearance: none; appearance: none; } /* iOS zooms below 16px */
+.lookmsg { margin: .2rem 0 0; font-size: .9rem; color: var(--muted); }
+.lookmsg:empty { display: none; }
+.hits { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.hits:empty { display: none; }
+button.card.hit { grid-template-columns: auto minmax(0, 1fr); min-height: 2.75rem; padding: .6rem .8rem; touch-action: manipulation; }
+.hitbody { display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+.hits .src { font-size: .8rem; text-align: right; }

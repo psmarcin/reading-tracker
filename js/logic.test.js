@@ -963,3 +963,16 @@ test('badge setting: optional boolean, old exports stay valid', () => {
   for (const badge of [true, false]) assert.equal(L.validateBlob({ ...good, settings: { ...good.settings, badge } }), null);
   for (const badge of ['yes', 1, null]) assert.match(L.validateBlob({ ...good, settings: { ...good.settings, badge } }), /settings/);
 });
+
+test('lookupHits maps an Open Library answer defensively', () => {
+  const full = { title: ' The Glass Orchard ', author_name: ['Mira Quell'], first_publish_year: 1998, number_of_pages_median: 312, cover_i: 1001 };
+  assert.deepEqual(L.lookupHits({ docs: [full] }), [{ title: 'The Glass Orchard', author: 'Mira Quell', year: 1998, pages: 312, coverId: 1001 }]);
+  // missing or odd fields become empty, several authors join
+  assert.deepEqual(L.lookupHits({ docs: [{ title: 'Bare', author_name: ['A. One', 7, 'B. Two'], number_of_pages_median: 0, cover_i: -1, first_publish_year: '1990' }] }),
+    [{ title: 'Bare', author: 'A. One, B. Two', year: null, pages: null, coverId: null }]);
+  // a doc without a title is skipped; at most 8 rows
+  assert.equal(L.lookupHits({ docs: [{ author_name: ['X'] }, { title: '  ' }, { title: 42 }, null] }).length, 0);
+  assert.equal(L.lookupHits({ docs: Array.from({ length: 12 }, (_, i) => ({ title: 'T' + i })) }).length, 8);
+  // malformed answers give no rows
+  for (const bad of [null, undefined, 'x', {}, { docs: 'x' }, []]) assert.deepEqual(L.lookupHits(bad), []);
+});

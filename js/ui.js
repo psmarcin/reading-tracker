@@ -77,6 +77,7 @@ export const view = {
   logOpen: null, // Book page: id of the book whose folded log is open, so a re-render keeps it open; follows the toggle
   draftCover: null, // Add / Edit form: the cover photo as a data URL; set whenever the form renders
   draftEdited: false, // Add / Edit form: photo picked or removed since the form opened; reset when the form renders
+  lookupHits: [], // Add form: rows of the last book lookup, picked by index; reset when the form renders and after a pick
   keyShown: false, // Settings: the sync key is visible; reset on route change
   goalEdit: null, // Month and year pages: 'month' or 'year' while that page's goal form is open; reset on route change
   recapPending: null, // milestone waiting for the finish recap to close; taken when the recap closes

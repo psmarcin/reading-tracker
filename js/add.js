@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save } from './store.js';
-import { today, html, int, find, cover, setMsg, view } from './ui.js';
+import { today, html, int, find, cover, setMsg, view, plural } from './ui.js';
 import * as Covers from './covers.js';
 import { GENRES, SOURCES } from './lists.js';
 
@@ -20,10 +20,12 @@ export function addBook(id) {
   if (id && !b) return html`<p class="empty">Book not found.</p><p class="center"><a class="btn" href="#/">Back</a></p>`;
   view.draftCover = b ? L.coverSrc(b, Covers.map) : null;
   view.draftEdited = false;
+  view.lookupHits = [];
   const format = b?.format ?? 'paper', k = kind(format);
   const locked = !!b && L.entriesOf(data, b.id).length > 0; // pages and minutes cannot swap once positions are logged; paper and e-book both count pages
   const hide = (want) => (k === want ? '' : ' hidden');
   return html`<h1>${b ? 'Edit book' : 'Add book'}</h1>
+    ${b ? '' : lookupForm()}
     <form data-act="${b ? 'edit' : 'add'}" data-id="${b?.id ?? ''}" data-kind="${k}" class="stack bookform" novalidate>
       <label>Title <input name="title" autocomplete="off" value="${b?.title ?? ''}" required></label>
       <label>Author <input name="author" autocomplete="off" value="${b?.author ?? ''}" required></label>
@@ -133,6 +135,89 @@ export async function saveBook(form, book) {
   }
 }
 
-export const actions = { 'cover-remove'(el) { removeCover(el.form); } };
-export const submits = { add: saveBook, edit: saveBook };
+// --- book lookup (add form only): search Open Library, pick a row to fill the form ---
+// Only the typed query leaves the phone: no cookies, no referrer, nothing from the reader's data. sw.js ignores other origins,
+// so these answers and covers are never cached. One request at a time: a new search or a pick cancels the one in flight.
+const SEARCH = 'https://openlibrary.org/search.json', COVERS = 'https://covers.openlibrary.org/b/id/';
+const FIELDS = 'title,author_name,first_publish_year,number_of_pages_median,cover_i';
+const NET = { credentials: 'omit', referrerPolicy: 'no-referrer' }, WAIT = 8000;
+let current = null; // AbortController of the search or cover download in flight
+
+const lookupForm = () => html`<form data-act="lookup" role="search" class="lookup" novalidate>
+      <label for="lookup-q" class="lab">Look up <small>(optional: title, author or ISBN)</small></label>
+      <div class="lookrow"><input id="lookup-q" type="search" name="q" autocomplete="off" enterkeyhint="search"><button class="quiet">Search</button></div>
+      <p id="lookup-msg" class="lookmsg" role="status"></p><div id="lookup-list" class="hits"></div>
+    </form>`;
+const hitRow = (h, i) => html`<button type="button" class="card hit" data-act="lookup-pick" data-i="${i}">${h.coverId
+  ? html`<span class="cover photo" aria-hidden="true"><img src="${COVERS + h.coverId}-S.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`
+  : cover({ title: h.title, cover: null })}<span class="hitbody"><b>${h.title}</b><small>${[h.author, h.year, h.pages ? plural(h.pages, 'page') : null].filter(Boolean).join(' · ')}</small></span></button>`;
+const lookupMsg = (t) => { const m = document.getElementById('lookup-msg'); if (m) m.textContent = t; };
+const showHits = (hits) => {
+  view.lookupHits = hits;
+  const list = document.getElementById('lookup-list');
+  if (list) list.innerHTML = String(hits.length ? html`${hits.map(hitRow)}<small class="src">From Open Library</small>` : '');
+};
+// fetch with the shared cancel and an 8 s limit; resolves null when this request was replaced (or the form left), throws on failure
+async function get(url) {
+  current?.abort();
+  const ctl = current = new AbortController(), timer = setTimeout(() => ctl.abort(), WAIT);
+  try {
+    const r = await fetch(url, { ...NET, signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return { ctl, r };
+  } catch (e) {
+    if (current !== ctl) return { ctl, r: null };
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+const stale = (ctl, form) => current !== ctl || !form.isConnected;
+
+export async function lookup(form) {
+  const q = form.q.value.trim();
+  showHits([]);
+  if (!q) { current?.abort(); current = null; return lookupMsg('Type a title, author or ISBN.'); }
+  form.q.blur(); // the keyboard goes down, so the results under the field are in view
+  if (!navigator.onLine) { current?.abort(); current = null; return lookupMsg('Looking up needs a connection. You can type the details below.'); }
+  lookupMsg('Searching…');
+  let ctl = null, hits = null;
+  try {
+    const got = await get(SEARCH + '?' + new URLSearchParams({ q, limit: '8', fields: FIELDS }));
+    ctl = got.ctl;
+    if (got.r) hits = L.lookupHits(await got.r.json());
+  } catch { /* network error, timeout, HTTP error or bad JSON: one message */ ctl = current; }
+  if (!ctl || stale(ctl, form)) return; // a newer search or a pick took over, or the form is gone
+  current = null;
+  if (!hits) return lookupMsg('The search did not work. Check the connection or type the details below.');
+  if (!hits.length) return lookupMsg('No books found. You can type the details below.');
+  lookupMsg(plural(hits.length, 'book') + ' found. Tap one to fill in the form.');
+  showHits(hits);
+}
+
+// fill title, author and (page formats only) total pages, then fetch the cover through the same shrink as a chosen photo
+export async function pickHit(el) {
+  const hit = view.lookupHits[Number(el.dataset.i)], form = document.querySelector('form.bookform');
+  if (!hit || !form) return;
+  form.elements.title.value = hit.title;
+  form.elements.author.value = hit.author;
+  if (form.dataset.kind === 'pages' && hit.pages) form.elements.totalPages.value = hit.pages;
+  showHits([]); lookupMsg('');
+  const said = (t) => { setMsg(form, t); form.querySelector('.msg').classList.add('ok'); };
+  said('Filled in. Check the details.');
+  refreshCover(form); // the generated cover follows the new title
+  if (!hit.coverId) return;
+  let ctl = null, url = null;
+  try {
+    const got = await get(COVERS + hit.coverId + '-L.jpg?default=false');
+    ctl = got.ctl;
+    if (got.r) url = await shrink(await got.r.blob());
+  } catch { ctl = current; }
+  if (!ctl || stale(ctl, form)) return;
+  current = null;
+  if (!url) return setMsg(form, 'Filled in. The cover could not be loaded; the book can be added without it.');
+  view.draftCover = url; view.draftEdited = true;
+  refreshCover(form);
+}
+
+export const actions = { 'cover-remove'(el) { removeCover(el.form); }, 'lookup-pick': pickHit };
+export const submits = { add: saveBook, edit: saveBook, lookup };
 export const changes = { format(el) { formatChanged(el.form); }, 'cover-file': pickCover };

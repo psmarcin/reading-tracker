@@ -50,6 +50,8 @@ async function serve(dir, port) {
 async function smoke(browser, query, count, colorScheme = 'light', reducedMotion = 'reduce') {
   // reduced motion keeps the main checks off the screen slide (it runs async); ?motion checks the slide itself
   const context = await browser.newContext({ colorScheme, reducedMotion }), page = await context.newPage();
+  // the checks never reach the real network: anything not served here is refused, so a missed stub fails loudly (book lookup thumbnails, covers)
+  await context.route((u) => /^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1', (r) => r.abort());
   page.on('dialog', (d) => { console.log('dialog:', d.message()); d.dismiss(); });
   page.on('pageerror', (e) => console.log('page error:', e.message));
   try {
