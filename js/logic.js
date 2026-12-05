@@ -747,3 +747,14 @@ export const syncAgo = (iso, now) => {
   const d = Math.floor(h / 24);
   return d + (d === 1 ? ' day' : ' days') + ' ago';
 };
+
+// book-lookup: an Open Library search.json answer as result rows. The answer is outside data: anything malformed is skipped, never thrown.
+const wholePos = (n) => (Number.isInteger(n) && n > 0 ? n : null);
+export const lookupHits = (json) => (Array.isArray(json?.docs) ? json.docs : [])
+  .filter((d) => typeof d?.title === 'string' && d.title.trim())
+  .slice(0, 8)
+  .map((d) => ({
+    title: d.title.trim(),
+    author: Array.isArray(d.author_name) ? d.author_name.filter((a) => typeof a === 'string' && a.trim()).join(', ') : '',
+    year: wholePos(d.first_publish_year), pages: wholePos(d.number_of_pages_median), coverId: wholePos(d.cover_i),
+  }));
