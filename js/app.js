@@ -118,7 +118,11 @@ addEventListener('hashchange', (e) => {
   if (!slide) { swap(); return; }
   const root = document.documentElement, done = () => root.classList.remove('push', 'pop');
   root.classList.add(pushed(to) ? 'push' : 'pop');
-  document.startViewTransition(swap).finished.then(done, done);
+  // ponytail: on iPhone a scroll change inside a view transition shifts the old snapshot for a frame (the Back flash).
+  // So the page keeps its scroll during the slide; the new screen is offset with top instead, and the real scroll is set after.
+  const s = scrollY;
+  const end = () => { app.style.position = app.style.top = ''; scrollTo(0, y); done(); };
+  document.startViewTransition(() => { render(); app.style.position = 'relative'; app.style.top = (s - y) + 'px'; }).finished.then(end, end);
 });
 // Reopening after a while (next morning): refresh "today" on screen.
 let hiddenAt = 0;
