@@ -97,6 +97,12 @@ export function removeCover(form) { view.draftCover = null; view.draftEdited = t
 
 export async function saveBook(form, book) {
   if (form.dataset.busy) return; // a second tap while the photo is being stored
+  if (coverLoad) { // a looked-up cover is still on its way: wait (bounded by the 8 s limit), then save with or without it
+    const btn = form.querySelector('.row button'), was = btn.textContent;
+    form.dataset.busy = '1'; btn.textContent = 'Adding…';
+    await coverLoad;
+    delete form.dataset.busy; btn.textContent = was;
+  }
   const val = (n) => form.elements[n].value.trim();
   const format = form.querySelector('[name=format]:checked')?.value ?? 'paper';
   const dur = (p) => { const h = int(val(p + 'h') || '0'), m = int(val(p + 'm') || '0'); return Number.isNaN(h) || Number.isNaN(m) || m > 59 ? NaN : h * 60 + m; };
@@ -142,6 +148,7 @@ const SEARCH = 'https://openlibrary.org/search.json', COVERS = 'https://covers.o
 const FIELDS = 'title,author_name,first_publish_year,number_of_pages_median,cover_i';
 const NET = { credentials: 'omit', referrerPolicy: 'no-referrer' }, WAIT = 8000;
 let current = null; // AbortController of the search or cover download in flight
+let coverLoad = null; // the picked cover's download, so Add waits for it (at most WAIT) instead of saving without it
 
 const lookupForm = () => html`<form data-act="lookup" role="search" class="lookup" novalidate>
       <label for="lookup-q" class="lab">Look up <small>(optional: title, author or ISBN)</small></label>
@@ -157,18 +164,14 @@ const showHits = (hits) => {
   const list = document.getElementById('lookup-list');
   if (list) list.innerHTML = String(hits.length ? html`${hits.map(hitRow)}<small class="src">From Open Library</small>` : '');
 };
-// fetch with the shared cancel and an 8 s limit; resolves null when this request was replaced (or the form left), throws on failure
-async function get(url) {
+// start a request with the shared cancel and an 8 s limit that also covers reading the body. Each caller keeps its own controller,
+// so a request replaced by a newer one is recognised as stale however it fails.
+// ponytail: the timer is never cleared; aborting a request that already finished does nothing.
+function start(url) {
   current?.abort();
-  const ctl = current = new AbortController(), timer = setTimeout(() => ctl.abort(), WAIT);
-  try {
-    const r = await fetch(url, { ...NET, signal: ctl.signal });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return { ctl, r };
-  } catch (e) {
-    if (current !== ctl) return { ctl, r: null };
-    throw e;
-  } finally { clearTimeout(timer); }
+  const ctl = current = new AbortController();
+  setTimeout(() => ctl.abort(), WAIT);
+  return { ctl, res: fetch(url, { ...NET, signal: ctl.signal }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; }) };
 }
 const stale = (ctl, form) => current !== ctl || !form.isConnected;
 
@@ -179,13 +182,10 @@ export async function lookup(form) {
   form.q.blur(); // the keyboard goes down, so the results under the field are in view
   if (!navigator.onLine) { current?.abort(); current = null; return lookupMsg('Looking up needs a connection. You can type the details below.'); }
   lookupMsg('Searching…');
-  let ctl = null, hits = null;
-  try {
-    const got = await get(SEARCH + '?' + new URLSearchParams({ q, limit: '8', fields: FIELDS }));
-    ctl = got.ctl;
-    if (got.r) hits = L.lookupHits(await got.r.json());
-  } catch { /* network error, timeout, HTTP error or bad JSON: one message */ ctl = current; }
-  if (!ctl || stale(ctl, form)) return; // a newer search or a pick took over, or the form is gone
+  const { ctl, res } = start(SEARCH + '?' + new URLSearchParams({ q, limit: '8', fields: FIELDS }));
+  let hits = null;
+  try { hits = L.lookupHits(await (await res).json()); } catch { /* network error, timeout, HTTP error or bad JSON: one message */ }
+  if (stale(ctl, form)) return; // a newer search or a pick took over, or the form is gone
   current = null;
   if (!hits) return lookupMsg('The search did not work. Check the connection or type the details below.');
   if (!hits.length) return lookupMsg('No books found. You can type the details below.');
@@ -205,13 +205,16 @@ export async function pickHit(el) {
   said('Filled in. Check the details.');
   refreshCover(form); // the generated cover follows the new title
   if (!hit.coverId) return;
-  let ctl = null, url = null;
-  try {
-    const got = await get(COVERS + hit.coverId + '-L.jpg?default=false');
-    ctl = got.ctl;
-    if (got.r) url = await shrink(await got.r.blob());
-  } catch { ctl = current; }
-  if (!ctl || stale(ctl, form)) return;
+  const load = coverLoad = fetchCover(form, hit.coverId);
+  await load;
+  if (coverLoad === load) coverLoad = null;
+}
+
+async function fetchCover(form, coverId) {
+  const { ctl, res } = start(COVERS + coverId + '-L.jpg?default=false');
+  let url = null;
+  try { url = await shrink(await (await res).blob()); } catch { /* the cover is optional: the message below */ }
+  if (stale(ctl, form)) return;
   current = null;
   if (!url) return setMsg(form, 'Filled in. The cover could not be loaded; the book can be added without it.');
   view.draftCover = url; view.draftEdited = true;

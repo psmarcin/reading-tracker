@@ -84,6 +84,16 @@ export default async function () {
   await search('orchard'); await until(() => rows().length); await click(rows()[1]);
   ok('pick: a result without pages keeps the typed total', $('form.bookform').elements.totalPages.value === '50' && $('form.bookform').elements.author.value === 'Tomas Vey, Ilse Brann');
 
+  // Add tapped before the cover arrives: it waits for the download, then saves with the cover
+  await fresh(); stub(net(() => json(DOCS))); const fast = W().fetch;
+  W().fetch = async (url, init) => { if (String(url).startsWith('https://covers.openlibrary.org/')) await new Promise((r) => setTimeout(r, 300)); return fast(url, init); };
+  await search('glass'); await until(() => rows().length); await click(rows()[0]);
+  form = $('form.bookform'); const before = store().books.length;
+  form.requestSubmit(); await tick();
+  ok('slow cover: Add shows it is busy while the cover arrives', form.querySelector('.row button').textContent === 'Adding…');
+  await until(() => store().books.length === before + 1);
+  ok('slow cover: the book is saved with the cover', store().books[before].cover === 'idb', store().books[before].cover);
+
   // the cover fails: form filled, message, added without a cover
   await fresh(); stub(net(() => json(DOCS), false));
   await search('glass'); await until(() => rows().length); await click(rows()[0]);
@@ -116,6 +126,12 @@ export default async function () {
   await search('glass'); await search('orchard'); await tick(450);
   ok('lookup: a second search cancels the first', calls.length === 2 && calls[0].init.signal.aborted === true && calls[1].init.signal.aborted === false);
   ok('lookup: the late answer of the first search never shows', rows().length === 1 && rows()[0].textContent.includes('Orchard Answer') && !D().body.textContent.includes('Late Glass Answer'));
+
+  // a body still loading when a new search starts is aborted too; that failure must not take over the new search
+  stub((url, init) => { if (new URL(url).searchParams.get('q') !== 'slow') return new Promise((r) => setTimeout(() => r(json({ docs: [{ title: 'Fresh Answer', author_name: ['Somebody'] }] })), 200));
+    const r = json({ docs: [] }); r.json = () => new Promise((_, no) => init.signal.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError')))); return r; }); // like fetch: the body read fails at abort
+  await search('slow'); await tick(60); await search('fresh'); await tick(450);
+  ok('lookup: an aborted body read of the first search does not spoil the second', rows().length === 1 && rows()[0].textContent.includes('Fresh Answer') && !msg().includes('did not work') && !msg().includes('Searching'), msg());
 
   // manual add still works with no lookup, offline and with fetch failing
   await fresh(); stub(() => { throw new TypeError('offline'); }); offline(true);
