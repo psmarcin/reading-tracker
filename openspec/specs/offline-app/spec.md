@@ -247,12 +247,12 @@ A push to main that passed the checks SHALL deploy even when GitHub lists the up
 - **THEN** a second attempt runs 30 seconds later and the site is published
 
 ### Requirement: Light-mode orange numbers and gold stars
-In light mode, large display numbers in the accent orange (the Books tab count, the finish recap number) SHALL use a colour visually matching the accent fill and SHALL have a contrast of at least 3:1 against their background. Rating stars SHALL be filled gold with a thin darker gold outline that has a contrast of at least 3:1 against the page and card backgrounds. The ring marking today SHALL use that same gold outline colour. Text that uses the amber colour SHALL keep at least 4.5:1. Dark mode colours SHALL NOT change.
+Light mode SHALL have one fill orange for buttons, bars and big numbers, at least 3:1 on page and card; small orange text SHALL use a darker orange with at least 4.5:1. Stars SHALL be gold with a darker gold outline of at least 3:1, also used for the today ring. Amber text SHALL keep 4.5:1. Dark mode colours SHALL NOT change.
 
 #### Scenario: Books count in light mode
 - **GIVEN** light mode
 - **WHEN** the reader opens the Books tab
-- **THEN** the "books this year" number is the accent-big orange, within a few percent of the accent fill, at least 3:1 on its background
+- **THEN** the "books this year" number has exactly the colour of the Add book button, at least 3:1 on its background
 
 #### Scenario: Stars in light mode
 - **GIVEN** light mode and a rated book

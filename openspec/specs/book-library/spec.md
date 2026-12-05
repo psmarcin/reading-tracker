@@ -515,3 +515,10 @@ After a pick with Paperback or E-book selected, when the result names a matched 
 - **GIVEN** the format is Audiobook
 - **WHEN** the reader picks a result with a matched edition
 - **THEN** no edition details are requested
+
+### Requirement: Shelf lead lines up with its count
+The text beside the shelf's big count ("books this year" and the average) SHALL be centred vertically against the count.
+
+#### Scenario: Lead alignment
+- **WHEN** the reader opens the Books tab with rated books this year
+- **THEN** the middle of the two text lines is level with the middle of the count
