@@ -27,7 +27,8 @@ export const needLine = (b, p) => !p ? null
   : p.passed ? 'Target passed'
   : html`<span class="nw">${b.format === 'audio' ? p.need + ' min' : plural(p.need, 'page')} a day</span> to finish by <span class="nw">${fmt(b.target, { day: 'numeric', month: 'short' })}</span>`;
 export const find = (id) => data.books.find((b) => b.id === id);
-export const pct = (book) => Math.round((100 * L.currentPage(data, book)) / book.totalPages);
+// ponytail: a book short of its last page never reads 100%
+export const pct = (book) => { const cur = L.currentPage(data, book), n = Math.round((100 * cur) / book.totalPages); return cur >= book.totalPages ? n : Math.min(99, n); };
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const shortDay = (d) => fmt(d, d.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 export const daysAgo = (n) => (n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago');

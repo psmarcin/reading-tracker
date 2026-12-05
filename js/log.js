@@ -14,7 +14,7 @@ export function logScreen() {
   const dates = Object.keys(rows).sort().reverse(), list = dates.slice(0, view.logShown);
   const days = list.map((d) => {
     const p = share[d] || 0, met = L.isMet(p);
-    return html`<section class="panel dayp" aria-label="${dayTitle(d)}"><header><h2>${dayLabel(d)}</h2><span class="share${met ? ' met' : ''}">${met ? '✓ ' : ''}${Math.round(p * 100)}%${met ? html`<span class="sr"> goal met</span>` : ''}</span></header>${rows[d]}</section>`;
+    return html`<section class="panel dayp" aria-label="${dayTitle(d)}"><header><h2>${dayLabel(d)}</h2><span class="share${met ? ' met' : ''}">${met ? '✓ ' : ''}${L.sharePct(p)}%${met ? html`<span class="sr"> goal met</span>` : ''}</span></header>${rows[d]}</section>`;
   });
   return html`<button type="button" class="back" data-act="log-back">‹ Back</button><h1>Reading log</h1>
     ${days.length ? days : html`<p class="empty">Nothing logged yet.</p>`}

@@ -23,7 +23,7 @@ export default async function () {
   ok('goals: daily card shows the goal, streak and best streak', txt().includes('10 pages or 10 min a day') && $$('.chips div').length === 2 && $('.chips').textContent.includes('day streak') && $('.chips').textContent.includes('best streak'), txt().slice(0, 300));
   ok('goals: month card shows 1 / 4 with one full and three numbered slots', $('a[href="#/month/' + cur + '"] .fig').textContent.replace(/\s+/g, '').startsWith('1/4') && $$('a[href="#/month/' + cur + '"] .slot.full').length === 1 && $$('a[href="#/month/' + cur + '"] .slot.blank').map((s) => s.textContent.trim()).join() === 'Empty slot 2,Empty slot 3,Empty slot 4', $('a[href="#/month/' + cur + '"]').textContent);
   ok('goals: year card shows 1 / 24 and links to the year page', $('a[href="#/year/' + year + '"] .fig').textContent.replace(/\s+/g, '').startsWith('1/24'));
-  ok('goals: year line with count and average rating', $('.yline').textContent.replace(/\s+/g, ' ').includes('1 book this year') && $('.yline').textContent.includes('4.3'), $('.yline').textContent);
+  ok('goals: year line with count and average rating', $('.yline').textContent.replace(/\s+/g, ' ').includes('1 book this year') && $('.yline').textContent.includes('4.25'), $('.yline').textContent);
   ok('goals: no sideways overflow at 390', D().documentElement.scrollWidth <= 390);
 
   // Deadlines

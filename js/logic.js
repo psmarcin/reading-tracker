@@ -325,19 +325,22 @@ export const finishRest = (data, book, on) => {
   return logEntry(data, book.id, on, book.totalPages, book.format === 'audio' && same?.minutes != null ? rest : null);
 };
 
-// books finished in `year`: count, pages (full length of finished paper and ebooks), minutes listened (full length of
-// finished audiobooks, whose totalPages holds minutes), average rating (null when none rated)
+// books finished in `year`: count and average rating to two decimals (null when none rated). Reading figures (pages, minutes)
+// live in periodStats: they count what was logged in the year, not the full length of the books finished in it.
 export const yearSummary = (data, year) => {
   const done = data.books.filter((b) => b.status === 'finished' && b.finishedOn?.startsWith(year));
   const rated = done.filter((b) => b.rating);
-  const sum = (list) => list.reduce((n, b) => n + b.totalPages, 0);
-  return {
-    count: done.length,
-    pages: sum(done.filter((b) => b.format !== 'audio')),
-    minutes: sum(done.filter((b) => b.format === 'audio')),
-    rating: rated.length ? Math.round((10 * rated.reduce((n, b) => n + b.rating, 0)) / rated.length) / 10 : null,
-  };
+  return { count: done.length, rating: rated.length ? Math.round((100 * rated.reduce((n, b) => n + b.rating, 0)) / rated.length) / 100 : null };
 };
+
+// the earliest year with a finished book or an entry, as 'YYYY'; null with neither
+export const firstYear = (data) => {
+  const dates = [...data.entries.map((e) => e.date), ...data.books.filter((b) => b.status === 'finished' && b.finishedOn).map((b) => b.finishedOn)];
+  return dates.length ? dates.reduce((a, b) => (b < a ? b : a)).slice(0, 4) : null;
+};
+
+// a share of the day's goal as a whole percent; under the goal it never reads 100 (99.6% is not met)
+export const sharePct = (p) => (isMet(p) ? Math.round(p * 100) : Math.min(99, Math.round(p * 100)));
 
 // --- book goals and finish-by targets (book-goals) ---
 
