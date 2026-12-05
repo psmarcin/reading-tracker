@@ -4,8 +4,10 @@ import * as Covers from './covers.js';
 const covers = Covers.map;
 
 // Encrypted sync client. The sync key (server address and code) lives in its own local key, never in the data blob
-// or an export: { server, code, lastOk: null|ISO, dirty: bool, error: null|string }. Sync never blocks a save:
-// the store calls changed() after saving, and every network error ends up as text in the state, shown in Settings.
+// or an export: { server, code, lastOk: null|ISO, dirty: bool, error: null|string, ver?: ETag, conflict?: true }. Sync never blocks
+// a save: the store calls changed() after saving, and every network error ends up as text in the state, shown in Settings.
+// ver is the server version this device last matched: uploads name it (If-Match), pulls ask for anything newer (If-None-Match).
+// conflict: this device had changes waiting while another device uploaded; nothing is overwritten and sync waits.
 export const SYNC = KEY + '-sync';
 const DELAY = 10000; // after the last change
 const TIMEOUT = 30000; // ms a request may take
@@ -20,6 +22,8 @@ export const state = () => {
 const put = (s) => { try { localStorage.setItem(SYNC, JSON.stringify(s)); } catch { /* ponytail: no storage, no sync state */ } };
 let tell = () => {}; // set by app.js: refreshes the status line in Settings
 export const onChange = (fn) => { tell = fn; };
+let applyRemote = async () => false; // set by app.js: (blob, clean) puts a pulled copy in place; false = not now (a sheet or form is open, or clean() turned false)
+export const onRemote = (fn) => { applyRemote = fn; };
 
 let timer = null, busy = false, again = false, rev = 0;
 
@@ -36,7 +40,7 @@ const reason = (e, status) => {
 // upload the whole data now; returns when done, never throws
 export async function upload() {
   const s = state();
-  if (!s || s.paused) return; // paused: the data here was reset, so it must not replace the server copy
+  if (!s || s.paused || s.conflict) return; // paused: the data here was reset; conflict: the server copy is newer. Neither may be replaced
   if (busy) { again = true; return; }
   busy = true;
   clearTimeout(timer);
@@ -47,11 +51,13 @@ export async function upload() {
     if (Covers.unreadable(data.books)) throw new Error('photos'); // never send cover: null over the server copy because IndexedDB failed
     const k = await L.deriveSync(s.code);
     const body = await L.encryptText(k.key, JSON.stringify(L.withInlineCovers(data, covers))); // photos go up inline, as in an export
-    const r = await fetch(s.server + '/v/' + k.id, { method: 'PUT', headers: { Authorization: 'Bearer ' + k.token }, body, signal: AbortSignal.timeout(TIMEOUT) }); // a hung request must not keep busy set for ever
+    const headers = { Authorization: 'Bearer ' + k.token, ...(s.ver ? { 'If-Match': s.ver } : {}) };
+    const r = await fetch(s.server + '/v/' + k.id, { method: 'PUT', headers, body, signal: AbortSignal.timeout(TIMEOUT) }); // a hung request must not keep busy set for ever
     status = r.status;
+    if (r.status === 412) { const now = state(); if (now && now.code === s.code) put({ ...now, dirty: true, conflict: true, error: null }); return; }
     if (!r.ok) throw new Error('status ' + r.status);
     const now = state(); // the reader may have turned sync off or changed it meanwhile
-    if (now && now.code === s.code) put({ ...now, lastOk: new Date().toISOString(), dirty: rev !== mark, error: null });
+    if (now && now.code === s.code) put({ ...now, lastOk: new Date().toISOString(), dirty: rev !== mark, error: null, ver: r.headers.get('ETag') || undefined });
   } catch (e) {
     const now = state();
     if (now && now.code === s.code) put({ ...now, dirty: true, error: reason(e, status) });
@@ -77,13 +83,38 @@ export function changed() {
 }
 hooks.saved = changed;
 
-// app open and back online: send what is waiting
+// ask for a newer server copy; take it when nothing here waits to upload. Never throws; a failed pull just tries again next time.
+let pulling = false;
+export async function pull() {
+  const s = state();
+  if (!s || s.paused || s.conflict || busy || pulling || (s.dirty && !s.ver)) return; // dirty without a version: the upload goes first
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  pulling = true;
+  try {
+    const k = await L.deriveSync(s.code);
+    const r = await fetch(s.server + '/v/' + k.id, { headers: s.ver ? { 'If-None-Match': s.ver } : {}, signal: AbortSignal.timeout(TIMEOUT) });
+    const ver = r.headers.get('ETag');
+    if (r.status !== 200 || !ver || ver === s.ver) return; // 304 nothing new; 404 or an old Worker: nothing to do
+    const mine = () => { const now = state(); return now && now.code === s.code ? now : null; };
+    if (mine()?.dirty) { put({ ...mine(), conflict: true }); return; } // both changed: keep both, sync waits
+    const blob = JSON.parse(await L.decryptText(k.key, await r.arrayBuffer()));
+    if (L.validateBlob(blob) || !mine() || mine().dirty) return;
+    if (!(await applyRemote(blob, () => mine() && !mine().dirty))) return; // not now: the next open or return to the app tries again
+    clearTimeout(timer); // applying saved, which queued an upload of what the server already has
+    put({ ...mine(), ver, dirty: false, lastOk: new Date().toISOString(), error: null });
+  } catch { /* offline, timeout or an unreadable copy: try again next time */ } finally {
+    pulling = false;
+    tell();
+  }
+}
+
+// app open, back to the screen and back online: send what is waiting, else look for a newer copy
 export function start() {
-  const retry = () => { if (state()?.dirty) upload(); };
+  const retry = () => { if (state()?.dirty) upload(); else if (!document.hidden) pull(); };
   addEventListener('online', retry);
-  // visible: retry what failed; hidden: send a pending change now, the 10 s timer may never fire in the background
+  // visible: retry what failed or pull; hidden: send a pending change now, the 10 s timer may never fire in the background
   document.addEventListener('visibilitychange', retry);
-  if (state()?.dirty) schedule(OPEN_DELAY);
+  setTimeout(retry, OPEN_DELAY);
 }
 
 // the reader chose to upload what is here after a reset
@@ -105,9 +136,9 @@ export function turnOn(server) {
 export function turnOff() { clearTimeout(timer); try { localStorage.removeItem(SYNC); } catch { /* nothing to remove */ } }
 
 // after a restore: this phone now matches the copy under this key
-export function adopt(server, code) {
+export function adopt(server, code, ver) {
   clearTimeout(timer);
-  put({ server, code, lastOk: new Date().toISOString(), dirty: false, error: null });
+  put({ server, code, lastOk: new Date().toISOString(), dirty: false, error: null, ...(ver ? { ver } : {}) });
 }
 
 // download and decrypt the copy for a sync key: {text} or {error}; never throws
@@ -118,14 +149,15 @@ export async function fetchCopy({ server, code }) {
     r = await fetch(server + '/v/' + k.id, { signal: AbortSignal.timeout(TIMEOUT) });
     if (r.status === 404) return { error: 'No copy was found for that sync key.' };
     if (!r.ok) return { error: 'The server answered ' + r.status + '.' };
-    try { return { text: await L.decryptText(k.key, await r.arrayBuffer()) }; } catch { return { error: 'The copy could not be decrypted with that code.' }; }
+    try { return { text: await L.decryptText(k.key, await r.arrayBuffer()), ver: r.headers.get('ETag') }; } catch { return { error: 'The copy could not be decrypted with that code.' }; }
   } catch { return { error: 'Could not reach the server.' }; }
 }
 
 export function status(now = Date.now()) {
   const s = state();
   if (!s) return '';
-  if (s.paused) return 'Sync is paused: the data on this phone was reset. Restore from sync to get it back, or resume to upload what is here now.';
+  if (s.paused) return 'Sync is paused: the data on this phone was reset. Link this device again to get it back, or resume to upload what is here now.';
+  if (s.conflict) return 'This device and another one both changed the data since the last sync. Nothing was overwritten; sync waits on this device.';
   const last = s.lastOk ? 'Last synced ' + L.syncAgo(s.lastOk, now) + '.' : 'Not synced yet.';
   return s.error ? last + ' Uploads are failing: ' + s.error : last;
 }

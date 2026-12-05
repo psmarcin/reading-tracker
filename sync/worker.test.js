@@ -13,8 +13,8 @@ const kv = () => {
 };
 const ID = 'a'.repeat(64), TOK = 'b'.repeat(64), TOK2 = 'c'.repeat(64), ORIGIN = 'https://reader.example';
 const mk = () => ({ SYNC: kv(), ALLOWED_ORIGINS: ORIGIN + ', https://other.example' });
-const call = (env, method, path, { token, body, origin } = {}) => worker.fetch(new Request('https://w.test' + path, {
-  method, body, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(origin ? { Origin: origin } : {}) },
+const call = (env, method, path, { token, body, origin, headers = {} } = {}) => worker.fetch(new Request('https://w.test' + path, {
+  method, body, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(origin ? { Origin: origin } : {}), ...headers },
 }), env);
 const bytes = (s) => new TextEncoder().encode(s);
 
@@ -97,4 +97,46 @@ test('CORS only for listed origins, from the secret', async () => {
   assert.equal((await call(env, 'GET', '/v/' + ID, { origin: 'https://other.example' })).headers.get('Access-Control-Allow-Origin'), 'https://other.example');
   assert.equal((await call(env, 'GET', '/v/' + ID, { origin: 'https://evil.example' })).headers.get('Access-Control-Allow-Origin'), null);
   assert.equal((await call({ SYNC: kv() }, 'OPTIONS', '/v/' + ID, { origin: ORIGIN })).headers.get('Access-Control-Allow-Origin'), null);
+});
+
+test('each upload gets the next version as ETag, and reads return it', async () => {
+  const env = mk();
+  const a = await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('one') });
+  assert.equal(a.headers.get('ETag'), '"1"');
+  const b = await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('two'), headers: { 'If-Match': '"1"' } });
+  assert.equal(b.status, 200);
+  assert.equal(b.headers.get('ETag'), '"2"');
+  const g = await call(env, 'GET', '/v/' + ID);
+  assert.equal(g.headers.get('ETag'), '"2"');
+  assert.equal(new TextDecoder().decode(await g.arrayBuffer()), 'two');
+});
+
+test('an upload naming an older version is refused with 412 and stores nothing', async () => {
+  const env = mk();
+  await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('one') });
+  await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('two'), headers: { 'If-Match': '"1"' } });
+  const stale = await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('stale'), headers: { 'If-Match': '"1"' } });
+  assert.equal(stale.status, 412);
+  assert.equal(stale.headers.get('ETag'), '"2"');
+  assert.equal(new TextDecoder().decode(await (await call(env, 'GET', '/v/' + ID)).arrayBuffer()), 'two');
+  // a copy from before versions (no counter) is version 0
+  const old = mk();
+  await old.SYNC.put('v:' + ID, bytes('legacy').buffer);
+  assert.equal((await call(old, 'PUT', '/v/' + ID, { token: TOK, body: bytes('x'), headers: { 'If-Match': '"0"' } })).status, 200);
+});
+
+test('a read naming the current version gets 304 without the copy', async () => {
+  const env = mk();
+  await call(env, 'PUT', '/v/' + ID, { token: TOK, body: bytes('one') });
+  const r = await call(env, 'GET', '/v/' + ID, { headers: { 'If-None-Match': '"1"' } });
+  assert.equal(r.status, 304);
+  assert.equal(r.headers.get('ETag'), '"1"');
+  assert.equal((await call(env, 'GET', '/v/' + ID, { headers: { 'If-None-Match': '"0"' } })).status, 200);
+});
+
+test('CORS lets the app send version headers and read the ETag', async () => {
+  const r = await call(mk(), 'OPTIONS', '/v/' + ID, { origin: ORIGIN });
+  assert.match(r.headers.get('Access-Control-Allow-Headers'), /If-Match/);
+  assert.match(r.headers.get('Access-Control-Allow-Headers'), /If-None-Match/);
+  assert.equal(r.headers.get('Access-Control-Expose-Headers'), 'ETag');
 });

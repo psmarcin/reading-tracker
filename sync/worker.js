@@ -16,7 +16,8 @@ function cors(req, env) {
   if (origin && allowed.includes(origin)) {
     h['Access-Control-Allow-Origin'] = origin;
     h['Access-Control-Allow-Methods'] = 'GET, PUT, OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
+    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, If-Match, If-None-Match';
+    h['Access-Control-Expose-Headers'] = 'ETag';
     h['Access-Control-Max-Age'] = '86400';
   }
   return h;
@@ -34,9 +35,15 @@ export default {
     const okPath = (kind === 'v' && parts.length === 2) || (kind === 'd' && parts.length === 3 && DAY.test(day));
     if (!okPath || !ID.test(id)) return reply(400, 'Bad address');
 
+    // each upload of an id gets the next number (n:<id>), sent as ETag; a missing counter (copies from before) reads as 0
+    const tag = (n) => '"' + n + '"';
+    const current = async () => Number(await env.SYNC.get('n:' + id)) || 0;
+
     if (req.method === 'GET') {
+      const n = kind === 'v' ? await current() : null;
+      if (n !== null && req.headers.get('If-None-Match') === tag(n)) return reply(304, null, { ETag: tag(n) });
       const bytes = await env.SYNC.get(kind === 'v' ? 'v:' + id : 'd:' + id + ':' + day, { type: 'arrayBuffer' });
-      return bytes ? reply(200, bytes, { 'Content-Type': 'application/octet-stream' }) : reply(404, 'Not found');
+      return bytes ? reply(200, bytes, { 'Content-Type': 'application/octet-stream', ...(n !== null ? { ETag: tag(n) } : {}) }) : reply(404, 'Not found');
     }
 
     if (req.method === 'PUT' && kind === 'v') {
@@ -56,9 +63,14 @@ export default {
       const known = await env.SYNC.get('t:' + id);
       if (known === null) await env.SYNC.put('t:' + id, mine); // ponytail: no lock, a simultaneous first write could race
       else if (known !== mine) return reply(403, 'Wrong write token');
+      // a device names the version it started from; another device uploaded since: refuse, so newer data is never replaced
+      // ponytail: KV has no compare-and-swap, so two uploads in the same instant could both pass; fine for one reader
+      const n = await current(), want = req.headers.get('If-Match');
+      if (want !== null && want !== tag(n)) return reply(412, 'Changed on another device', { ETag: tag(n) });
       await env.SYNC.put('v:' + id, body, { expirationTtl: YEAR });
+      await env.SYNC.put('n:' + id, String(n + 1), { expirationTtl: YEAR });
       await env.SYNC.put('d:' + id + ':' + new Date().toISOString().slice(0, 10), body, { expirationTtl: KEEP });
-      return reply(200, 'ok');
+      return reply(200, 'ok', { ETag: tag(n + 1) });
     }
     return reply(405, 'Method not allowed', { Allow: 'GET, PUT, OPTIONS' });
   },
