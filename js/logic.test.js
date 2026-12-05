@@ -755,6 +755,68 @@ test('calendarWeeks: met days know their met neighbours, across week rows but no
   assert.equal(by['2026-04-09'].runPrev, undefined);
 });
 
+test('mergeBlobs: what only one device changed is kept, from either side', () => {
+  const bk = (id, extra = {}) => L.newBook({ id, title: 'T' + id, author: 'A', totalPages: 300, createdOn: '2026-11-01', ...extra });
+  const base = { version: 2, settings: L.defaultSettings(), books: [bk('a'), bk('b'), bk('c')], entries: [{ bookId: 'a', date: '2026-12-01', page: 20, minutes: null }] };
+  const local = structuredClone(base), remote = structuredClone(base);
+  local.entries.push({ bookId: 'a', date: '2026-12-02', page: 40, minutes: 15 }); // phone logged
+  remote.books.find((b) => b.id === 'b').title = 'Renamed'; // computer renamed b
+  remote.books = remote.books.filter((b) => b.id !== 'c'); // and deleted c
+  local.books.push(bk('d')); // phone added d
+  remote.settings.shortcuts.book = [5, 50];
+  const { blob, ok } = L.mergeBlobs(L.syncBase(base), local, remote);
+  assert.ok(ok);
+  assert.deepEqual(blob.books.map((b) => b.id), ['a', 'b', 'd']);
+  assert.equal(blob.books.find((b) => b.id === 'b').title, 'Renamed');
+  assert.deepEqual(blob.entries.map((e) => e.date), ['2026-12-01', '2026-12-02']);
+  assert.deepEqual(blob.settings.shortcuts.book, [5, 50]);
+});
+
+test('mergeBlobs: ties keep the higher page for an entry and this device for a book', () => {
+  const bk = (id, extra = {}) => L.newBook({ id, title: 'T' + id, author: 'A', totalPages: 300, createdOn: '2026-11-01', ...extra });
+  const base = { version: 2, settings: L.defaultSettings(), books: [bk('a')], entries: [] };
+  const local = structuredClone(base), remote = structuredClone(base);
+  local.entries.push({ bookId: 'a', date: '2026-12-02', page: 50, minutes: null });
+  remote.entries.push({ bookId: 'a', date: '2026-12-02', page: 60, minutes: 20 });
+  local.books[0].title = 'Phone title'; remote.books[0].title = 'Computer title';
+  const { blob, ok } = L.mergeBlobs(base, local, remote);
+  assert.ok(ok);
+  assert.equal(blob.entries[0].page, 60);
+  assert.equal(blob.books[0].title, 'Phone title');
+});
+
+test('mergeBlobs: a deleted book drops entries the other device added; photos compare by fingerprint', () => {
+  const bk = (id, extra = {}) => L.newBook({ id, title: 'T' + id, author: 'A', totalPages: 300, createdOn: '2026-11-01', ...extra });
+  const photo = 'data:image/jpeg;base64,' + 'x'.repeat(5000);
+  const base = { version: 2, settings: L.defaultSettings(), books: [bk('a', { cover: photo }), bk('b')], entries: [] };
+  const local = structuredClone(base), remote = structuredClone(base);
+  local.books = local.books.filter((b) => b.id !== 'b');
+  remote.entries.push({ bookId: 'b', date: '2026-12-03', page: 10, minutes: null });
+  const stored = L.syncBase(base);
+  assert.ok(stored.books[0].cover.length < 30); // the base keeps a fingerprint, not the photo
+  const { blob, ok } = L.mergeBlobs(stored, local, remote);
+  assert.ok(ok);
+  assert.deepEqual(blob.books.map((b) => b.id), ['a']);
+  assert.equal(blob.books[0].cover, photo); // unchanged photo comes through whole
+  assert.equal(blob.entries.length, 0);
+  const newer = structuredClone(remote); newer.books[0].cover = 'data:image/jpeg;base64,' + 'y'.repeat(5000);
+  assert.equal(L.mergeBlobs(stored, local, newer).blob.books[0].cover, newer.books[0].cover); // a new photo on the other device wins
+});
+
+test('mergeBlobs: pages that would go backwards take one device\'s book whole; no base treats all as ties', () => {
+  const bk = (id, extra = {}) => L.newBook({ id, title: 'T' + id, author: 'A', totalPages: 300, createdOn: '2026-11-01', ...extra });
+  const base = { version: 2, settings: L.defaultSettings(), books: [bk('a')], entries: [{ bookId: 'a', date: '2026-12-01', page: 30, minutes: null }] };
+  const local = structuredClone(base), remote = structuredClone(base);
+  local.entries.push({ bookId: 'a', date: '2026-12-03', page: 60, minutes: null });
+  remote.entries.push({ bookId: 'a', date: '2026-12-02', page: 70, minutes: null }); // 70 then 60 would go backwards
+  const { blob, ok } = L.mergeBlobs(base, local, remote);
+  assert.ok(ok);
+  assert.deepEqual(blob.entries.map((e) => e.page), [30, 60]);
+  const noBase = L.mergeBlobs(null, local, local);
+  assert.ok(noBase.ok);
+  assert.equal(noBase.blob.entries.length, 2);
+});
+
 test('base text size follows the phone body size within 16..20', () => {
   assert.equal(L.baseFontPx(17), 16); // the iPhone default
   assert.equal(L.baseFontPx(13), 16); // desktop WebKit: clamped up

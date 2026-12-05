@@ -15,7 +15,7 @@ import * as Covers from './covers.js';
 import * as Detail from './detail.js';
 import * as Sheet from './sheet.js';
 import * as Recap from './recap.js';
-import './refresh.js';
+import * as Refresh from './refresh.js';
 
 const app = document.getElementById('app'), edge = document.getElementById('edge');
 const { dlgPause, dlgBack } = Detail, { dlgLog } = Sheet, { dlgEntry } = Calendar, { dlgRecap, dlgMile } = Recap;
@@ -34,7 +34,7 @@ setRender(render);
 // --- actions ---
 // Each screen module exports its own handlers by data-act; they are merged here. Only routing and the toast's Undo live in this file.
 
-const merge = (key) => Object.assign({}, ...[Add, Shelf, Calendar, Log, Goals, GoalPages, Settings, Detail, Sheet, Recap].map((m) => m[key]));
+const merge = (key) => Object.assign({}, ...[Add, Shelf, Calendar, Log, Goals, GoalPages, Settings, Detail, Sheet, Recap, Refresh].map((m) => m[key]));
 const click = {
   ...merge('actions'),
   'book-back'(el, book) { // back to the screen the reader came from; opened directly: Today for a reading book, else Books
