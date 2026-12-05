@@ -13,7 +13,7 @@ const MILESTONE_TEXT = {
 };
 
 // full-screen card for today's goal: the flame, the streak after this save, a four-day track (ponytail: own CSS confetti, no library)
-const FLAME = html`<svg class="flame" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 6C54 30 82 44 82 76 82 100 68 114 50 114 32 114 18 100 18 76 18 58 28 50 34 38 36 48 42 52 46 52 44 36 44 20 50 6Z" fill="var(--accent-big-card)"/><path d="M50 112C38 112 32 102 32 92 32 80 42 74 46 62 56 72 68 80 68 92 68 102 62 112 50 112Z" fill="var(--star)"/></svg>`;
+const FLAME = html`<svg class="flame" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 6C54 30 82 44 82 76 82 100 68 114 50 114 32 114 18 100 18 76 18 58 28 50 34 38 36 48 42 52 46 52 44 36 44 20 50 6Z" fill="var(--accent)"/><path d="M50 112C38 112 32 102 32 92 32 80 42 74 46 62 56 72 68 80 68 92 68 102 62 112 50 112Z" fill="var(--star)"/></svg>`;
 function celebrateDay() {
   const n = L.currentStreak(L.dayProgress(data), today()).count;
   const track = [n - 1, n, n + 1, n + 2].filter((d) => d > 0).map((d) => html`<i class="${d < n ? 'done' : d === n ? 'done now' : ''}">${d}</i>`);

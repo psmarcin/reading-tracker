@@ -17,11 +17,9 @@ export default async function () {
   await put('#/shelf'); theme('light'); await tick();
   const bg = hex(cs(D().body).backgroundColor);
   const big = $('.lead b'), bigC = hex(cs(big).color);
-  ok('light: books-this-year number uses --accent-big', bigC === tok('--accent-big') && bigC === '#ee6a37', bigC + ' vs ' + tok('--accent-big'));
+  ok('light: books-this-year number uses --accent', bigC === tok('--accent') && bigC === '#e8622c', bigC + ' vs ' + tok('--accent'));
   ok('light: big number is close to the accent fill and >= 3:1 on the page', cr(bigC, bg) >= 3 && cr(bigC, '#ffffff') >= 3, bigC + ' on ' + bg + ' = ' + cr(bigC, bg).toFixed(2));
-  const dist = Math.hypot(...[1, 3, 5].map((i) => parseInt(bigC.slice(i, i + 2), 16) - parseInt(tok('--accent').slice(i, i + 2), 16)));
-  ok('light: big number within a small distance of --accent', dist < 20, String(dist.toFixed(1)));
-  ok('light: card-safe big number (finish recap) is >= 3:1 on the card', cr(tok('--accent-big-card'), tok('--card')) >= 3, cr(tok('--accent-big-card'), tok('--card')).toFixed(2));
+  ok('light: the accent is >= 3:1 on the card too (finish recap)', cr(tok('--accent'), tok('--card')) >= 3, cr(tok('--accent'), tok('--card')).toFixed(2));
   ok('light: small orange text still uses --accent-ink (>= 4.5:1)', cr(tok('--accent-ink'), '#ffffff') >= 4.5);
 
   // stars: gold fill, darker gold outline >= 3:1 on page and card
@@ -46,5 +44,5 @@ export default async function () {
 
   // dark: unchanged
   await open('#/shelf'); theme('dark'); await tick();
-  ok('dark: big number, stars and ring keep their old colours', hex(cs($('.lead b')).color) === '#ff7a59' && tok('--accent-big') === '#ff7a59' && tok('--star') === '#ffc463' && tok('--gold-line') === '#ffc463' && tok('--star-edge') === 'transparent' && tok('--today') === '#ffc463', tok('--accent-big') + ' ' + tok('--star'));
+  ok('dark: big number, stars and ring keep their old colours', hex(cs($('.lead b')).color) === '#ff7a59' && tok('--accent') === '#ff7a59' && tok('--star') === '#ffc463' && tok('--gold-line') === '#ffc463' && tok('--star-edge') === 'transparent' && tok('--today') === '#ffc463', tok('--accent') + ' ' + tok('--star'));
 }
