@@ -182,9 +182,9 @@ When this device has changes waiting and the server copy changed too, the app SH
 - **WHEN** the server copy fails the import check during a merge
 - **THEN** nothing is replaced and Settings says the changes could not be merged
 
-### Requirement: Sync now on desktop
-On devices with a mouse or trackpad, Today SHALL show a Sync now button while sync is on, with a tooltip giving the last sync time. Pressing it SHALL sync as pull to refresh does, spin while syncing and show the same toast. Touch devices SHALL not show it.
+### Requirement: Sync now in Settings
+While sync is on and not paused, the Sync panel in Settings SHALL offer Sync now. Pressing it SHALL sync as pull to refresh does; while it runs the button SHALL say "Syncing…" and be disabled, and then a toast SHALL say what happened, with no Undo. Today SHALL show no sync button.
 
 #### Scenario: Sync now
-- **WHEN** the reader clicks Sync now on the computer
-- **THEN** the button spins, and then a toast says what happened
+- **WHEN** the reader presses Sync now in Settings
+- **THEN** the button says Syncing… until the sync ends, and then a toast says what happened
