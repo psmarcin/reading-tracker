@@ -13,9 +13,11 @@ const monthOf = (t) => view.calMonth ?? t.slice(0, 7);
 // the day shown in the panel: the tapped one, else today while the current month is on screen
 const dayOf = (t) => view.calDay ?? (monthOf(t) === t.slice(0, 7) ? t : null);
 
-function cell(c, mode, byDay) {
+// col: 0 Monday .. 6 Sunday. In Goal view a met run is a band: rl/rr reach the neighbour in the row, wl/wr continue over the week edge, end gets the circle
+function cell(c, mode, byDay, col) {
   const books = byDay[c.date] || [], n = Number(c.date.slice(8)), sel = c.date === dayOf(today());
-  const cls = ['mday', mode === 'books' && 'bk', c.state, c.today && 'today', sel && 'sel'].filter(Boolean).join(' ');
+  const run = mode === 'goal' && c.state === 'met' ? [c.runPrev && (col ? 'rl' : 'wl'), c.runNext && (col < 6 ? 'rr' : 'wr'), !(c.runPrev && c.runNext) && 'end'] : [];
+  const cls = ['mday', mode === 'books' && 'bk', c.state, ...run, c.today && 'today', sel && 'sel'].filter(Boolean).join(' ');
   const what = mode === 'books' ? (books.length ? plural(books.length, 'book') : 'no reading') : STATE[c.state];
   const label = fmt(c.date, { day: 'numeric', month: 'long' }) + (what && c.state !== 'future' ? ', ' + what : '') + (c.today ? ', today' : '');
   const inner = html`<b class="num">${n}</b>${books.length ? html`<span class="cv">${books.map((b) => cover(b, 'xs'))}</span>` : ''}`;
@@ -55,7 +57,7 @@ export function calendar() {
         <span><b>${mname}</b><small>${month.slice(0, 4)}</small></span>
         <button type="button" class="x" data-act="cal-step" data-step="1" aria-label="Next month" ${month >= t.slice(0, 7) ? 'disabled' : ''}>›</button></div>
       <div class="mcalhead" aria-hidden="true">${'MTWTFSS'.split('').map((c) => html`<span>${c}</span>`)}</div>
-      <div class="mcalgrid">${weeks.map((c) => (c ? cell(c, mode, byDay) : html`<span></span>`))}</div></section>
+      <div class="mcalgrid${mode === 'goal' ? ' rng' : ''}">${weeks.map((c, i) => (c ? cell(c, mode, byDay, i % 7) : html`<span></span>`))}</div></section>
     ${day ? dayPanel(day, goal) : ''}
     ${mode === 'goal' ? footer(goal, t, met) : ''}`;
 }

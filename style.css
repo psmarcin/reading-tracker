@@ -4,7 +4,7 @@
   --bg: #ffffff; --card: #f3f4f8; --card2: #e9ecf4; --text: #121826; --muted: #596275; --line: #dfe3ec;
   /* --accent is the one fill orange: buttons (dark --accent-text on it), bars and big numbers (3:1 on page and card); --accent-ink is orange used as small text or a thin line (4.5:1) */
   /* --star fills stars, --gold-line is their thin outline and the today ring; --today is amber text only */
-  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --star: #f5b301; --gold-line: #a8740a; --star-edge: #a8740a; --today: #8f5b0c; --ok: #167a42; --bad: #b42318;
+  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --band-ink: #9a3412; --star: #f5b301; --gold-line: #a8740a; --star-edge: #a8740a; --today: #8f5b0c; --ok: #167a42; --bad: #b42318;
   --toast-link: #ffb199;
   --shadow: 0 10px 30px rgb(18 24 38 / .12);
   --num: -apple-system, "SF Pro Display", system-ui, sans-serif;
@@ -14,13 +14,13 @@
 :root[data-theme=dark] {
   color-scheme: dark;
   --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
-  --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
+  --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --band-ink: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
   --shadow: 0 10px 30px rgb(0 0 0 / .4);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
     --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
-    --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
+    --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --band-ink: #ff7a59; --star: #ffc463; --gold-line: #ffc463; --star-edge: transparent; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
     --shadow: 0 10px 30px rgb(0 0 0 / .4);
   }
 }
@@ -494,6 +494,26 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 .mday.sel { box-shadow: 0 0 0 2px var(--text); }
 .mcal .month { margin-bottom: .8rem; }
 .mday.bk.met { background: var(--card2); color: var(--text); }
+/* calendar-range: in Goal view a run of met days is a band with a filled circle at each end; a run going on over a week edge gets a rounded cap */
+.rng { column-gap: 0; row-gap: .3rem; --dot: 2.3rem; }
+.rng .mday { position: relative; isolation: isolate; background: none; border: 0; border-radius: 0; }
+.rng .mday b { display: grid; place-items: center; width: var(--dot); height: var(--dot); border-radius: 50%; }
+.rng .mday.met { color: var(--band-ink); }
+.rng .mday.met::before { content: ''; position: absolute; top: 50%; translate: 0 -50%; height: var(--dot); left: 50%; right: 50%; background: color-mix(in srgb, var(--accent) 20%, transparent); z-index: -1; }
+.rng .mday.rl::before { left: 0; }
+.rng .mday.rr::before { right: 0; }
+.rng .mday.wl:not(.end)::before { left: 8%; border-radius: calc(var(--dot) / 2) 0 0 calc(var(--dot) / 2); }
+.rng .mday.wr:not(.end)::before { right: 8%; border-radius: 0 calc(var(--dot) / 2) calc(var(--dot) / 2) 0; }
+.rng .mday.end { color: var(--accent-text); }
+.rng .mday.end b { background: var(--accent); }
+.rng .mday.some b { box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.rng .mday.today { outline: 0; }
+.rng .mday.today b { box-shadow: inset 0 0 0 2px var(--gold-line); }
+.rng .mday.today.met b { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--gold-line); }
+.rng .mday.sel { box-shadow: none; }
+.rng .mday.sel b { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+.rng .mday.today.sel b { box-shadow: inset 0 0 0 2px var(--gold-line), 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+.rng .mday.today.met.sel b { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--gold-line), 0 0 0 6px var(--text); }
 .mday.bk { flex-direction: column; justify-content: flex-start; gap: .15rem; padding: .25rem 0; }
 .mday.bk b { font-size: .75rem; line-height: 1; }
 .mday.bk.future b { font-weight: 400; }

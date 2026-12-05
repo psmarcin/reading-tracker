@@ -39,7 +39,8 @@ export default async function () {
   ok('light: today dot ring uses --gold-line and is >= 3:1 on the page', !!mark && cs(mark).boxShadow.includes(line === '#a8740a' ? 'rgb(168, 116, 10)' : line), mark && cs(mark).boxShadow);
   await open('#/calendar'); theme('light'); await tick();
   const md = $('.mday.today');
-  ok('light: calendar today outline uses --gold-line', !!md && hex(cs(md).outlineColor) === line, md && cs(md).outlineColor);
+  const mdb = md?.querySelector('b'); // Goal view: today's ring sits on its number circle (calendar-range)
+  ok('light: calendar today ring uses --gold-line', !!mdb && cs(mdb).boxShadow.includes(line === '#a8740a' ? 'rgb(168, 116, 10)' : line), mdb && cs(mdb).boxShadow);
   ok('light: amber text token keeps 4.5:1', cr(tok('--today'), '#ffffff') >= 4.5 && cr(tok('--today'), tok('--card2')) >= 4.5, cr(tok('--today'), tok('--card2')).toFixed(2));
 
   // dark: unchanged
