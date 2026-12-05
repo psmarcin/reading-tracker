@@ -15,4 +15,4 @@
 
 - [x] 3.1 `test/checks/590-sync-pull.js`; `260-sync.js` text updated
 - [x] 3.2 Worker, logic, files and full browser runs pass
-- [ ] 3.3 Deploy the Worker before the app
+- [x] 3.3 Deploy the Worker before the app
