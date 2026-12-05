@@ -152,7 +152,7 @@ nav { view-transition-name: nav; }
 #toast[hidden] { display: none; }
 #toast span { flex: 1; font-weight: 500; }
 #toast button { background: none; color: var(--toast-link); min-height: 2.75rem; }
-
+#toast button[hidden] { display: none; } /* the global button display beats the hidden attribute */
 /* update ready: offered, never forced */
 /* in the flow above the content, so it pushes the page down instead of covering it; sticky while scrolling */
 #update { position: sticky; top: calc(env(safe-area-inset-top) + .6rem); margin: calc(env(safe-area-inset-top) + .6rem) auto -.4rem; width: min(32rem, calc(100% - 2rem)); display: flex; align-items: center; gap: .6rem; padding: .3rem .4rem .3rem 1rem; border-radius: 1rem; background: var(--accent); color: var(--accent-text); font-weight: 600; box-shadow: var(--shadow); z-index: 6; }
@@ -646,13 +646,3 @@ button.card.hit { grid-template-columns: auto minmax(0, 1fr); min-height: 2.75re
 @media (prefers-reduced-motion: no-preference) { #ptr.spin span { animation: ptr-spin .8s linear infinite; } }
 @keyframes ptr-spin { to { rotate: 360deg; } }
 
-/* sync-merge: desktop Sync now button on Today (fine pointers only; touch has pull to refresh) */
-.syncnow { display: none; }
-@media (hover: hover) and (pointer: fine) {
-  main { position: relative; }
-  .syncnow { display: grid; place-items: center; position: absolute; top: calc(env(safe-area-inset-top) + .05rem); right: calc(env(safe-area-inset-right) + 1rem);
-    width: 1.9rem; height: 1.9rem; min-height: 0; min-width: 0; padding: 0; border-radius: 50%; color: var(--muted); }
-  .syncnow:hover, .syncnow:focus-visible { color: var(--text); }
-  .syncnow svg { width: 1.1rem; height: 1.1rem; }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .syncnow.spin svg { animation: ptr-spin .8s linear infinite; } }

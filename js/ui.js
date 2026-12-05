@@ -82,7 +82,7 @@ export const view = {
   goalEdit: null, // Month and year pages: 'month' or 'year' while that page's goal form is open; reset on route change
   recapPending: null, // milestone waiting for the finish recap to close; taken when the recap closes
   undoData: null, // snapshot the toast's Undo restores; cleared when the toast hides
-  syncing: false, // Today: a Sync now from the desktop button is running (the button spins); cleared when it ends
+  syncing: false, // Settings: a Sync now is running (the button says Syncing…); cleared when it ends
 };
 const routeState = () => ({ logShown: 30, calMonth: null, calDay: null, editDay: null, editDate: null, keyShown: false, goalEdit: null });
 export const resetRouteView = () => Object.assign(view, routeState());

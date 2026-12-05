@@ -1,7 +1,6 @@
 import * as L from './logic.js';
 import { data, lastExport, liveTimer } from './store.js';
-import * as Sync from './sync.js';
-import { today, yesterday, html, raw, fmt, dayTitle, plural, pct, daysAgo, cover, hm, view } from './ui.js';
+import { today, yesterday, html, raw, fmt, dayTitle, plural, pct, daysAgo, cover, hm } from './ui.js';
 
 const FORMAT = { paper: 'Paper', ebook: 'E-book', audio: 'Audiobook' };
 const RING = 2 * Math.PI * 40; // circumference of the goal ring (r = 40)
@@ -66,18 +65,9 @@ function bookGoals(t) {
   return rows.length ? html`<section class="bgoals panel" aria-label="Book goals">${rows}</section>` : '';
 }
 
-// desktop (mouse or trackpad) has no pull to refresh: a Sync now button at the top right instead, shown only with a fine pointer (style.css)
-const SYNC_ICON = raw('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 2.5v4.2h-4.2M6 21.5v-4.2h4.2"/></svg>');
-function syncButton() {
-  const s = Sync.state();
-  if (!s) return '';
-  const tip = 'Sync now' + (s.lastOk ? ' (last synced ' + L.syncAgo(s.lastOk, Date.now()) + ')' : '');
-  return html`<button type="button" class="quiet syncnow${view.syncing ? ' spin' : ''}" data-act="sync-now" aria-label="Sync now" title="${tip}" ${view.syncing ? 'disabled' : ''}>${SYNC_ICON}</button>`;
-}
-
 export function home() {
   const t = today(), goal = L.dayProgress(data), books = L.readingBooks(data), r = L.backupDue(lastExport(), goal, t);
-  return html`${syncButton()}${goalCard(goal, books, t)}
+  return html`${goalCard(goal, books, t)}
     ${books.length ? readingRows(books, t)
     : html`<div class="welcome"><h2>Start with one book</h2><p class="muted">Add what you're reading now. Then log the page you reach each day; the app counts the rest.</p><p class="center"><a class="btn add" href="#/add">+ Add book</a></p></div>`}
     ${bookGoals(t)}    ${r.due && html`<div class="remind"><span>${r.days === null ? 'No backup yet' : 'Last backup ' + daysAgo(r.days)}</span><button type="button" class="quiet" data-act="export">Back up now</button></div>`}`;
