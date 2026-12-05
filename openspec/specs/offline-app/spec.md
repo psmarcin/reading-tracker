@@ -277,7 +277,7 @@ The Log button in the tab bar SHALL cast a small neutral (black) shadow in both 
 - **THEN** the Log button's shadow is black with transparency and has no accent colour
 
 ### Requirement: Scroll on Back
-The app SHALL restore scroll positions itself, with the browser's own scroll restoration off, so the screen being left never jumps before the next one shows. Leaving a pushed screen for a tab screen SHALL return the tab screen to the scroll position it had when it was left; any other route change SHALL start at the top. While a slide runs the page's scroll SHALL NOT change: the new screen is offset to its place and the scroll is set when the slide ends.
+The app SHALL restore scroll positions itself, with the browser's own scroll restoration off, so the screen being left never jumps before the next one shows. Leaving a pushed screen for a tab screen SHALL return it to the scroll position it had when left; any other route change SHALL start at the top. While a slide runs both screens SHALL stay pinned to the screen at their own scroll place, so no scroll change moves them; the scroll is set when the slide ends.
 
 #### Scenario: Back to the Books list
 - **WHEN** the reader scrolls the Books list, opens a book and goes Back
@@ -291,9 +291,6 @@ The app SHALL restore scroll positions itself, with the browser's own scroll res
 - **WHEN** the reader taps Back on a book page opened from a scrolled list, with motion allowed
 - **THEN** the page scroll does not change during the slide, and when it ends the list is at its saved place with no offset left
 
-### Requirement: Slide waits for the scroll to settle
-Before a slide places the screens, the app SHALL wait until the page's scroll holds for two frames, at most 150 ms after the route change, and then read it, so a scroll still settling when Back is tapped does not misplace either screen.
-
-#### Scenario: Back right after a scroll
-- **WHEN** the book page's scroll changes just after the reader taps Back
-- **THEN** the slide starts once the scroll holds, and every frame shows the list at its saved place, never offset by the late scroll
+#### Scenario: The system restores the scroll during the slide
+- **WHEN** the page scroll changes as Back starts or while the slide runs
+- **THEN** the book page stays where it was and the list shows at its saved place
