@@ -117,24 +117,15 @@ addEventListener('hashchange', (e) => {
   const slide = pushed(from) !== pushed(to) && !systemBack && !anyOpen && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!slide) { swap(); return; }
   const root = document.documentElement, done = () => root.classList.remove('push', 'pop');
-  // ponytail: on iPhone a scroll change inside a view transition shifts the old snapshot for a frame (the Back flash).
-  // So the page keeps its scroll during the slide; the new screen is offset with top instead, and the real scroll is set after.
-  const go = () => {
-    if (location.href !== e.newURL) return; // a newer route change took over
-    const s = scrollY;
-    if (pushed(to)) scrollOf[e.oldURL] = s;
-    root.classList.add(pushed(to) ? 'push' : 'pop');
-    const end = () => { app.style.position = app.style.top = ''; scrollTo(0, y); done(); };
-    document.startViewTransition(() => { render(); app.style.position = 'relative'; app.style.top = (s - y) + 'px'; }).finished.then(end, end);
-  };
-  // iPhone can report a stale scrollY just after a scroll (Back showed the book page at its top and the list too far down),
-  // so the slide waits until scrollY holds for two frames. ponytail: 150 ms cap, then it reads whatever it has.
-  const seen = [scrollY], t0 = performance.now();
-  const wait = () => {
-    const n = seen.push(scrollY);
-    if ((seen[n - 1] === seen[n - 2] && seen[n - 2] === seen[n - 3]) || performance.now() - t0 > 150) go(); else requestAnimationFrame(wait);
-  };
-  requestAnimationFrame(wait);
+  // iPhone restores the page scroll on Back by itself (it ignores scrollRestoration there), and a scroll change
+  // during the slide moved the screens (the Back flash and jump). So both screens are pinned to the screen while
+  // the slide runs: the page collapses and has nothing to scroll; the real scroll is set when the slide ends.
+  // ponytail: pinning swaps #app's layout for 300 ms; fine while nothing inside #app is position: sticky.
+  const pin = (top) => Object.assign(app.style, { position: 'fixed', left: '0', right: '0', top: top + 'px' });
+  pin(-scrollY);
+  root.classList.add(pushed(to) ? 'push' : 'pop');
+  const end = () => { Object.assign(app.style, { position: '', left: '', right: '', top: '' }); scrollTo(0, y); done(); };
+  document.startViewTransition(() => { render(); pin(-y); }).finished.then(end, end);
 });
 // Reopening after a while (next morning): refresh "today" on screen.
 let hiddenAt = 0;
