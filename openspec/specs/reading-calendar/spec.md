@@ -35,12 +35,16 @@ Previous and next SHALL move one month at a time. Next SHALL be disabled in the 
 - **THEN** next is disabled
 
 ### Requirement: Goal view
-In Goal view each day up to today SHALL show its goal state: met (filled), some reading under the goal (outlined) or nothing (plain). Later days SHALL be faded and not tappable, and today SHALL be marked. Below the grid it SHALL show the current streak, the longest streak, the number of days the goal was met in the shown month, and the number of days read in the current year.
+In Goal view each day up to today SHALL show its goal state: met, some reading (outlined) or nothing (plain). Met days in a row SHALL form one band with a filled circle at each end of the run, and a rounded cap where the run goes on over a week edge. Later days SHALL be faded and not tappable; today SHALL be marked. Below the grid it SHALL show the current streak, the longest streak, the days met in the shown month and the days read this year.
 
 #### Scenario: Goal days of a month
 - **GIVEN** in December the goal was met on the 1st and 2nd and 5 pages under the goal were read on the 3rd
 - **WHEN** the reader views December in Goal view
-- **THEN** the 1st and 2nd are filled, the 3rd is outlined and the other days up to today are plain
+- **THEN** the 1st and 2nd are filled circles joined by a band, the 3rd is outlined and the other days up to today are plain
+
+#### Scenario: A run over a week edge
+- **GIVEN** the goal was met on a Sunday and the Monday after it
+- **THEN** the Sunday is a circle and the Monday, first in its row, begins with a rounded cap that leads into its circle
 
 #### Scenario: First weekday
 - **GIVEN** a month whose 1st is a Wednesday
