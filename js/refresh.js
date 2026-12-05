@@ -28,7 +28,7 @@ export async function release() {
   if (said) showToast(said);
 }
 
-// the desktop Sync now button on Today (home.js); data-act handlers are merged by app.js
+// Sync now in Settings, for computers (no pull to refresh) and anyone else; data-act handlers are merged by app.js
 export const actions = {
   async 'sync-now'() {
     if (view.syncing) return;

@@ -89,6 +89,7 @@ const syncPanel = () => {
       ${view.keyShown ? html`<p class="muted">This sync key links another phone or computer, and is the only way to get your data back on a new one. Save it in your password manager or Notes. The weekly backup file is a second copy.</p>
       <code class="key" id="sync-key">${key}</code>` : ''}
       <div class="row">${view.keyShown ? html`<button type="button" class="quiet" data-act="sync-copy">Copy</button>` : ''}
+        ${s.paused ? '' : html`<button type="button" data-act="sync-now" ${view.syncing ? 'disabled' : ''}>${view.syncing ? 'Syncing…' : 'Sync now'}</button>`}
         <button type="button" class="quiet" data-act="sync-show">${view.keyShown ? 'Hide' : 'Show'} sync key</button>
         ${s.paused ? html`<button type="button" data-act="sync-resume">Resume sync</button>` : ''}
         <button type="button" class="quiet" data-act="sync-off">Turn off sync</button></div>

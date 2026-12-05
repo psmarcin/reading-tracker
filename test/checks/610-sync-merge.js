@@ -49,17 +49,20 @@ export default async function () {
   const up = await onServer();
   ok('sync-merge: the merged copy is uploaded, naming the version it merged with', up.books.length === 3 && srv.log.filter((r) => r.method === 'PUT').at(-1).ifMatch === '"2"' && sync().ver === '"3"' && !sync().conflict, JSON.stringify(srv.log));
   ok('sync-merge: the merged copy becomes the new base', JSON.parse(localStorage.getItem(BASE)).books.length === 3);
+  ok('sync-merge: Today has no sync button (it lives in Settings)', !$('[data-act=sync-now]'));
   ok('sync-merge: Today shows the merged books', D().getElementById('app').textContent.includes('Phone book') || store().books.length === 3);
 
-  // desktop: a Sync now button (fine pointer) syncs on click and says what happened
-  const btn = $('.syncnow');
-  ok('sync-merge: Today has a Sync now button on desktop', !!btn && W().getComputedStyle(btn).display !== 'none' && btn.getAttribute('aria-label') === 'Sync now' && btn.title.startsWith('Sync now'), btn && btn.outerHTML);
+  // Sync now in Settings (computers have no pull to refresh)
+  await open('#/settings');
+  const btn = $('[data-act=sync-now]');
+  ok('sync-merge: Settings has Sync now next to the sync controls', !!btn && btn.textContent === 'Sync now' && !!btn.closest('.sync'), btn && btn.outerHTML);
   let letGo; srv.gate = new Promise((r) => { letGo = r; });
   btn.click(); await tick();
-  ok('sync-merge: the button spins while syncing', !!$('.syncnow.spin'));
+  ok('sync-merge: while syncing it says Syncing… and cannot be pressed again', $('[data-act=sync-now]').textContent === 'Syncing…' && $('[data-act=sync-now]').disabled);
   srv.gate = null; letGo();
-  await until(() => !$('.syncnow.spin'));
+  await until(() => $('[data-act=sync-now]')?.textContent === 'Sync now');
   ok('sync-merge: then says Up to date', D().querySelector('#toast span').textContent === 'Up to date.', D().querySelector('#toast span').textContent);
+  ok('sync-merge: the sync toast has no Undo', W().getComputedStyle(D().querySelector('#toast button')).display === 'none');
 
   // a server copy that cannot be read is never merged in: nothing is replaced, sync waits and says so
   srv.bytes = new Uint8Array(await L.encryptText(k.key, JSON.stringify({ version: 3, books: [] }))); srv.ver++;
