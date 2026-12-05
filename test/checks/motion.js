@@ -25,4 +25,14 @@ export default async function () {
   await click('nav .fab'); const calls = n.calls;
   await go('#/book/N'); await tick(200);
   ok('slide: no transition while a dialog is open, the dialog closes and the page is there at once', n.calls === calls && !sh().open && txt().includes('Slide book'));
+
+  // back-flash: the page keeps its scroll during a slide (iPhone shifts the old snapshot otherwise); the list's place comes back after it
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: 'm' + i, title: 'Shelf book ' + i, author: 'A', totalPages: 300, status: 'finished', startedOn: L.addDays(today, -40), finishedOn: L.addDays(today, -i), createdOn: L.addDays(today, -400) }));
+  localStorage.setItem('reading-tracker', JSON.stringify(v2(many, []))); await open('#/shelf');
+  W().scrollTo(0, 400); await tick(); const listY = W().scrollY;
+  await go('#/book/m5'); await settle();
+  const ys = []; let on = true; const f = () => { ys.push(W().scrollY); if (on) W().requestAnimationFrame(f); }; W().requestAnimationFrame(f);
+  await click('.back'); await tick(150); const mid = W().scrollY; await settle(); on = false;
+  ok('slide: no scroll change while the Back slide runs', mid === 0 && ys.slice(0, 3).every((y) => y === 0), ys.join(','));
+  ok('slide: after the Back slide the list is where it was and not offset', Math.abs(W().scrollY - listY) < 2 && !$('#app').style.top, W().scrollY + ' vs ' + listY);
 }
