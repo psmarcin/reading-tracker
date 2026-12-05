@@ -65,10 +65,10 @@ The finish sheet and the page of a read book SHALL offer an optional rating from
 - **THEN** the shelf shows the book without a rating
 
 ### Requirement: Shelf
-The shelf SHALL lead with the number of books finished this year, their pages (full length, paper and e-books only), audiobook time listened and average rating; then Currently Reading; then Read, newest finish first, grouped by year or, with the switch, by month; then Paused and DNF, each folded with its count. Every cover opens the book's page. Books in progress SHALL NOT count in the summary.
+The shelf SHALL lead with the number of books finished this year and their average rating to two decimals (no average when none is rated); then Currently Reading; then Read, newest finish first, grouped by year or, with the switch, by month; then Paused and DNF, each folded with its count. The lead SHALL NOT show pages or listened time: those figures live on the Yearly page. Every cover opens the book's page. Books in progress SHALL NOT count in the summary.
 #### Scenario: Summary
 - **GIVEN** two books finished this year with 4 and 5 stars and 900 pages in total
-- **THEN** the shelf leads with 2 books, 900 pages and average 4.5
+- **THEN** the shelf leads with 2 books and "average ★ 4.50", and no pages
 
 #### Scenario: Ordering and grouping
 - **GIVEN** books finished in March 2026, November 2026 and December 2025
@@ -89,7 +89,11 @@ The shelf SHALL lead with the number of books finished this year, their pages (f
 
 #### Scenario: Audiobooks are listened time
 - **GIVEN** a 300-page paperback and a 200-page e-book finished this year, and an audiobook of 6300 minutes
-- **THEN** the shelf shows 3 books and "500 pages · 105 h listened"
+- **THEN** the shelf shows 3 books and neither pages nor listened time
+
+#### Scenario: Progress under 100
+- **GIVEN** a 1000-page book at page 996
+- **THEN** its percent reads 99% until the last page is logged
 
 ### Requirement: Book detail
 Tapping a book SHALL open its page with cover, title, author, format, status and progress; then its details (format, total, genre, series, source) with Edit book; then Started and Finished dates; then the log, folded, with pages read per day, edit and delete per entry; and Delete book with confirmation. Actions depend on status: Finish and Pause while reading; Resume when paused or DNF; none when read. The page SHALL NOT offer Log a day.
