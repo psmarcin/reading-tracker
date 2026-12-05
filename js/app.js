@@ -15,6 +15,7 @@ import * as Covers from './covers.js';
 import * as Detail from './detail.js';
 import * as Sheet from './sheet.js';
 import * as Recap from './recap.js';
+import './refresh.js';
 
 const app = document.getElementById('app'), edge = document.getElementById('edge');
 const { dlgPause, dlgBack } = Detail, { dlgLog } = Sheet, { dlgEntry } = Calendar, { dlgRecap, dlgMile } = Recap;

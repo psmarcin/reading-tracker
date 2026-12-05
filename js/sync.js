@@ -83,29 +83,48 @@ export function changed() {
 }
 hooks.saved = changed;
 
-// ask for a newer server copy; take it when nothing here waits to upload. Never throws; a failed pull just tries again next time.
-let pulling = false;
-export async function pull() {
+// ask for a newer server copy; take it when nothing here waits to upload. Never throws; resolves what happened:
+// new (taken), same (nothing newer), later (a sheet or form is open), conflict, busy (an upload goes first), offline, off, error.
+// A pull already running is shared, so a pull to refresh during the automatic one waits for its answer.
+let pulling = null;
+export const pull = () => (pulling ??= pullOnce().finally(() => { pulling = null; tell(); }));
+async function pullOnce() {
   const s = state();
-  if (!s || s.paused || s.conflict || busy || pulling || (s.dirty && !s.ver)) return; // dirty without a version: the upload goes first
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-  pulling = true;
+  if (!s || s.paused) return 'off';
+  if (s.conflict) return 'conflict';
+  if (busy || (s.dirty && !s.ver)) return 'busy'; // dirty without a version: the upload goes first
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
   try {
     const k = await L.deriveSync(s.code);
     const r = await fetch(s.server + '/v/' + k.id, { headers: s.ver ? { 'If-None-Match': s.ver } : {}, signal: AbortSignal.timeout(TIMEOUT) });
     const ver = r.headers.get('ETag');
-    if (r.status !== 200 || !ver || ver === s.ver) return; // 304 nothing new; 404 or an old Worker: nothing to do
+    if (r.status === 304 || r.status === 404) return 'same';
+    if (r.status !== 200) return 'error';
+    if (!ver || ver === s.ver) return 'same'; // an old Worker sends no version
     const mine = () => { const now = state(); return now && now.code === s.code ? now : null; };
-    if (mine()?.dirty) { put({ ...mine(), conflict: true }); return; } // both changed: keep both, sync waits
+    if (mine()?.dirty) { put({ ...mine(), conflict: true }); return 'conflict'; } // both changed: keep both, sync waits
     const blob = JSON.parse(await L.decryptText(k.key, await r.arrayBuffer()));
-    if (L.validateBlob(blob) || !mine() || mine().dirty) return;
-    if (!(await applyRemote(blob, () => mine() && !mine().dirty))) return; // not now: the next open or return to the app tries again
+    if (L.validateBlob(blob) || !mine()) return 'error';
+    if (mine().dirty) return 'busy';
+    if (!(await applyRemote(blob, () => mine() && !mine().dirty))) return 'later'; // the next open or return to the app tries again
     clearTimeout(timer); // applying saved, which queued an upload of what the server already has
     put({ ...mine(), ver, dirty: false, lastOk: new Date().toISOString(), error: null });
-  } catch { /* offline, timeout or an unreadable copy: try again next time */ } finally {
-    pulling = false;
-    tell();
-  }
+    return 'new';
+  } catch { return 'error'; } // offline, timeout or an unreadable copy: try again next time
+}
+
+// pull to refresh: send what waits, then look for a newer copy; resolves one line for the reader (null when sync is off)
+const SAID = {
+  new: 'Updated from your other device.', same: 'Up to date.', later: 'A newer copy comes in once you are done here.',
+  busy: 'Still sending your last change. Try again in a moment.', offline: 'Offline. Try again when you are online.', error: 'Could not reach the server.',
+};
+export async function syncNow() {
+  const s = state();
+  if (!s) return null;
+  if (s.dirty && !s.paused && !s.conflict) await upload();
+  const after = state();
+  if (after?.error) return after.error;
+  return SAID[await pull()] || status();
 }
 
 // app open, back to the screen and back online: send what is waiting, else look for a newer copy
