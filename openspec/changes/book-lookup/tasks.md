@@ -14,6 +14,7 @@
 
 - [x] 3.1 Add the `lookup-pick` action: fill title and author, pages only for page formats, fold the list, message (decision 8); verify with 550 checks: paperback fill with fields still editable, audiobook gets no pages or duration, a hit without pages leaves Total pages alone, genre / series / source untouched
 - [x] 3.2 Download the cover through `shrink` into `view.draftCover` (decision 9); verify with 550 checks using a tiny stubbed image: after Add the blob holds the marker and the cover store holds a JPEG data URL, Remove photo works on it, and a failing cover request leaves the form filled, shows the message and Add saves the book with `cover: null`
+- [x] 3.4 Add waits for a cover still downloading (design decision 12): "Adding…", at most 8 s, saved once with or without the cover, nothing saved after Cancel; verify with the 550 "slow cover" checks (arrives, fails, double tap, Cancel while waiting)
 - [x] 3.3 Verify manual add is unchanged: a 550 check adds a book by hand with `fetch` stubbed to throw and `navigator.onLine` false, and `node test/run.mjs --only addbook,covers,handlers` still passes
 
 ## 4. Privacy and offline cache

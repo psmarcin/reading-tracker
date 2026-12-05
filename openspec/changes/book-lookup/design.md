@@ -36,6 +36,8 @@
 10. **Keyboard.** Submitting the search blurs the field, so the keyboard closes and the results, which are in the page flow right under the field, are visible. Nothing is pinned or autofocused; Add stays in the page flow as today.
 11. **Service worker.** No code change. The `550` check asserts that the fetch handler still ignores other origins, so a later edit cannot silently start caching lookup traffic.
 
+12. **Add waits for a picked cover** (an approval condition). `pickHit` keeps the cover download in `coverLoad`; `saveBook` awaits it before reading the fields, with the form marked busy (a second tap is ignored) and its button reading "Adding…". The 8 s limit bounds the wait. If the form is gone after the wait (Cancel, a tab), nothing is saved. Alternative: save at once without the cover; rejected because the reader would have to add the cover again from Edit book.
+
 ## Risks / Trade-offs
 
 - [Pages are the median over all editions, not the reader's edition] → the field stays editable and the message asks to check the details.
@@ -53,3 +55,4 @@ No data migration. Rollback is reverting the commit: nothing new is stored, and 
 ## Open Questions
 
 - Whether 8 results are enough in practice; raising `limit` is a one-number change.
+- Possible follow-up, not built: a second metadata source for books Open Library lacks (thin on non-English titles and new releases). It must work from the browser without a secret key; Google Books without a key returned 429.

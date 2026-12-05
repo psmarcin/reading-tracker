@@ -45,6 +45,24 @@ Picking a result that has a cover SHALL download the image, shrink it on the dev
 - **WHEN** the reader picks a result and its cover cannot be downloaded
 - **THEN** Title, Author and pages are filled, a message says the cover could not be loaded, and Add saves the book with its generated cover
 
+### Requirement: Add waits for a picked cover
+When the reader taps Add while a picked result's cover is still downloading, Add SHALL show "Adding…" and wait for the download, at most 8 seconds, then save the book once, with the cover or, if the download failed, without it. Leaving the form while Add waits SHALL add nothing.
+
+#### Scenario: Slow cover
+- **GIVEN** the reader picked a result whose cover takes 2 seconds to arrive
+- **WHEN** the reader taps Add at once
+- **THEN** Add shows "Adding…", and when the cover arrives the book is added with it
+
+#### Scenario: Slow cover fails
+- **GIVEN** Add is waiting for a cover
+- **WHEN** the download fails, or the reader taps Add again
+- **THEN** the book is added once, without a cover
+
+#### Scenario: Cancel while waiting
+- **GIVEN** Add is waiting for a cover
+- **WHEN** the reader taps Cancel
+- **THEN** no book is added
+
 ### Requirement: Lookup failures are plain messages
 The lookup SHALL never show an empty list. With no connection it SHALL say that looking up needs a connection, without making a request. No matches, a search that takes longer than 8 seconds and a network error SHALL each show a short message that the details can be typed instead. A new search SHALL cancel the one before it, whose answer SHALL NOT be shown.
 

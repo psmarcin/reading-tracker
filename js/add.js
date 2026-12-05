@@ -102,6 +102,7 @@ export async function saveBook(form, book) {
     form.dataset.busy = '1'; btn.textContent = 'Adding…';
     await coverLoad;
     delete form.dataset.busy; btn.textContent = was;
+    if (!form.isConnected) return; // the reader left (Cancel, a tab) while it waited: add nothing
   }
   const val = (n) => form.elements[n].value.trim();
   const format = form.querySelector('[name=format]:checked')?.value ?? 'paper';

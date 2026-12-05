@@ -94,6 +94,23 @@ export default async function () {
   await until(() => store().books.length === before + 1);
   ok('slow cover: the book is saved with the cover', store().books[before].cover === 'idb', store().books[before].cover);
 
+  // the cover fails while Add waits: saved once, without a cover, button back to Add
+  await fresh(); stub(net(() => json(DOCS))); const okNet = W().fetch;
+  W().fetch = async (url, init) => { if (String(url).startsWith('https://covers.openlibrary.org/')) { await new Promise((r) => setTimeout(r, 300)); throw new TypeError('Load failed'); } return okNet(url, init); };
+  await search('glass'); await until(() => rows().length); await click(rows()[0]);
+  form = $('form.bookform'); let n0 = store().books.length;
+  form.requestSubmit(); await tick(); form.requestSubmit(); await tick(); // a second tap while waiting
+  await until(() => store().books.length > n0); await tick(400);
+  ok('slow cover fails: Add waits, then saves once without the cover', store().books.length === n0 + 1 && store().books[n0].cover === null && store().books[n0].title === 'The Glass Orchard', store().books.length - n0);
+
+  // leaving the form while Add waits adds nothing
+  await fresh(); stub(net(() => json(DOCS))); const okNet2 = W().fetch;
+  W().fetch = async (url, init) => { if (String(url).startsWith('https://covers.openlibrary.org/')) await new Promise((r) => setTimeout(r, 300)); return okNet2(url, init); };
+  await search('glass'); await until(() => rows().length); await click(rows()[0]);
+  n0 = store().books.length;
+  $('form.bookform').requestSubmit(); await tick(); await go('#/'); await tick(500);
+  ok('slow cover: Cancel while Add waits adds nothing', store().books.length === n0, store().books.length - n0);
+
   // the cover fails: form filled, message, added without a cover
   await fresh(); stub(net(() => json(DOCS), false));
   await search('glass'); await until(() => rows().length); await click(rows()[0]);
