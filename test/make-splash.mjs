@@ -1,5 +1,5 @@
-// Regenerates the iOS launch images: node test/make-splash.mjs
-// One portrait PNG per iPhone size and look (page colour plus the app icon at 22% of the width) in icons/splash/.
+// Regenerates the app icon PNGs and the iOS launch images from icons/icon.svg: node test/make-splash.mjs
+// Icons: apple-touch-icon (180), icon-192, icon-512 in icons/. Launch images: one portrait PNG per iPhone size and look (page colour plus the app icon at 22% of the width) in icons/splash/.
 // Rendered in Playwright WebKit (cd test && npm install); shrunk with pngquant when it is installed.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -15,6 +15,12 @@ const icon = 'data:image/svg+xml;base64,' + readFileSync(root + 'icons/icon.svg'
 mkdirSync(out, { recursive: true });
 const browser = await webkit.launch();
 let pngquant = true;
+for (const [name, size] of [['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) {
+  const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
+  await page.setContent(`<body style="margin:0"><img src="${icon}" width="${size}" height="${size}" style="display:block"></body>`);
+  await page.screenshot({ path: `${root}icons/${name}.png` });
+  await page.close();
+}
 for (const [w, h, r] of SIZES) {
   for (const look of ['light', 'dark']) {
     const page = await browser.newPage({ viewport: { width: w * r, height: h * r }, deviceScaleFactor: 1 });
