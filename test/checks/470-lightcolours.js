@@ -1,6 +1,6 @@
 import { L, ok, tick, D, W, open, $, $$, v2 } from './helpers.js';
 
-// --- light-colours: big accent number, gold stars with an orange outline, indigo today ring and listening colour in light mode; dark unchanged ---
+// --- light-colours: big accent number, gold stars with an orange outline, amber today ring and gold listening colour in light mode (warm-today); dark unchanged ---
 export default async function () {
   const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -27,7 +27,7 @@ export default async function () {
   const star = tok('--star'), edge = tok('--star-edge'), line = tok('--today-ring');
   ok('light: star fill is a bright gold', star === '#f5b301', star);
   ok('light: star outline is the small-text orange, >= 3:1 on page and card', edge === tok('--accent-ink') && cr(edge, '#ffffff') >= 3 && cr(edge, tok('--card')) >= 3, edge);
-  ok('light: today ring is indigo, >= 3:1 on page and card', line === '#4f46e5' && cr(line, '#ffffff') >= 3 && cr(line, tok('--card')) >= 3, line);
+  ok('light: today ring is a warm amber, >= 3:1 on page and card', line === '#d57000' && cr(line, '#ffffff') >= 3 && cr(line, tok('--card')) >= 3, line);
   ok('light: icon background is the app orange', (await (await W().fetch('icons/icon.svg')).text()).includes('fill="' + tok('--accent') + '"'));
   await open('#/year/' + year); theme('light'); await tick();
   const fl = $('.stars i.fl');
@@ -43,8 +43,13 @@ export default async function () {
   await open('#/calendar'); theme('light'); await tick();
   const md = $('.mday.today');
   const mdb = md?.querySelector('b'); // Goal view: today's ring sits on its number circle (calendar-range)
-  ok('light: calendar today ring uses --gold-line', !!mdb && cs(mdb).boxShadow.includes(rgb(line)), mdb && cs(mdb).boxShadow);
-  ok('light: listening and waiting colour is indigo and keeps 4.5:1', tok('--today') === '#4338ca' && cr(tok('--today'), '#ffffff') >= 4.5 && cr(tok('--today'), tok('--card2')) >= 4.5, cr(tok('--today'), tok('--card2')).toFixed(2));
+  ok('light: calendar today ring uses --today-ring', !!mdb && cs(mdb).boxShadow.includes(rgb(line)), mdb && cs(mdb).boxShadow);
+  ok('light: waiting text is a deep orange and keeps 4.5:1', tok('--today') === '#b93d0b' && cr(tok('--today'), '#ffffff') >= 4.5 && cr(tok('--today'), tok('--card2')) >= 4.5, cr(tok('--today'), tok('--card2')).toFixed(2));
+
+  // listening colour: the star gold, like dark mode (no blue, no mustard)
+  await open('#/month/' + today.slice(0, 7)); theme('light'); await tick();
+  const key = $('.splitkey .a b');
+  ok('light: listening key dot is the star gold', !!key && hex(W().getComputedStyle(key, '::before').backgroundColor) === tok('--star'), key && W().getComputedStyle(key, '::before').backgroundColor);
 
   // dark: unchanged
   await open('#/shelf'); theme('dark'); await tick();
