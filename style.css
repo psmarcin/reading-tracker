@@ -3,8 +3,8 @@
   color-scheme: light dark;
   --bg: #ffffff; --card: #f3f4f8; --card2: #e9ecf4; --text: #121826; --muted: #596275; --line: #dfe3ec;
   /* --accent is the one fill orange: buttons (dark --accent-text on it), bars and big numbers (3:1 on page and card); --accent-ink is orange used as small text or a thin line (4.5:1) */
-  /* --star fills stars and is the listening colour; --star-edge is the star outline; --today-ring rings today (warm amber, 3:1); --today is small "waiting" text (4.5:1) */
-  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --band-ink: #9a3412; --star: #f5b301; --today-ring: #d57000; --star-edge: #c2410c; --today: #b93d0b; --ok: #167a42; --bad: #b42318;
+  /* --star fills stars and is the listening colour; --star-edge is the star outline; --today-ring rings today (the star gold, as in dark; the reader chose it over a 3:1 amber); --today is small "waiting" text (4.5:1) */
+  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --band-ink: #9a3412; --star: #f5b301; --today-ring: #f5b301; --star-edge: #c2410c; --today: #b93d0b; --ok: #167a42; --bad: #b42318;
   --toast-link: #ffb199;
   --shadow: 0 10px 30px rgb(18 24 38 / .12);
   --num: -apple-system, "SF Pro Display", system-ui, sans-serif;
