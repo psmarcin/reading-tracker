@@ -1,6 +1,6 @@
 import { L, ok, tick, D, W, open, $, $$, v2 } from './helpers.js';
 
-// --- light-colours: big accent number, gold stars with an orange outline, gold today ring and listening colour in light mode (warm-today); dark unchanged ---
+// --- light-colours: big accent number, gold stars with no outline, gold today ring and listening colour in light mode (warm-today); dark unchanged ---
 export default async function () {
   const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -23,15 +23,14 @@ export default async function () {
   ok('light: the accent is >= 3:1 on the card too (finish recap)', cr(tok('--accent'), tok('--card')) >= 3, cr(tok('--accent'), tok('--card')).toFixed(2));
   ok('light: small orange text still uses --accent-ink (>= 4.5:1)', cr(tok('--accent-ink'), '#ffffff') >= 4.5);
 
-  // stars: gold fill, burnt-orange outline >= 3:1 on page and card (colour-polish: no dirty yellow)
-  const star = tok('--star'), edge = tok('--star-edge'), line = tok('--today-ring');
+  // stars: gold fill, no outline (no-outlines: the reader asked for none)
+  const star = tok('--star'), line = tok('--today-ring');
   ok('light: star fill is a bright gold', star === '#f5b301', star);
-  ok('light: star outline is the small-text orange, >= 3:1 on page and card', edge === tok('--accent-ink') && cr(edge, '#ffffff') >= 3 && cr(edge, tok('--card')) >= 3, edge);
   ok('light: today ring is the star gold (the reader\'s pick, like dark mode)', line === tok('--star'), line);
   ok('light: icon background is the app orange', (await (await W().fetch('icons/icon.svg')).text()).includes('fill="' + tok('--accent') + '"'));
   await open('#/year/' + year); theme('light'); await tick();
   const fl = $('.stars i.fl');
-  ok('light: filled star on the year page has the gold outline', !!fl && hex(cs(fl).webkitTextStrokeColor) === tok('--star-edge') && parseFloat(cs(fl).webkitTextStrokeWidth) >= 0.5, fl && cs(fl).webkitTextStrokeColor + ' ' + cs(fl).webkitTextStrokeWidth);
+  ok('light: filled star on the year page has no outline', !!fl && parseFloat(cs(fl).webkitTextStrokeWidth) === 0, fl && cs(fl).webkitTextStrokeWidth);
   ok('light: the gradient of a star starts from --star', !!fl && cs(fl).backgroundImage.includes('rgb(245, 179, 1)'), fl && cs(fl).backgroundImage);
   const empty = $$('.stars i').find((i) => !i.classList.contains('fl'));
   ok('light: empty stars get no outline', !empty || parseFloat(cs(empty).webkitTextStrokeWidth) === 0, empty && cs(empty).webkitTextStrokeWidth);
@@ -53,5 +52,5 @@ export default async function () {
 
   // dark: unchanged
   await open('#/shelf'); theme('dark'); await tick();
-  ok('dark: big number, stars and ring keep their old colours', hex(cs($('.lead b')).color) === '#ff7a59' && tok('--accent') === '#ff7a59' && tok('--star') === '#ffc463' && tok('--today-ring') === '#ffc463' && tok('--star-edge') === 'transparent' && tok('--today') === '#ffc463', tok('--accent') + ' ' + tok('--star'));
+  ok('dark: big number, stars and ring keep their old colours', hex(cs($('.lead b')).color) === '#ff7a59' && tok('--accent') === '#ff7a59' && tok('--star') === '#ffc463' && tok('--today-ring') === '#ffc463' && tok('--today') === '#ffc463', tok('--accent') + ' ' + tok('--star'));
 }

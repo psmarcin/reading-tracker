@@ -25,6 +25,8 @@ export default async function () {
   ok('calendar: padding then one cell per day, 7 columns, Monday first', $$('.mcalhead span').length === 7 && $('.mcalhead').textContent === 'MTWTFSS' && cells().length % 7 === 0 && cells().filter((c) => c.classList.contains('mday')).length === nd && cells().findIndex((c) => c.classList.contains('mday')) === L.weekdayIndex(thisMonth + '-01'));
   ok('calendar: future days are plain, not buttons', $$('.mday.future').every((c) => c.tagName === 'SPAN' && !c.dataset.act));
   ok('calendar: today is marked and chosen, nothing logged shows the empty state and Log for this day', cell(today).classList.contains('today') && cell(today).classList.contains('sel') && $('.dayp').textContent.includes('Nothing logged this day.') && !!$('.dayp [data-act=log-day]'), txt());
+  { const sh = (el) => W().getComputedStyle(el.querySelector('b') || el).boxShadow + ' ' + W().getComputedStyle(el).boxShadow, ink = W().getComputedStyle(D().body).color;
+    ok('calendar: chosen today has its gold ring only, no dark ring', !sh(cell(today)).includes(ink), sh(cell(today))); }
   ok('calendar: footer has streak, days met, best streak and days read this year', $$('.calfoot .pfig > div').length === 3 && $('.calfoot').textContent.includes('read in ' + today.slice(0, 4)), $('.calfoot')?.textContent);
   await step(-1);
   ok('calendar: previous month, limit reached at the first entry, next enabled, no panel until a day is tapped', $('.month b').textContent === new Date(pmo + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long' }) && $('[data-act=cal-step][data-step="-1"]').disabled && !$('[data-act=cal-step][data-step="1"]').disabled && !$('.dayp'));
@@ -33,6 +35,9 @@ export default async function () {
   ok('calendar: the 1st sits under its weekday', cells().findIndex((c) => c.dataset.date === dd(1)) === L.weekdayIndex(dd(1)));
   await click(cell(dd(14)));
   ok('calendar: tap a day shows its entries and goal share', $$('.dayp .entry').length === 2 && $('.dayp').textContent.includes('Cal Alpha') && $('.dayp').textContent.includes('Cal Beta') && $('.dayp .share').textContent.includes('60%') && !$('.dayp .share.met') && cell(dd(14)).classList.contains('sel'), txt());
+  const ringOf = (el) => W().getComputedStyle(el.querySelector('b') || el).boxShadow + ' ' + W().getComputedStyle(el).boxShadow;
+  const ink = W().getComputedStyle(D().body).color;
+  ok('calendar: a chosen past day has the dark ring', ringOf(cell(dd(14))).includes(ink), ringOf(cell(dd(14))));
   await click(cell(dd(3)));
   ok('calendar: a met day shows a check', $('.dayp .share.met') && $('.dayp .share').textContent.includes('✓') && $('.dayp .share').textContent.includes('120%'), $('.dayp .share')?.textContent);
   await click('.dayp [data-act=log-day]');
