@@ -3,8 +3,8 @@
   color-scheme: light dark;
   --bg: #ffffff; --card: #f3f4f8; --card2: #e9ecf4; --text: #121826; --muted: #596275; --line: #dfe3ec;
   /* --accent is the one fill orange: buttons (dark --accent-text on it), bars and big numbers (3:1 on page and card); --accent-ink is orange used as small text or a thin line (4.5:1) */
-  /* --star fills stars, --star-edge is their thin outline; --today-ring rings today; --today is the listening colour and small "waiting" text (4.5:1) */
-  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --band-ink: #9a3412; --star: #f5b301; --today-ring: #4f46e5; --star-edge: #c2410c; --today: #4338ca; --ok: #167a42; --bad: #b42318;
+  /* --star fills stars and is the listening colour; --star-edge is the star outline; --today-ring rings today (warm amber, 3:1); --today is small "waiting" text (4.5:1) */
+  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --band-ink: #9a3412; --star: #f5b301; --today-ring: #d57000; --star-edge: #c2410c; --today: #b93d0b; --ok: #167a42; --bad: #b42318;
   --toast-link: #ffb199;
   --shadow: 0 10px 30px rgb(18 24 38 / .12);
   --num: -apple-system, "SF Pro Display", system-ui, sans-serif;
@@ -412,7 +412,7 @@ textarea { font: inherit; width: 100%; min-width: 0; min-height: 5.5rem; padding
 .dhead h1 { overflow-wrap: anywhere; }
 .dhead .who p { margin: .2rem 0; }
 .statusline { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .9rem; color: var(--muted); }
-.pill.toread { color: var(--today); } /* indigo on card2: 6.7:1 light; gold 9.4:1 dark */
+.pill.toread { color: var(--today); } /* deep orange on card2: 4.8:1 light; gold 9.4:1 dark */
 .seg.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pill { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; background: var(--card2); color: var(--text); font-weight: 700; font-size: .8rem; }
 .actions2 { margin-bottom: .4rem; }
@@ -592,12 +592,12 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 .statpanel .pfig .label { display: block; margin-top: .2rem; }
 .split { display: flex; gap: 2px; height: .7rem; margin: .7rem 0; border-radius: 1rem; overflow: hidden; background: var(--card2); }
 .split .r { background: var(--accent); }
-.split .a { background: var(--today); }
+.split .a { background: var(--star); }
 .splitkey { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; font-size: .9rem; }
 .splitkey div { display: grid; gap: .1rem; }
 .splitkey span { color: var(--muted); }
 .splitkey b::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .4rem; border-radius: 50%; background: var(--accent); }
-.splitkey .a b::before { background: var(--today); }
+.splitkey .a b::before { background: var(--star); }
 .pastmore summary { cursor: pointer; min-height: 3.2rem; display: flex; align-items: center; font-weight: 700; }
 .pastmore[open] summary { border-bottom: 1px solid var(--line); }
 .ymonth .caps { display: flex; justify-content: space-between; }
