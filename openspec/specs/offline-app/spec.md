@@ -246,8 +246,8 @@ A push to main that passed the checks SHALL deploy even when GitHub lists the up
 - **WHEN** the first deploy attempt reports no artifact named github-pages
 - **THEN** a second attempt runs 30 seconds later and the site is published
 
-### Requirement: Light-mode orange numbers and gold stars
-Light mode SHALL have one fill orange for buttons, bars and big numbers, at least 3:1 on page and card; small orange text SHALL use a darker orange with at least 4.5:1. Stars SHALL be gold with a darker gold outline of at least 3:1, also used for the today ring. Amber text SHALL keep 4.5:1. Dark mode colours SHALL NOT change.
+### Requirement: Light-mode orange numbers, stars and today ring
+Light mode SHALL have one fill orange for buttons, bars, big numbers and the app icon. Small orange text SHALL use a darker orange (4.5:1). Stars SHALL be gold with that darker orange as outline (3:1). The today ring SHALL be indigo (3:1). The listening colour and small waiting text SHALL be indigo (4.5:1). Dark mode SHALL NOT change.
 
 #### Scenario: Books count in light mode
 - **GIVEN** light mode
@@ -257,17 +257,26 @@ Light mode SHALL have one fill orange for buttons, bars and big numbers, at leas
 #### Scenario: Stars in light mode
 - **GIVEN** light mode and a rated book
 - **WHEN** the reader sees its stars
-- **THEN** the filled stars are bright gold with a darker gold outline and empty stars look as before
+- **THEN** the filled stars are bright gold with a burnt-orange outline and empty stars look as before
 
 #### Scenario: Today ring in light mode
 - **GIVEN** light mode and today not yet met
 - **WHEN** the reader sees the 7-day dots or the calendar
-- **THEN** today's ring is the gold outline colour, at least 3:1 on its background
+- **THEN** today's ring is indigo, at least 3:1 on its background
+
+#### Scenario: Listening in light mode
+- **GIVEN** light mode and audiobook minutes this month
+- **WHEN** the reader sees Reading vs listening
+- **THEN** the listening part of the bar and its key are indigo
+
+#### Scenario: App icon colour
+- **WHEN** the app is added to the home screen
+- **THEN** its icon background is the same orange as the Add book button in light mode
 
 #### Scenario: Dark mode unchanged
 - **GIVEN** dark mode
 - **WHEN** the reader opens any screen
-- **THEN** accent numbers, stars and the today ring have the colours they had before
+- **THEN** accent numbers, stars, the today ring and the listening colour have the colours they had before
 
 ### Requirement: Log button shadow
 The Log button in the tab bar SHALL cast a small neutral (black) shadow in both themes, not an accent-coloured glow, so nothing coloured hangs over the frosted bar.

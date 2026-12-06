@@ -517,8 +517,8 @@ After a pick with Paperback or E-book selected, when the result names a matched 
 - **THEN** no edition details are requested
 
 ### Requirement: Shelf lead lines up with its count
-The text beside the shelf's big count ("books this year" and the average) SHALL be centred vertically against the count.
+The text beside the shelf's big count ("books this year" and the average) SHALL sit on the count's baseline: its last line SHALL end level with the bottom of the number.
 
 #### Scenario: Lead alignment
 - **WHEN** the reader opens the Books tab with rated books this year
-- **THEN** the middle of the two text lines is level with the middle of the count
+- **THEN** the baseline of the last text line is level with the baseline of the count
