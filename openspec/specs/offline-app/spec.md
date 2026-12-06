@@ -247,7 +247,7 @@ A push to main that passed the checks SHALL deploy even when GitHub lists the up
 - **THEN** a second attempt runs 30 seconds later and the site is published
 
 ### Requirement: Light-mode orange numbers, stars and today ring
-Light mode SHALL have one fill orange for buttons, bars, big numbers and the app icon. Small orange text SHALL use a darker orange (4.5:1). Stars SHALL be gold with that darker orange as outline (3:1). The today ring SHALL be the star gold. The listening colour SHALL be the star gold. Small waiting text SHALL be a deep orange (4.5:1). No blue. Dark mode SHALL NOT change.
+Light mode SHALL have one fill orange for buttons, bars, big numbers and the app icon. Small orange text SHALL use a darker orange (4.5:1). Stars SHALL be gold with no outline. The today ring SHALL be the star gold. The listening colour SHALL be the star gold. Small waiting text SHALL be a deep orange (4.5:1). No blue. Dark mode SHALL NOT change.
 
 #### Scenario: Books count in light mode
 - **GIVEN** light mode
@@ -257,7 +257,7 @@ Light mode SHALL have one fill orange for buttons, bars, big numbers and the app
 #### Scenario: Stars in light mode
 - **GIVEN** light mode and a rated book
 - **WHEN** the reader sees its stars
-- **THEN** the filled stars are bright gold with a burnt-orange outline and empty stars look as before
+- **THEN** the filled stars are bright gold with no outline and empty stars look as before
 
 #### Scenario: Today ring in light mode
 - **GIVEN** light mode and today not yet met
