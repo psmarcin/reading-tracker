@@ -836,6 +836,15 @@ test('reading timer minutes and clock', () => {
   assert.equal(L.clockText(s, s + 12 * 60000 + 5000), '12:05');
   assert.equal(L.clockText(s, s + 3600000 + 61000), '1:01:01');
   assert.equal(L.clockText(s, s - 1000), '0:00');
+  // pause and resume: paused time does not count
+  const t = { bookId: 'b', start: s };
+  const p = L.pauseTimer(t, s + 10 * 60000);
+  assert.equal(L.timerEnd(p, s + 99 * 60000), s + 10 * 60000); // frozen while paused
+  assert.equal(L.pauseTimer(p, s + 20 * 60000), p); // pausing twice keeps the first pause
+  const r = L.resumeTimer(p, s + 40 * 60000);
+  assert.deepEqual(r, { bookId: 'b', start: s + 30 * 60000 });
+  assert.equal(L.timerMinutes(r.start, L.timerEnd(r, s + 45 * 60000)), 15); // 10 before + 5 after
+  assert.equal(L.resumeTimer(t, s + 5), t); // resume of a running timer changes nothing
 });
 
 test('sync code: 26 base32 characters in groups of four, 16 bytes, forgiving to parse', () => {

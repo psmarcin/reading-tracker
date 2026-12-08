@@ -103,6 +103,10 @@ export const prefillMinutes = (data, book, date, position) => {
 };
 
 // reading timer: whole minutes since the stored start, at least 1 (the clock is passed in)
+// pause: the timer stops at pausedAt; resume moves start forward by the paused span, so paused time never counts
+export const timerEnd = (t, now) => t.pausedAt ?? now;
+export const pauseTimer = (t, now) => (t.pausedAt == null ? { ...t, pausedAt: now } : t);
+export const resumeTimer = (t, now) => (t.pausedAt == null ? t : { bookId: t.bookId, start: t.start + Math.max(0, now - t.pausedAt) });
 export const timerMinutes = (start, now) => Math.max(1, Math.round((now - start) / 60000));
 // elapsed time as m:ss, or h:mm:ss from an hour
 export const clockText = (start, now) => {

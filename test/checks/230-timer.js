@@ -1,4 +1,4 @@
-import { L, ok, tick, W, open, txt, store, $$, sh, rc, click, today, yest, d2, v2, type, calc, openBook, setDay, save } from './helpers.js';
+import { L, ok, tick, W, open, txt, store, $, $$, sh, rc, click, go, today, yest, d2, v2, type, calc, openBook, setDay, save } from './helpers.js';
 
 export default async function () {
   { // reading timer
@@ -46,6 +46,33 @@ export default async function () {
     // Finished stops it
     await seedR({ bookId: 'R1', start: Date.now() - 5 * MIN }); await openBook('Timed'); await click('[data-act=log-finish]');
     ok('timer: Finished stops it', rc().open && !timerKey()); await click('[data-act=recap-cancel]');
+    // pause and resume: paused time does not count
+    await seedR({ bookId: 'R1', start: Date.now() - 10 * MIN - 5000 }); await openBook('Timed');
+    await click('[data-act=timer-pause]');
+    ok('timer: Pause stores pausedAt, shows Paused with Resume and Discard', Number.isFinite(timerKey().pausedAt) && sh().querySelector('.timer').textContent.includes('Paused') && !!sh().querySelector('[data-act=timer-resume]') && !sh().querySelector('[data-act=timer-pause]') && !!sh().querySelector('[data-act=timer-discard]'), JSON.stringify(timerKey()));
+    ok('timer: paused clock is frozen', await (async () => { const before = sh().querySelector('#elapsed').textContent; await tick(1300); return /^10:0\d$/.test(before) && sh().querySelector('#elapsed').textContent === before; })());
+    ok('timer: paused Minutes shows the frozen value', sh().querySelector('[name=minutes]').value === '10');
+    await click('[data-act=sheet-close]');
+    ok('timer: Home mark says paused with minutes', $$('button.book').find((b) => b.textContent.includes('Timed')).textContent.includes('Timer paused · 10 min') && !txt().includes('Timer running'));
+    await openBook('Other');
+    ok('timer: other book says paused', sh().textContent.includes('Timer paused on Timed book') && !sh().querySelector('[data-act=timer-start]'));
+    await click('[data-act=sheet-close]');
+    // paused 30 min ago after 10 min of reading, across a page load: Resume continues from 10
+    await seedR({ bookId: 'R1', start: Date.now() - 40 * MIN, pausedAt: Date.now() - 30 * MIN }); await openBook('Timed');
+    ok('timer: paused across a reload still shows 10', /^10:0\d$/.test(sh().querySelector('#elapsed').textContent), sh().querySelector('#elapsed').textContent);
+    await click('[data-act=timer-resume]');
+    ok('timer: Resume drops pausedAt and continues from the paused value', !('pausedAt' in timerKey()) && /^10:0\d$/.test(sh().querySelector('#elapsed').textContent) && !!sh().querySelector('[data-act=timer-pause]') && sh().querySelector('[name=minutes]').value === '10', JSON.stringify(timerKey()));
+    await click('[data-act=sheet-close]');
+    // Pause, Resume and Discard leave a half-filled Add form behind the window alone; Today's mark follows Discard
+    await seedR({ bookId: 'R1', start: Date.now() - 5 * MIN }); await go('#/add');
+    $('form[data-act=add]').elements.title.value = 'Half typed';
+    await click('[data-act=log-open]'); await click('[data-act=log-pick][data-id=R1]');
+    await click('[data-act=timer-pause]'); await click('[data-act=timer-resume]'); await click('[data-act=timer-discard]');
+    await click('[data-act=sheet-close]');
+    ok('timer: Pause, Resume and Discard keep the typed Add title', $('form[data-act=add]')?.elements.title.value === 'Half typed' && !timerKey());
+    await seedR({ bookId: 'R1', start: Date.now() - 5 * MIN }); await openBook('Timed');
+    await click('[data-act=timer-pause]'); await click('[data-act=timer-discard]'); await click('[data-act=sheet-close]');
+    ok('timer: Discard clears the Today mark', !txt().includes('Timer paused') && !txt().includes('Timer running'), txt());
     // stale: book gone or not reading, or damaged value
     await seedR({ bookId: 'GONE', start: Date.now() - 5 * MIN });
     ok('timer: a timer on a missing book is ignored and removed', !txt().includes('Timer running') && !timerKey());

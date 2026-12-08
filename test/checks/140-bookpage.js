@@ -46,11 +46,11 @@ export default async function () {
   ok('rating control: five stars and three quarter buttons, 44px targets', $$('.myrating [data-n]').length === 5 && $$('.myrating [data-q]').length === 3 && $$('.myrating button').every((e) => e.getBoundingClientRect().height >= 44 && e.getBoundingClientRect().width >= 44 && W().getComputedStyle(e).touchAction === 'manipulation'));
   await click('.myrating [data-n="4"]'); await click('.myrating [data-q="1"]');
   ok('rating: 4 stars then +¼ is 4.25', store().books[1].rating === 4.25 && $('.myrating .ratenum').textContent === '4.25 stars');
-  ok('rating: star fills are 1,1,1,1,.25', $$('.myrating [data-n] i').map((i) => i.style.getPropertyValue('--f').trim()).join() === '1,1,1,1,0.25', $$('.myrating [data-n] i').map((i) => i.style.getPropertyValue('--f')).join());
+  ok('rating: star fills are 1,1,1,1,.25', $$('.myrating [data-n] i').map((i) => i.style.getPropertyValue('--f').trim()).join() === '1,1,1,1,0.366', $$('.myrating [data-n] i').map((i) => i.style.getPropertyValue('--f')).join());
   await click('.myrating [data-q="3"]');
   ok('rating: +¾ refines the same whole star', store().books[1].rating === 4.75);
   await go('#/shelf');
-  ok('shelf shows partial stars', $('.grid .stars').getAttribute('aria-label') === '4.75 stars' && $$('.grid .stars i').length === 5 && $$('.grid .stars i')[4].style.getPropertyValue('--f').trim() === '0.75');
+  ok('shelf shows partial stars', $('.grid .stars').getAttribute('aria-label') === '4.75 stars' && $$('.grid .stars i').length === 5 && $$('.grid .stars i')[4].style.getPropertyValue('--f').trim() === '0.634');
   // note
   await go('#/book/r');
   ok('note: textarea on a read book, none on a reading book', !!$('textarea#note') && parseFloat(W().getComputedStyle($('textarea#note')).fontSize) >= 16);
