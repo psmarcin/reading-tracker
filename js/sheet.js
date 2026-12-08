@@ -37,11 +37,13 @@ function timerRow(b) {
     ? html`<button type="button" class="quiet" data-act="timer-resume" aria-label="Resume timer">Resume</button>`
     : html`<button type="button" class="quiet" data-act="timer-pause" aria-label="Pause timer">Pause</button>`}<button type="button" class="quiet" data-act="timer-discard">Discard</button></div>`;
 }
-export function timerStart() { const b = find(sheet.id); if (b && !liveTimer()) { startTimer(b.id); renderSheet(); } }
-const timerSet = (f) => { const t = liveTimer(); if (t) { putTimer(f(t, Date.now())); render(); renderSheet(); } }; // render: the Today row mark follows
+// the Today row mark follows the timer
+const timerChanged = () => { const [, route = ''] = location.hash.split('/'); if (route === '') render(); renderSheet(); };
+export function timerStart() { const b = find(sheet.id); if (b && !liveTimer()) { startTimer(b.id); timerChanged(); } }
+const timerSet = (f) => { const t = liveTimer(); if (t) { putTimer(f(t, Date.now())); timerChanged(); } };
 export const timerPause = () => timerSet(L.pauseTimer);
 export const timerResume = () => timerSet(L.resumeTimer);
-export function timerDiscard() { clearTimer(); renderSheet(); }
+export function timerDiscard() { clearTimer(); timerChanged(); }
 const stopTimerOf = (b) => { if (liveTimer()?.bookId === b.id) clearTimer(); };
 function tickTimer() {
   const t = liveTimer(), b = find(sheet.id), el = logForm.querySelector('#elapsed');

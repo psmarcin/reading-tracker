@@ -1,4 +1,4 @@
-import { L, ok, tick, W, open, txt, store, $$, sh, rc, click, today, yest, d2, v2, type, calc, openBook, setDay, save } from './helpers.js';
+import { L, ok, tick, W, open, txt, store, $, $$, sh, rc, click, go, today, yest, d2, v2, type, calc, openBook, setDay, save } from './helpers.js';
 
 export default async function () {
   { // reading timer
@@ -63,6 +63,16 @@ export default async function () {
     await click('[data-act=timer-resume]');
     ok('timer: Resume drops pausedAt and continues from the paused value', !('pausedAt' in timerKey()) && /^10:0\d$/.test(sh().querySelector('#elapsed').textContent) && !!sh().querySelector('[data-act=timer-pause]') && sh().querySelector('[name=minutes]').value === '10', JSON.stringify(timerKey()));
     await click('[data-act=sheet-close]');
+    // Pause, Resume and Discard leave a half-filled Add form behind the window alone; Today's mark follows Discard
+    await seedR({ bookId: 'R1', start: Date.now() - 5 * MIN }); await go('#/add');
+    $('form[data-act=add]').elements.title.value = 'Half typed';
+    await click('[data-act=log-open]'); await click('[data-act=log-pick][data-id=R1]');
+    await click('[data-act=timer-pause]'); await click('[data-act=timer-resume]'); await click('[data-act=timer-discard]');
+    await click('[data-act=sheet-close]');
+    ok('timer: Pause, Resume and Discard keep the typed Add title', $('form[data-act=add]')?.elements.title.value === 'Half typed' && !timerKey());
+    await seedR({ bookId: 'R1', start: Date.now() - 5 * MIN }); await openBook('Timed');
+    await click('[data-act=timer-pause]'); await click('[data-act=timer-discard]'); await click('[data-act=sheet-close]');
+    ok('timer: Discard clears the Today mark', !txt().includes('Timer paused') && !txt().includes('Timer running'), txt());
     // stale: book gone or not reading, or damaged value
     await seedR({ bookId: 'GONE', start: Date.now() - 5 * MIN });
     ok('timer: a timer on a missing book is ignored and removed', !txt().includes('Timer running') && !timerKey());
