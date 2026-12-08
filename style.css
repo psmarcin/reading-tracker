@@ -245,6 +245,7 @@ dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden
 .timer button { min-height: 2.75rem; }
 .timer-other { margin: 0; padding: .6rem .8rem; border-radius: .9rem; background: var(--card2); color: var(--text); font-size: .9rem; overflow-wrap: anywhere; }
 .card small.timer-mark { display: block; color: var(--accent-ink); font-weight: 700; }
+.timer.paused b, .card small.timer-mark.paused { color: var(--muted); }
 .calc { margin: 0; min-height: 1.4rem; font-weight: 700; color: var(--ok); }
 .actions { display: grid; gap: .3rem; }
 .sheet .actions button { min-height: 3.3rem; font-size: 1.05rem; font-weight: 800; border-radius: 1.1rem; }

@@ -36,7 +36,10 @@ export const cover = (b, size = '') => L.coverSrc(b, covers)
   ? html`<span class="cover photo ${size}" aria-hidden="true"><img src="${L.coverSrc(b, covers)}" alt=""></span>`
   : html`<span class="cover ${size}" style="--c: ${L.coverColor(b.title)}" aria-hidden="true"><span>${b.title}</span></span>`;
 // quarter-star rating (book-page-v2): each star is filled from --f (0..1) by a CSS gradient, so 4.25 shows four and a quarter
-const fill = (rating, i) => Math.max(0, Math.min(1, (rating || 0) - (i - 1)));
+// a quarter cut by width shows far less (¼ ≈ 8 % of the star) or more (¾ ≈ 92 %), so quarters cut where that share of the area lies
+// ponytail: measured on the SF ★ glyph iOS draws (% of the glyph box); other fonts differ by about 2 %, an SVG star would be exact
+const AREA = { 0.25: 0.366, 0.5: 0.5, 0.75: 0.634 };
+const fill = (rating, i) => { const f = Math.max(0, Math.min(1, (rating || 0) - (i - 1))); return AREA[f] ?? f; };
 const stars = (rating) => [1, 2, 3, 4, 5].map((i) => html`<i class="${fill(rating, i) > 0 ? 'fl' : ''}" style="--f: ${fill(rating, i)}">★</i>`);
 export const starDisplay = (rating) => html`<span class="stars qs" role="img" aria-label="${rating ? plural(rating, 'star') : 'Not rated'}">${stars(rating)}</span>`;
 export const starLine = starDisplay;

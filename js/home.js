@@ -7,7 +7,7 @@ const RING = 2 * Math.PI * 40; // circumference of the goal ring (r = 40)
 
 // Reading now: one row per reading book (most recently logged first); a tap opens that book's log window
 function readingRows(books, t) {
-  const running = liveTimer()?.bookId;
+  const timer = liveTimer(), running = timer?.bookId;
   const rows = books.map((b) => {
     const audio = b.format === 'audio', pos = L.currentPage(data, b), left = b.totalPages - pos, est = L.estimatedFinish(data, b, t), p = L.paceNeeded(data, b, t);
     const loggedToday = L.entriesOf(data, b.id).some((e) => e.date === t);
@@ -21,7 +21,9 @@ function readingRows(books, t) {
         <span class="pos">${audio ? hm(pos) + ' of ' + hm(b.totalPages) : 'p. ' + pos + ' of ' + b.totalPages}</span>
         ${status && html`<span class="status">${status}</span>`}
         <small class="est">${audio ? hm(left) : left} left${est && html` · <span class="nw">about ${plural(est.days, 'day')}</span>`}</small>
-        ${b.id === running && html`<small class="timer-mark"><span aria-hidden="true">⏱</span> Timer running</small>`}</span>
+        ${b.id === running && (timer.pausedAt != null
+          ? html`<small class="timer-mark paused"><span aria-hidden="true">⏸</span> Timer paused · ${L.timerMinutes(timer.start, timer.pausedAt)} min</small>`
+          : html`<small class="timer-mark"><span aria-hidden="true">⏱</span> Timer running</small>`)}</span>
       <span class="chev" aria-hidden="true">›</span></button>`;
   });
   return html`<h2 class="label sect">Reading now</h2><div class="reading">${rows}</div>`;

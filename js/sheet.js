@@ -1,5 +1,5 @@
 import * as L from './logic.js';
-import { data, save, setData, liveTimer, startTimer, clearTimer } from './store.js';
+import { data, save, setData, liveTimer, startTimer, clearTimer, putTimer } from './store.js';
 import { today, yesterday, html, fmt, dayName, plural, int, hm, find, clone, cover, showToast, render, view, whenBlurred } from './ui.js';
 import { celebrate, openRecap, dlgRecap } from './recap.js';
 
@@ -23,7 +23,7 @@ const minutesText = (b) => {
   if (isAudio(b)) return ''; // audiobooks have no Minutes field: listening time is the position change
   if (sheet.touched) return sheet.minutes;
   const t = liveTimer();
-  return t?.bookId === b.id ? String(L.timerMinutes(t.start, Date.now())) : String(L.prefillMinutes(data, b, sheet.date, typed(b)) ?? '');
+  return t?.bookId === b.id ? String(L.timerMinutes(t.start, L.timerEnd(t, Date.now()))) : String(L.prefillMinutes(data, b, sheet.date, typed(b)) ?? '');
 };
 let ticker = 0; // 1 s clock while the window shows a running timer; no re-render, so the keyboard stays up
 const stopTicker = () => { clearInterval(ticker); ticker = 0; };
@@ -31,15 +31,21 @@ function timerRow(b) {
   const t = liveTimer();
   if (isAudio(b)) return '';
   if (!t) return b.status === 'reading' ? html`<button type="button" class="quiet timer-start" data-act="timer-start">Start timer</button>` : '';
-  if (t.bookId !== b.id) return html`<p class="timer-other">Timer running on <b>${find(t.bookId).title}</b></p>`;
-  return html`<div class="timer"><b class="num" id="elapsed" role="timer">${L.clockText(t.start, Date.now())}</b><span>Timer running</span><button type="button" class="quiet" data-act="timer-discard">Discard</button></div>`;
+  const paused = t.pausedAt != null;
+  if (t.bookId !== b.id) return html`<p class="timer-other">Timer ${paused ? 'paused' : 'running'} on <b>${find(t.bookId).title}</b></p>`;
+  return html`<div class="timer${paused ? ' paused' : ''}"><b class="num" id="elapsed" role="timer">${L.clockText(t.start, L.timerEnd(t, Date.now()))}</b><span>${paused ? 'Paused' : 'Timer running'}</span>${paused
+    ? html`<button type="button" class="quiet" data-act="timer-resume" aria-label="Resume timer">Resume</button>`
+    : html`<button type="button" class="quiet" data-act="timer-pause" aria-label="Pause timer">Pause</button>`}<button type="button" class="quiet" data-act="timer-discard">Discard</button></div>`;
 }
 export function timerStart() { const b = find(sheet.id); if (b && !liveTimer()) { startTimer(b.id); renderSheet(); } }
+const timerSet = (f) => { const t = liveTimer(); if (t) { putTimer(f(t, Date.now())); render(); renderSheet(); } }; // render: the Today row mark follows
+export const timerPause = () => timerSet(L.pauseTimer);
+export const timerResume = () => timerSet(L.resumeTimer);
 export function timerDiscard() { clearTimer(); renderSheet(); }
 const stopTimerOf = (b) => { if (liveTimer()?.bookId === b.id) clearTimer(); };
 function tickTimer() {
   const t = liveTimer(), b = find(sheet.id), el = logForm.querySelector('#elapsed');
-  if (!dlgLog.open || !t || t.bookId !== b?.id || !el) { stopTicker(); return; }
+  if (!dlgLog.open || !t || t.pausedAt != null || t.bookId !== b?.id || !el) { stopTicker(); return; }
   el.textContent = L.clockText(t.start, Date.now());
   updateCalc();
 }
@@ -119,7 +125,8 @@ function renderSheet() {
     <p class="msg" role="alert">${sheet.error}</p>
     <div class="actions"><button class="save">Save</button><button type="button" class="quiet" data-act="log-finish">Finished this book</button></div>`;
   updateCalc();
-  if (liveTimer()?.bookId === b.id) ticker = setInterval(tickTimer, 1000);
+  const lt = liveTimer();
+  if (lt?.bookId === b.id && lt.pausedAt == null) ticker = setInterval(tickTimer, 1000);
 }
 
 // a book with a Finish by target: today's progress against the daily need, previewing what the typed position adds
@@ -304,6 +311,8 @@ export const actions = {
   nudge(el) { if (byPointer) byPointer = false; else nudge(Number(el.dataset.d)); }, // a click without a press is the keyboard
   'log-finish': finishSheet,
   'timer-start': timerStart,
+  'timer-pause': timerPause,
+  'timer-resume': timerResume,
   'timer-discard': timerDiscard,
 };
 export const submits = { 'log-save': saveSheet };

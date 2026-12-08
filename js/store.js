@@ -54,15 +54,16 @@ export const save = () => {
 // live binding: other modules read `data` and replace it through setData
 export const setData = (next) => { data = next; };
 
-// reading timer: {bookId, start} (epoch ms) in its own key, outside the blob (exports and imports never carry it)
+// reading timer: {bookId, start, pausedAt?} (epoch ms) in its own key, outside the blob (exports and imports never carry it)
 export const TIMER = KEY + '-timer';
 export function timer() {
   try {
     const t = JSON.parse(localStorage.getItem(TIMER));
-    return t && typeof t.bookId === 'string' && Number.isFinite(t.start) ? t : null;
+    return t && typeof t.bookId === 'string' && Number.isFinite(t.start) && (t.pausedAt == null || Number.isFinite(t.pausedAt)) ? t : null;
   } catch { return null; }
 }
 export const startTimer = (bookId) => { try { localStorage.setItem(TIMER, JSON.stringify({ bookId, start: Date.now() })); } catch { /* ponytail: no storage, no timer */ } };
+export const putTimer = (t) => { try { localStorage.setItem(TIMER, JSON.stringify(t)); } catch { /* ponytail: no storage, no pause */ } };
 export const clearTimer = () => { try { localStorage.removeItem(TIMER); } catch { /* nothing to clear */ } };
 // the timer, unless its book is gone or no longer being read: that one is removed
 export function liveTimer() {
