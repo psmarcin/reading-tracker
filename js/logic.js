@@ -560,6 +560,12 @@ export const rateStep = (rating, n, q = 0) => {
 
 // Started: the reader's override, else the first logged day
 export const startedOf = (data, book) => book.startedOn ?? entriesOf(data, book.id)[0]?.date ?? null;
+// finish card figures for a finished book: amount read (pages, or minutes for audiobooks), days from start to finish
+// (both counted), and how many books were finished in the year of its finish date
+export const finishSummary = (data, book) => {
+  const start = startedOf(data, book), end = book.finishedOn, year = end.slice(0, 4);
+  return { amount: book.totalPages - (book.startPage || 0), days: start && start <= end ? diffDays(start, end) + 1 : 1, year, count: booksFinishedIn(data, year) };
+};
 
 // error text, or null; an empty value clears the override
 export const validateStarted = (data, book, on, today) => {
