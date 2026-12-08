@@ -48,3 +48,5 @@ export const save = async () => { sh().querySelector('form').requestSubmit(); aw
 export const dlg = (id) => D().getElementById(id);
 export const imp = async (text) => { const dt = new DataTransfer(); dt.items.add(new File([text], 'x.json')); const i = $('[data-act=import]'); $('#backup-msg').textContent = ''; i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); for (let n = 0; n < 50 && !$('#backup-msg').textContent; n++) await tick(20); };
 export const seed = (books, entries, settings) => { const d = v2(books, entries); if (settings) d.settings = { ...d.settings, ...settings }; localStorage.setItem('reading-tracker', JSON.stringify(d)); return open('#/'); };
+// a colour token as #rrggbb, resolved where the app uses it (role tokens are light-dark() and follow the look)
+export const tokHex = (name) => { const p = D().createElement('i'); p.style.color = 'var(' + name + ')'; D().body.append(p); const c = W().getComputedStyle(p).color; p.remove(); return '#' + c.match(/\d+(\.\d+)?/g).slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join(''); };

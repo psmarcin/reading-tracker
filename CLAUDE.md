@@ -13,6 +13,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
   pure functions in `logic.js`. Nothing derived is stored.
 - Prefer native platform features. Mark deliberate shortcuts with a `ponytail:` comment.
 - Text contrast at least 4.5:1 in both light and dark (Pulse palette, tokens at the top of `style.css`).
+- Colours: every literal colour is declared once, in the palette block at the top of `style.css`; rules use role tokens, each `light-dark(<light>, <dark>)` (so `data-theme` only sets `color-scheme`; needs Safari 17.5+). JS reads palette entries by name, never a literal. `test/files.test.js` fails on a colour literal anywhere else.
 
 ## Layout
 

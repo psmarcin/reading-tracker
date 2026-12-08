@@ -1,29 +1,47 @@
-/* Pulse: the week is the hero. Navy + coral at night, white + coral by day. */
+/* Pulse: the week is the hero. Navy + coral at night, white + coral by day.
+   Colours (colour-tokens): every literal colour is in the palette below, once. Everything else uses a role token;
+   a role is light-dark(<light>, <dark>), so one list serves both looks and data-theme only sets color-scheme.
+   test/files.test.js fails on a colour literal anywhere else in the app. */
 :root {
   color-scheme: light dark;
-  --bg: #ffffff; --card: #f3f4f8; --card2: #e9ecf4; --text: #121826; --muted: #596275; --line: #dfe3ec;
+  /* palette */
+  --white: #ffffff; --black: #000000;
+  --gray-50: #f3f4f8; --gray-100: #e9ecf4; --gray-200: #dfe3ec; --slate-600: #596275; --ink-900: #121826;
+  --navy-950: #0d1322; --navy-900: #161e33; --navy-800: #1d2742; --navy-700: #283351; --mist-400: #9ba4ba; --mist-100: #eef1f8;
+  --orange-400: #ff7a59; --orange-500: #e8622c; --orange-600: #c2410c; --orange-650: #b93d0b; --orange-800: #9a3412; --peach-300: #ffb199; --brown-950: #1c0c06;
+  --gold-300: #ffc463; --gold-500: #f5b301;
+  --green-300: #5fd3a1; --green-700: #167a42; --red-300: #ff8a80; --red-700: #b42318;
+
+  /* roles: light, dark */
+  --bg: light-dark(var(--white), var(--navy-950));
+  --card: light-dark(var(--gray-50), var(--navy-900));
+  --card2: light-dark(var(--gray-100), var(--navy-800));
+  --text: light-dark(var(--ink-900), var(--mist-100));
+  --muted: light-dark(var(--slate-600), var(--mist-400));
+  --line: light-dark(var(--gray-200), var(--navy-700));
   /* --accent is the one fill orange: buttons (dark --accent-text on it), bars and big numbers (3:1 on page and card); --accent-ink is orange used as small text or a thin line (4.5:1) */
-  /* --star fills stars and is the listening colour; stars have no outline (the reader asked); --today-ring rings today (the star gold, as in dark; the reader chose it over a 3:1 amber); --today is small "waiting" text (4.5:1) */
-  --accent: #e8622c; --accent-text: #1c0c06; --accent-ink: #c2410c; --band-ink: #9a3412; --star: #f5b301; --today-ring: #f5b301; --today: #b93d0b; --ok: #167a42; --bad: #b42318;
-  --toast-link: #ffb199;
-  --shadow: 0 10px 30px rgb(18 24 38 / .12);
+  --accent: light-dark(var(--orange-500), var(--orange-400));
+  --accent-text: var(--brown-950);
+  --accent-ink: light-dark(var(--orange-600), var(--orange-400));
+  --band-ink: light-dark(var(--orange-800), var(--orange-400));
+  /* --star fills stars and is the listening colour (no outline, the reader asked); --today-ring rings today (the reader's pick over a 3:1 amber); --today is small "waiting" text (4.5:1) */
+  --star: light-dark(var(--gold-500), var(--gold-300));
+  --today-ring: var(--star);
+  --today: light-dark(var(--orange-650), var(--gold-300));
+  --ok: light-dark(var(--green-700), var(--green-300));
+  --bad: light-dark(var(--red-700), var(--red-300));
+  --toast-link: light-dark(var(--peach-300), var(--orange-600)); /* the toast is inverted: dark in light mode */
+  --shadow-ink: light-dark(color-mix(in srgb, var(--ink-900) 12%, transparent), color-mix(in srgb, var(--black) 40%, transparent));
+  --shadow: 0 10px 30px var(--shadow-ink);
+  --lift: color-mix(in srgb, var(--black) 30%, transparent); /* Log button shadow */
+  --scrim: color-mix(in srgb, var(--navy-950) 60%, transparent); /* behind dialogs */
+  --cover-shade: color-mix(in srgb, var(--black) 25%, transparent); --cover-shade-soft: color-mix(in srgb, var(--black) 14%, transparent);
+  --cover-ink: color-mix(in srgb, var(--white) 93%, transparent); /* title on a generated cover */
   --num: -apple-system, "SF Pro Display", system-ui, sans-serif;
 }
 /* the reader's Theme setting: no data-theme on <html> means System */
 :root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] {
-  color-scheme: dark;
-  --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
-  --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --band-ink: #ff7a59; --star: #ffc463; --today-ring: #ffc463; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
-  --shadow: 0 10px 30px rgb(0 0 0 / .4);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) {
-    --bg: #0d1322; --card: #161e33; --card2: #1d2742; --text: #eef1f8; --muted: #9ba4ba; --line: #283351;
-    --accent: #ff7a59; --accent-text: #1c0c06; --accent-ink: #ff7a59; --band-ink: #ff7a59; --star: #ffc463; --today-ring: #ffc463; --today: #ffc463; --ok: #5fd3a1; --bad: #ff8a80; --toast-link: #c2410c;
-    --shadow: 0 10px 30px rgb(0 0 0 / .4);
-  }
-}
+:root[data-theme=dark] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 /* no double-tap zoom on fast repeated taps (steppers); pinch zoom still works */
@@ -71,8 +89,8 @@ input { background: var(--card2); color: var(--text); padding: 0 .9rem; width: 1
 
 /* generated cover */
 .cover { --w: 2.2rem; flex: none; width: var(--w); aspect-ratio: 2 / 3; border-radius: calc(var(--w) / 14 + 2px); overflow: hidden; display: flex; padding: calc(var(--w) / 9);
-  background: linear-gradient(90deg, rgb(0 0 0 / .25), transparent 12%), var(--c); box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 6px 14px rgb(0 0 0 / .14); }
-.cover span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-width: 0; color: rgb(255 255 255 / .93); font: 600 calc(var(--w) / 8 + 1px)/1.15 ui-serif, Georgia, serif; }
+  background: linear-gradient(90deg, var(--cover-shade), transparent 12%), var(--c); box-shadow: 0 1px 2px var(--cover-shade), 0 6px 14px var(--cover-shade-soft); }
+.cover span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-width: 0; color: var(--cover-ink); font: 600 calc(var(--w) / 8 + 1px)/1.15 ui-serif, Georgia, serif; }
 .cover.s { --w: 2rem; } .cover.s span { display: none; }
 .cover.m { --w: 4.5rem; } .cover.l { --w: 10rem; } .cover.xl { --w: 11rem; }
 
@@ -167,7 +185,7 @@ nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(
 nav a { display: flex; flex-direction: column; align-items: center; gap: .1rem; min-height: 2.9rem; justify-content: center; font-size: .7rem; font-weight: 600; color: var(--muted); }
 nav a[aria-current] { color: var(--text); }
 nav svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-nav .fab { width: 3.6rem; height: 3.6rem; margin: -1.6rem auto 0; border-radius: 1.25rem; padding: 0; box-shadow: 0 4px 12px rgb(0 0 0 / .3); }
+nav .fab { width: 3.6rem; height: 3.6rem; margin: -1.6rem auto 0; border-radius: 1.25rem; padding: 0; box-shadow: 0 4px 12px var(--lift); }
 nav .fab svg { stroke-width: 2.4; width: 1.6rem; height: 1.6rem; }
 
 /* settings (home-and-settings) */
@@ -187,7 +205,7 @@ html.locked { overflow: hidden; }
 
 /* dialogs */
 dialog { border: 0; padding: 0; color: var(--text); background: var(--card); }
-dialog::backdrop { background: rgb(5 8 16 / .55); }
+dialog::backdrop { background: var(--scrim); }
 /* --kb is set by sheet.js while the keyboard is up: the sheet sits above it */
 dialog.sheet { margin: auto auto var(--kb, 0px); width: 100%; overflow-x: hidden; max-width: 34rem; max-height: min(calc(90vh - var(--kb, 0px)), calc(var(--vvh, 100vh) - 1rem)); overscroll-behavior: contain; border-radius: 1.8rem 1.8rem 0 0; overflow: auto; }
 .sheet form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: .6rem 1rem calc(env(safe-area-inset-bottom) + 1rem); }
