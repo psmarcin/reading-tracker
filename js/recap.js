@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { today, html, find, clone, cover, rateControl, render, showToast, view } from './ui.js';
+import { today, html, find, clone, cover, rateControl, render, showToast, view, hm, plural, starDisplay } from './ui.js';
 
 // --- milestone card: one at a time, only when newly reached ---
 
@@ -41,10 +41,43 @@ export function celebrate(key) {
 
 dlgMile.addEventListener('click', () => dlgMile.close()); // tap anywhere on the card
 
+// finish card: confetti, the cover, Congratulations, what it took, and the year's count; a milestone crossed with the
+// finish (today's goal, a streak, pages, the 10th book) is one more line here, so finishing shows one card
+const milestoneLine = (key) => {
+  if (!key) return '';
+  const [kind, ...rest] = key.split(':'), n = Number(rest.at(-1));
+  if (kind === 'day') { const s = L.currentStreak(L.dayProgress(data), today()).count; return "Today's goal reached · " + (s === 1 ? '1 day streak' : s + ' days in a row'); }
+  if (kind === 'books') return MILESTONE_TEXT.books(n)[2];
+  const [big, unit] = MILESTONE_TEXT[kind](n);
+  return 'Milestone: ' + big + ' ' + unit;
+};
+function celebrateFinish(id, key) {
+  const b = find(id);
+  if (!b || b.status !== 'finished') return celebrate(key);
+  const s = L.finishSummary(data, b), y = s.year === today().slice(0, 4) ? 'this year' : 'in ' + s.year;
+  const amount = b.format === 'audio' ? hm(s.amount) + ' listened' : plural(s.amount, 'page');
+  dlgMile.setAttribute('aria-label', 'Book finished');
+  dlgMile.innerHTML = html`<div class="finished"><span class="confetti burst" aria-hidden="true">${Array.from({ length: 44 }, () => html`<b style="--x:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 1.4).toFixed(2)}s;--t:${(2.2 + Math.random() * 1.8).toFixed(2)}s;--dx:${((Math.random() - 0.5) * 9).toFixed(1)}rem"></b>`)}</span>
+    ${cover(b, 'l')}<h2 class="pop">Congratulations!</h2>
+    <p class="fwho">You finished <b>${b.title}</b></p>
+    <p class="muted">${amount} in ${plural(s.days, 'day')}</p>
+    ${b.rating ? starDisplay(b.rating) : ''}
+    <p class="fcount"><b class="num">${s.count}</b> ${s.count === 1 ? 'book' : 'books'} ${y}</p>
+    ${milestoneLine(key) ? html`<p class="muted fmile">${milestoneLine(key)}</p>` : ''}
+    <div class="recap-actions"><button type="button" data-act="milestone-close">Tap to continue</button></div></div>`;
+  dlgMile.showModal();
+  dlgMile.focus(); // the card itself, so no ring on its button
+}
+
 // --- finish sheet: rating, note and date on one bottom sheet ---
 
 export const dlgRecap = document.getElementById('recap');
-dlgRecap.addEventListener('close', () => { dlgRecap.style.removeProperty('--kb'); dlgRecap.style.removeProperty('--vvh'); const k = view.recapPending; view.recapPending = null; if (k) setTimeout(() => celebrate(k), 50); });
+let finishedId = ''; // set by Done: the finish card shows when the sheet has closed
+dlgRecap.addEventListener('close', () => {
+  dlgRecap.style.removeProperty('--kb'); dlgRecap.style.removeProperty('--vvh');
+  const k = view.recapPending, f = finishedId; view.recapPending = null; finishedId = '';
+  if (f) setTimeout(() => celebrateFinish(f, k), 50); else if (k) setTimeout(() => celebrate(k), 50);
+});
 dlgRecap.addEventListener('click', (e) => { if (e.target === dlgRecap) dlgRecap.close(); }); // tap on the backdrop means Not finished yet
 export const recap = { id: '', date: '', rating: null, note: '' };
 
@@ -88,6 +121,7 @@ export const actions = {
     // queue before closing: the sheet's close handler shows whatever is pending
     const reached = L.crossed(ms, L.milestones(data, today()));
     if (reached && (!view.recapPending || view.recapPending.startsWith('pages') || reached.startsWith('books') || (reached.startsWith('day') && !view.recapPending.startsWith('books')))) view.recapPending = reached;
+    finishedId = b.id;
     dlgRecap.close();
     render();
     showToast('Added to Books · ' + b.title, before);

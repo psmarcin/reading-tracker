@@ -1062,3 +1062,12 @@ test('lookupHits prefers the matched edition; editionPages reads its page count'
   assert.equal(L.editionPages({ number_of_pages: 408 }), 408);
   for (const bad of [null, {}, { number_of_pages: 0 }, { number_of_pages: '408' }]) assert.equal(L.editionPages(bad), null);
 });
+
+test('finishSummary: amount, days start to finish, books that year', () => {
+  const b = { id: 'a', title: 'A', author: '', format: 'paper', totalPages: 320, startPage: 20, status: 'finished', startedOn: '2026-11-01', finishedOn: '2026-11-18', statusLog: [], createdOn: '2026-11-01' };
+  const other = { ...b, id: 'b', finishedOn: '2026-03-02' }, old = { ...b, id: 'c', finishedOn: '2025-12-30' };
+  const s = L.finishSummary({ books: [b, other, old], entries: [] }, b);
+  assert.deepEqual(s, { amount: 300, days: 18, year: '2026', count: 2 });
+  assert.equal(L.finishSummary({ books: [{ ...b, startedOn: null }], entries: [] }, { ...b, startedOn: null }).days, 1); // no start known
+  assert.equal(L.finishSummary({ books: [b], entries: [] }, { ...b, startedOn: '2026-11-18' }).days, 1); // same day
+});
