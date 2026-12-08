@@ -9,7 +9,8 @@ const root = new URL('..', import.meta.url).pathname;
 const out = root + 'icons/splash/';
 // [css width, css height, pixel ratio]; index.html carries one link per entry and look
 export const SIZES = [[375, 667, 2], [375, 812, 3], [414, 896, 2], [414, 896, 3], [390, 844, 3], [428, 926, 3], [393, 852, 3], [430, 932, 3], [402, 874, 3], [440, 956, 3], [420, 912, 3]];
-const BG = { light: '#ffffff', dark: '#0d1322' }; // the app's --bg
+const pal = (n) => readFileSync(root + 'style.css', 'utf8').match(new RegExp('--' + n + ': (#[0-9a-f]{6})'))[1];
+const BG = { light: pal('white'), dark: pal('navy-950') }; // the palette entries --bg uses
 const icon = 'data:image/svg+xml;base64,' + readFileSync(root + 'icons/icon.svg').toString('base64');
 
 mkdirSync(out, { recursive: true });

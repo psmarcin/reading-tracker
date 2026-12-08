@@ -1,4 +1,4 @@
-import { L, ok, tick, D, W, open, $, $$, v2 } from './helpers.js';
+import { L, ok, tick, D, W, open, $, $$, v2, tokHex } from './helpers.js';
 
 // --- light-colours: big accent number, gold stars with no outline, gold today ring and listening colour in light mode (warm-today); dark unchanged ---
 export default async function () {
@@ -7,7 +7,7 @@ export default async function () {
   const rgb = (h) => 'rgb(' + [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ') + ')';
   const hex = (rgb) => '#' + rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join('');
   const cs = (el) => D().defaultView.getComputedStyle(el);
-  const tok = (name) => cs(D().documentElement).getPropertyValue(name).trim();
+  const tok = tokHex, raw = (name) => cs(D().documentElement).getPropertyValue(name).trim();
   const theme = (t) => D().documentElement.setAttribute('data-theme', t);
   const today = L.localDate(new Date()), yest = L.addDays(today, -1), year = today.slice(0, 4);
   const bk = (id, extra = {}) => ({ id, title: 'Book ' + id, author: 'A. Writer', totalPages: 300, createdOn: L.addDays(today, -400), ...extra });

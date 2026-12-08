@@ -60,10 +60,10 @@ export default async function () {
   // Log button: neutral shadow, no accent halo
   await put([bk('r')], [], '#/');
   const sh = W().getComputedStyle($('nav .fab')).boxShadow;
-  ok('log button: shadow is neutral black, not the accent', /rgba?\(0, 0, 0/.test(sh) && !/rgb\(2[0-9]{2}, 1[0-9]{2}/.test(sh), sh);
+  ok('log button: shadow is neutral black, not the accent', /rgba?\(0, 0, 0|color\(srgb 0 0 0 /.test(sh) && !/rgb\(2[0-9]{2}, 1[0-9]{2}/.test(sh), sh);
   for (const t of ['light', 'dark']) {
     D().documentElement.setAttribute('data-theme', t);
-    ok('log button: ' + t + ' shadow neutral', /rgba?\(0, 0, 0/.test(W().getComputedStyle($('nav .fab')).boxShadow));
+    ok('log button: ' + t + ' shadow neutral', /rgba?\(0, 0, 0|color\(srgb 0 0 0 /.test(W().getComputedStyle($('nav .fab')).boxShadow));
   }
 
   // shelf summary: count and average only (reading figures live on the Yearly page)

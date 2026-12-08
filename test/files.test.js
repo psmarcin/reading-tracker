@@ -35,3 +35,30 @@ test('the deploy step copies every top-level path the app needs', () => {
   const missing = [...needed].filter((p) => !copied.has(p));
   assert.deepEqual(missing, [], 'deploy cp line is missing: ' + missing.join(', '));
 });
+
+// colour-tokens: a colour is declared once, in the palette at the top of style.css; everything else uses tokens
+const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|lab|lch)\(/;
+const palette = Object.fromEntries([...read('style.css').matchAll(/--([a-z0-9-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]));
+
+test('style.css declares colour literals only in its palette', () => {
+  const css = read('style.css'), start = css.indexOf('/* palette */'), end = css.indexOf('/* roles: light, dark */');
+  assert.ok(start > 0 && end > start, 'palette block markers');
+  const outside = (css.slice(0, start) + css.slice(end)).split('\n').filter((l) => COLOUR.test(l.replace(/\/\*.*?\*\//g, '')));
+  assert.deepEqual(outside, []);
+  const values = Object.values(palette);
+  assert.equal(new Set(values).size, values.length, 'each palette colour once');
+});
+
+test('app scripts declare no colours (generated cover colours excepted)', () => {
+  const bad = list('js').filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).flatMap((f) => read('js/' + f).split('\n')
+    .filter((l) => COLOUR.test(l) && !l.startsWith('const COVERS = ')).map((l) => f + ': ' + l.trim()));
+  assert.deepEqual(bad, []);
+});
+
+test('index.html and the manifest use palette colours', () => {
+  const vals = new Set(Object.values(palette));
+  const metas = [...read('index.html').matchAll(/name="theme-color" content="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+  const man = JSON.parse(read('manifest.webmanifest'));
+  for (const c of [...metas, man.background_color, man.theme_color]) assert.ok(vals.has(c), c + ' is not in the palette');
+  assert.deepEqual(metas, [palette.white, palette['navy-950']]);
+});

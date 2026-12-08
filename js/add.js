@@ -77,7 +77,7 @@ const shrink = (file) => new Promise((done, fail) => {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); // JPEG has no transparency
+    g.fillStyle = 'white'; g.fillRect(0, 0, w, h); // JPEG has no transparency (image data, not a UI colour)
     g.drawImage(img, 0, 0, w, h);
     URL.revokeObjectURL(url);
     done(c.toDataURL('image/jpeg', 0.7));

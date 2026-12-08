@@ -17,7 +17,7 @@ const field = (name, label, value, aria = label) => html`<div class="set"><label
     <button type="button" class="quiet" data-act="step" data-field="${name}" data-d="1" aria-label="More: ${aria}">+</button></div></div>`;
 
 const THEME_NAMES = { system: 'System', light: 'Light', dark: 'Dark' };
-const BAR = { light: '#ffffff', dark: '#0d1322' }; // theme-color per look; matches --bg
+const BAR = { light: '--white', dark: '--navy-950' }; // theme-color per look: the palette entries --bg uses
 
 // Show the reader's theme: data-theme on <html> forces light or dark, none follows the phone.
 // The browser bar colour follows: both theme-color metas take the forced colour, or go back to their media queries.
@@ -26,7 +26,7 @@ export function applyTheme(theme) {
   if (theme === 'light' || theme === 'dark') root.dataset.theme = theme; else delete root.dataset.theme;
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
     const own = m.media.includes('dark') ? 'dark' : 'light';
-    m.content = BAR[theme === 'light' || theme === 'dark' ? theme : own];
+    m.content = getComputedStyle(root).getPropertyValue(BAR[theme === 'light' || theme === 'dark' ? theme : own]).trim();
   }
 }
 
