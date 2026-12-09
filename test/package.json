@@ -5,6 +5,6 @@
   "description": "Browser checks only; the app itself has no dependencies.",
   "devDependencies": {
     "axe-core": "4.14.1",
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   }
 }
