@@ -681,7 +681,8 @@ export const validateBlob = (x) => {
 
 // --- sync merge: three-way, record by record (books by id, entries by book and date, settings by key) ---
 // A device keeps the copy it last synced (its base). What only one side changed since the base is kept; what both
-// changed differently is a tie: an entry keeps the higher page, a book or a setting keeps this device's version.
+// changed differently is a tie: an entry keeps the higher page, a book or a setting keeps this device's version, or the server's
+// when there is no base (this device has not synced since before merges existed, so its copy is the old one).
 const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 const coverMark = (c) => (typeof c === 'string' && !c.startsWith('#') ? '#' + fnv(c) + ':' + c.length : c); // a photo as a short fingerprint
 const markCover = (b) => (b && b.cover ? { ...b, cover: coverMark(b.cover) } : b);
@@ -705,9 +706,10 @@ const badBook = (blob, b) => entriesOf(blob, b.id).some((e) => e.page < b.startP
 // base: the last synced copy (null: unknown, then every difference is a tie); local and remote with photos inline.
 // Returns { blob, ok }: ok false when even the repaired result fails validateBlob (then nothing should be replaced).
 export const mergeBlobs = (base, local, remote) => {
+  const known = !!base;
   base ||= { settings: {}, books: [], entries: [] };
-  const id = (x) => x, mine = (l, r) => (l === undefined ? r : l);
-  const books = mergeList((b) => b.id, markCover, (l, r) => (l === undefined ? r : l), base.books, local.books, remote.books);
+  const id = (x) => x, mine = (l, r) => (l === undefined || (!known && r !== undefined) ? r : l);
+  const books = mergeList((b) => b.id, markCover, mine, base.books, local.books, remote.books);
   const has = new Set(books.map((b) => b.id));
   let entries = mergeList(entryKey, id, (l, r) => (!l ? r : !r ? l : r.page > l.page ? r : l), base.entries, local.entries, remote.entries)
     .filter((e) => has.has(e.bookId)); // a deleted book takes its entries with it
@@ -717,9 +719,11 @@ export const mergeBlobs = (base, local, remote) => {
     if (v !== undefined) settings[k] = v;
   }
   let blob = { version: 2, settings, books, entries };
-  // a book whose merged pages do not add up (both devices logged it differently): take one device's book and entries whole
+  // a book whose merged pages do not add up (both devices logged it differently): take one device's book and entries whole,
+  // this device's, or the server's when there is no base (as for a tie)
+  const [first, second] = known ? [local, remote] : [remote, local];
   for (const b of books.filter((x) => badBook(blob, x))) {
-    const from = local.books.some((x) => x.id === b.id) ? local : remote;
+    const from = first.books.some((x) => x.id === b.id) ? first : second;
     blob = { ...blob, books: blob.books.map((x) => (x.id === b.id ? from.books.find((y) => y.id === b.id) : x)), entries: [...blob.entries.filter((e) => e.bookId !== b.id), ...from.entries.filter((e) => e.bookId === b.id)] };
   }
   return { blob, ok: !validateBlob(blob) };

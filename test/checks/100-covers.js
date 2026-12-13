@@ -74,7 +74,7 @@ export default async function () {
   await idbClear(); await Covers.init([]); await Covers.put('c1', red);
   localStorage.setItem('reading-tracker', JSON.stringify(v2([mk('c1', 'Photo One', 'idb')], [])));
   const code = L.makeCode();
-  localStorage.setItem('reading-tracker-sync', JSON.stringify({ server: 'https://sync.example', code, lastOk: null, dirty: true, error: null }));
+  localStorage.setItem('reading-tracker-sync', JSON.stringify({ server: 'https://sync.example', code, lastOk: null, dirty: true, error: null, ver: '"1"' }));
   await open('#/settings');
   const w = W(), cov = await w.eval("import('/js/covers.js')"), syn = await w.eval("import('/js/sync.js')");
   const good = cov.io.db;

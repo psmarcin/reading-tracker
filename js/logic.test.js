@@ -1080,3 +1080,28 @@ test('finishSummary: amount, days start to finish, books that year', () => {
   assert.equal(L.finishSummary({ books: [{ ...b, startedOn: null }], entries: [] }, { ...b, startedOn: null }).days, 1); // no start known
   assert.equal(L.finishSummary({ books: [b], entries: [] }, { ...b, startedOn: '2026-11-18' }).days, 1); // same day
 });
+
+test('mergeBlobs: without a base a tie takes the server copy; entries still keep the higher page', () => {
+  const bk = (extra = {}) => L.newBook({ id: 'a', title: 'T', author: 'A', format: 'audio', totalPages: 339, createdOn: '2026-11-30', ...extra });
+  const settings = L.defaultSettings();
+  const local = { version: 2, settings, books: [bk()], entries: [{ bookId: 'a', date: '2026-12-08', page: 202, minutes: null }] };
+  const remote = { version: 2, settings: { ...settings, badge: true }, books: [bk({ status: 'finished', finishedOn: '2026-12-10', rating: 4 })],
+    entries: [...local.entries, { bookId: 'a', date: '2026-12-10', page: 339, minutes: null }] };
+  const { blob, ok } = L.mergeBlobs(null, local, remote);
+  assert.ok(ok);
+  assert.equal(blob.books[0].status, 'finished');
+  assert.equal(blob.books[0].rating, 4);
+  assert.equal(blob.settings.badge, true);
+  assert.equal(blob.entries.length, 2);
+  assert.equal(L.mergeBlobs(local, local, remote).blob.books[0].status, 'finished'); // with a base: only the server changed it
+  assert.equal(L.mergeBlobs(remote, local, remote).blob.books[0].status, 'reading'); // with a base: only this device changed it
+  // pages that would go backwards (this device still holds a typo the server copy fixed): without a base the server's book
+  // and entries are taken whole
+  const typo = structuredClone(local); typo.entries.push({ bookId: 'a', date: '2026-12-09', page: 330, minutes: null });
+  const fixed = structuredClone(remote); fixed.books[0].finishedOn = '2026-12-11';
+  fixed.entries = [...local.entries, ...[['2026-12-09', 316], ['2026-12-10', 325], ['2026-12-11', 339]].map(([date, page]) => ({ bookId: 'a', date, page, minutes: null }))];
+  const back = L.mergeBlobs(null, typo, fixed);
+  assert.ok(back.ok);
+  assert.equal(back.blob.books[0].status, 'finished');
+  assert.deepEqual(back.blob.entries.map((e) => e.page), [202, 316, 325, 339]);
+});
