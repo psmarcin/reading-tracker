@@ -5,22 +5,24 @@ import { today, yesterday, html, raw, fmt, dayTitle, plural, pct, daysAgo, cover
 const FORMAT = { paper: 'Paper', ebook: 'E-book', audio: 'Audiobook' };
 const RING = 2 * Math.PI * 40; // circumference of the goal ring (r = 40)
 
-// Reading now: one row per reading book (most recently logged first); a tap opens that book's log window
+// Reading now: one row per reading book (most recently logged first); a tap opens that book's log window, or the finish
+// sheet once the book is at its end (a declined or missed finish sheet stays one tap away)
 function readingRows(books, t) {
   const timer = liveTimer(), running = timer?.bookId;
   const rows = books.map((b) => {
     const audio = b.format === 'audio', pos = L.currentPage(data, b), left = b.totalPages - pos, est = L.estimatedFinish(data, b, t), p = L.paceNeeded(data, b, t);
-    const loggedToday = L.entriesOf(data, b.id).some((e) => e.date === t);
+    const loggedToday = L.entriesOf(data, b.id).some((e) => e.date === t), end = pos >= b.totalPages;
     // status line: deadline books show today's share of the daily need, the others only that they were logged
-    const status = !p ? (loggedToday ? html`<span class="st done"><span aria-hidden="true">✓</span> logged today</span>` : '')
+    const status = end ? html`<span class="st done">At the end · tap to finish</span>`
+      : !p ? (loggedToday ? html`<span class="st done"><span aria-hidden="true">✓</span> logged today</span>` : '')
       : p.passed ? html`<span class="st passed">Target passed</span>`
       : html`<span class="nw"><span class="st${p.done ? ' done' : ''}">Today ${p.read} / ${p.need} ${audio ? 'min' : p.need === 1 ? 'page' : 'pages'}${p.done && html` <span aria-hidden="true">✓</span>`}</span> ·</span> <span class="nw">by ${fmt(b.target, { day: 'numeric', month: 'short' })}</span>`;
-    return html`<button type="button" class="book card row" data-act="log-book" data-id="${b.id}">${cover(b, 'm')}
+    return html`<button type="button" class="book card row" data-act="${end ? 'finish' : 'log-book'}" data-id="${b.id}">${cover(b, 'm')}
       <span class="info"><b class="title">${b.title}</b>
         <span class="bar"><span class="meter"><i style="width: ${pct(b)}%"></i></span><span class="pct">${pct(b)}%</span></span>
         <span class="pos">${audio ? hm(pos) + ' of ' + hm(b.totalPages) : 'p. ' + pos + ' of ' + b.totalPages}</span>
         ${status && html`<span class="status">${status}</span>`}
-        <small class="est">${audio ? hm(left) : left} left${est && html` · <span class="nw">about ${plural(est.days, 'day')}</span>`}</small>
+        ${end ? '' : html`<small class="est">${audio ? hm(left) : left} left${est && html` · <span class="nw">about ${plural(est.days, 'day')}</span>`}</small>`}
         ${b.id === running && (timer.pausedAt != null
           ? html`<small class="timer-mark paused"><span aria-hidden="true">⏸</span> Timer paused · ${L.timerMinutes(timer.start, timer.pausedAt)} min</small>`
           : html`<small class="timer-mark"><span aria-hidden="true">⏱</span> Timer running</small>`)}</span>

@@ -32,6 +32,7 @@ export function detail(id) {
   if (view.editDate && view.editDate.id !== id) view.editDate = null;
   const log = L.bookLog(data, b).reverse();
   const audio = b.format === 'audio', at = (n) => (audio ? hm(n) : 'page ' + n);
+  const edit = audio ? 'entry-edit' : 'edit-day'; // an audiobook row opens the Calendar's entry sheet (hours and minutes); the inline editor takes a page
   const where = b.status === 'finished' || b.status === 'toread' ? ''
     : html`<p class="muted">${b.status === 'dnf' ? 'DNF at' : b.status === 'paused' ? 'Paused at' : 'On'} ${at(L.currentPage(data, b))} of ${audio ? hm(b.totalPages) : b.totalPages} (${pct(b)}%)</p>`;
   const pausenote = b.status === 'paused' ? html`<p class="pausenote">${b.pausedUntil ? 'Returns on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'Paused until you resume'}</p>` : '';
@@ -62,14 +63,14 @@ export function detail(id) {
     ${b.status === 'reading' ? finishBy(b) : ''}
     ${b.status === 'toread' ? '' : html`<details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
     ${log.length ? html`<table>
-      <thead><tr><th>Day</th><th>Page</th><th>Read</th>${audio ? '' : html`<th>Min</th>`}<th></th></tr></thead>
+      <thead><tr><th>Day</th><th>${audio ? 'At' : 'Page'}</th><th>Read</th>${audio ? '' : html`<th>Min</th>`}<th></th></tr></thead>
       <tbody>${log.map((r) => view.editDay?.id === b.id && view.editDay.date === r.date
         ? html`<tr><td class="day">${shortDay(r.date)}</td><td colspan="${audio ? 3 : 4}"><form class="inline" data-act="edit-day-save" data-id="${b.id}" data-date="${r.date}" novalidate>
             <input name="day" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="Page reached on ${fmt(r.date)}" value="${r.page}">
             <button>Save</button><button type="button" class="quiet" data-act="edit-day-cancel">Cancel</button>
             <p class="msg" role="alert"></p></form></td></tr>`
-        : html`<tr data-act="edit-day" data-id="${b.id}" data-date="${r.date}"><td class="day">${shortDay(r.date)}</td>
-          <td><button type="button" class="cell" data-act="edit-day" data-id="${b.id}" data-date="${r.date}" aria-label="Edit page for ${fmt(r.date)}">${r.page}</button></td><td>+${r.read}</td>${audio ? '' : html`<td class="mins">${r.minutes ?? ''}</td>`}
+        : html`<tr data-act="${edit}" data-id="${b.id}" data-date="${r.date}"><td class="day">${shortDay(r.date)}</td>
+          <td><button type="button" class="cell" data-act="${edit}" data-id="${b.id}" data-date="${r.date}" aria-label="Edit ${audio ? 'position' : 'page'} for ${fmt(r.date)}">${audio ? hm(r.page) : r.page}</button></td><td>+${r.read}${audio ? ' min' : ''}</td>${audio ? '' : html`<td class="mins">${r.minutes ?? ''}</td>`}
           <td><button type="button" class="x" data-act="del-entry" data-id="${b.id}" data-date="${r.date}" aria-label="Delete entry for ${fmt(r.date)}">×</button></td></tr>`)}</tbody>
     </table>` : html`<p class="muted">Nothing logged yet.</p>`}
     </details>`}
