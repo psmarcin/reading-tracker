@@ -3,7 +3,7 @@ import { L, ok, tick, D, W, open, txt, go, store, $, $$, toast, click, fill, yes
 export default async function () {
 // --- quality fixes: sync timeout, background upload, pause after a reset, undo for a deleted day, escaped ids, Back from the log ---
   const SK = 'reading-tracker-sync', ADDR = 'https://sync.example', CODE = L.makeCode();
-  const syncOn = (extra = {}) => localStorage.setItem(SK, JSON.stringify({ server: ADDR, code: CODE, lastOk: null, dirty: false, error: null, ...extra }));
+  const syncOn = (extra = {}) => localStorage.setItem(SK, JSON.stringify({ server: ADDR, code: CODE, lastOk: null, dirty: false, error: null, ver: '"1"', ...extra }));
   const seedQ = (books, entries) => localStorage.setItem('reading-tracker', JSON.stringify(v2(books, entries)));
   const bq = (id, title, extra = {}) => ({ id, title, author: 'A', totalPages: 300, createdOn: d3, startedOn: d3, ...extra });
   const stub = (fn) => { const log = []; W().fetch = async (url, init = {}) => { log.push({ url: String(url), method: init.method || 'GET', signal: init.signal }); return fn(url, init); }; return log; };

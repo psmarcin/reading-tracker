@@ -168,7 +168,9 @@ textSize();
 
 Settings.applyTheme(L.themeOf(data.settings));
 // covers load before the first render so screens can stay synchronous; migrating inline photos saves once
-if (await Covers.init(data.books)) save();
+const migrated = await Covers.init(data.books);
+Sync.seedBase(); // before the first save below, while the data here still matches the last synced copy
+if (migrated) save();
 returnPaused();
 render();
 Sync.onChange(Settings.refreshSyncStatus);

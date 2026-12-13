@@ -41,8 +41,11 @@ const reason = (e, status) => {
   return 'Could not reach the server. It will retry when the app opens.';
 };
 
-// upload the whole data now; resolves 'ok', 'stale' (another device uploaded first: a merge follows), 'error' or 'skip'; never throws
-export async function upload() {
+// upload the whole data now; resolves 'ok', 'stale' (another device uploaded first: a merge follows), 'error' or 'skip'; never throws.
+// blind: send without a version on purpose (a new key, no server copy, the reader's choice after a reset, a merged copy).
+// Otherwise a device with neither a version nor a base (linked before versions existed, unused since) merges first, so its
+// old copy never replaces the server copy unseen.
+export async function upload(blind = false) {
   const s = state();
   if (!s || s.paused || s.conflict) return 'skip'; // paused: the data here was reset; conflict: a merge could not finish. Neither may replace the server copy
   if (busy) { again = true; return 'skip'; }
@@ -51,6 +54,7 @@ export async function upload() {
   const mark = rev;
   let status = 0, out = 'error';
   try {
+    if (!s.ver && !blind && !loadBase()) { out = 'stale'; return out; } // never synced since versions existed: its copy is old
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
     if (Covers.unreadable(data.books)) throw new Error('photos'); // never send cover: null over the server copy because IndexedDB failed
     const k = await L.deriveSync(s.code);
@@ -92,7 +96,7 @@ async function mergeOnce() {
     try {
       const k = await L.deriveSync(s.code);
       const r = await fetch(s.server + '/v/' + k.id, { signal: AbortSignal.timeout(TIMEOUT) });
-      if (r.status === 404) { const { conflict, ver: gone, ...rest } = state(); put({ ...rest, dirty: true }); return (await upload()) === 'ok' ? 'merged' : 'error'; } // no server copy: this one goes up
+      if (r.status === 404) { const { conflict, ver: gone, ...rest } = state(); put({ ...rest, dirty: true }); return (await upload(true)) === 'ok' ? 'merged' : 'error'; } // no server copy: this one goes up
       if (!r.ok) return 'error';
       ver = r.headers.get('ETag');
       remote = JSON.parse(await L.decryptText(k.key, await r.arrayBuffer()));
@@ -106,7 +110,7 @@ async function mergeOnce() {
     keepBase(remote);
     const { conflict, ...rest } = state();
     put({ ...rest, ver, dirty: true, error: null });
-    const up = await upload();
+    const up = await upload(true); // just merged with the server copy: send it even when the server gives no version
     if (up === 'ok') return 'merged';
     if (up !== 'stale') return 'error';
   }
@@ -174,14 +178,19 @@ export async function syncNow() {
 }
 
 // app open, back to the screen and back online: send what is waiting, else look for a newer copy
+// devices linked before merges existed have no base: when nothing waits, the data here is the server copy at ver. Called once
+// the photos are loaded and before this open's first save (a book back from pause), which would mark the data as changed and
+// leave the merge without a base
+export function seedBase() {
+  const s = state();
+  if (s && !s.paused && !s.dirty && s.ver && !loadBase() && !Covers.unreadable(data.books)) keepBase(L.withInlineCovers(data, covers));
+}
+
 export function start() {
   const retry = () => { const s = state(); if (s?.conflict) merge(); else if (s?.dirty) upload(); else if (!document.hidden) pull(); };
   addEventListener('online', retry);
   // visible: retry what failed or pull; hidden: send a pending change now, the 10 s timer may never fire in the background
   document.addEventListener('visibilitychange', retry);
-  // devices linked before merges existed have no base: when nothing waits, the data here is the server copy at ver
-  const s = state();
-  if (s && !s.paused && !s.dirty && s.ver && !loadBase() && !Covers.unreadable(data.books)) keepBase(L.withInlineCovers(data, covers));
   setTimeout(retry, OPEN_DELAY);
 }
 
@@ -191,14 +200,14 @@ export function resume() {
   if (!s) return;
   const { paused, ...rest } = s;
   put({ ...rest, dirty: true });
-  upload();
+  upload(true);
 }
 
 // turn sync on for this server: new code, first upload; returns the new state
 export function turnOn(server) {
   const s = { server, code: L.makeCode(), lastOk: null, dirty: true, error: null };
   put(s);
-  upload();
+  upload(true);
   return s;
 }
 export function turnOff() { clearTimeout(timer); try { localStorage.removeItem(SYNC); localStorage.removeItem(BASE); } catch { /* nothing to remove */ } }
