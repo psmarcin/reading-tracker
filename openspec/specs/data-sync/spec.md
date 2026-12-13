@@ -167,7 +167,7 @@ While sync is on, pulling down from the top of the Today screen SHALL show a rin
 - **THEN** nothing is synced
 
 ### Requirement: Merge both devices' changes
-When this device has changes waiting and the server copy changed too, the app SHALL merge them against the copy it last synced: books by id, entries by book and date, settings by key. A change made on one side only SHALL be kept, deletes included. When both changed the same record, an entry SHALL keep the higher page and a book or setting this device's version. The result SHALL replace the data here and be uploaded. If it cannot be merged, neither copy SHALL change.
+When this device has changes waiting and the server copy changed too, the app SHALL merge them against the copy it last synced: books by id, entries by book and date, settings by key. A change made on one side only SHALL be kept, deletes included. When both changed the same record, an entry SHALL keep the higher page and a book or setting this device's version. When this device has no copy it last synced, a book or setting that differs SHALL take the server's version, an entry the higher page, and a record on one side only SHALL be kept. The result SHALL replace the data here and be uploaded. If it cannot be merged, neither copy SHALL change.
 
 #### Scenario: Different changes on each device
 - **GIVEN** the computer renamed a book and added another, and the offline phone logged today and added a book
@@ -182,9 +182,27 @@ When this device has changes waiting and the server copy changed too, the app SH
 - **WHEN** the server copy fails the import check during a merge
 - **THEN** nothing is replaced and Settings says the changes could not be merged
 
+#### Scenario: No copy last synced
+- **GIVEN** a device without a copy it last synced holds a book as reading, and the server copy has it finished and rated
+- **WHEN** the device merges
+- **THEN** the book is finished and rated on both devices, with the entries of both
+
 ### Requirement: Sync now in Settings
 While sync is on and not paused, the Sync panel in Settings SHALL offer Sync now. Pressing it SHALL sync as pull to refresh does; while it runs the button SHALL say "Syncing…" and be disabled, and then a toast SHALL say what happened, with no Undo. Today SHALL show no sync button.
 
 #### Scenario: Sync now
 - **WHEN** the reader presses Sync now in Settings
 - **THEN** the button says Syncing… until the sync ends, and then a toast says what happened
+
+### Requirement: Long unused device
+A device linked before merges existed SHALL store the copy it last synced when it opens with nothing waiting and a known version, before any save made while opening (a cover photo moved, a paused book back). A device with neither a version nor that copy SHALL merge with the server copy before it uploads, instead of replacing it.
+
+#### Scenario: Opening saves something
+- **GIVEN** a computer last synced weeks ago, with a cover photo still inline, and the phone has since finished a book
+- **WHEN** the computer opens and moves the photo
+- **THEN** the merge keeps the phone's finished book and the computer's photo
+
+#### Scenario: No version yet
+- **GIVEN** a computer linked before versions existed, with a change waiting
+- **WHEN** it opens
+- **THEN** it merges with the server copy and uploads naming the server's version, and the phone's changes stay
