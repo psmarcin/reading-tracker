@@ -25,7 +25,7 @@ function readsPanel(b) {
   const when = (r) => { const s = L.startedOf(data, r); return r.status === 'finished' ? (s ? shortDay(s) + ' – ' : '') + shortDay(r.finishedOn) : STATUS[r.status] + (s ? ' · since ' + shortDay(s) : ''); };
   return html`<div class="panel reads"><h2>Reads</h2><p class="muted">${done ? 'Read ' + plural(done, 'time') : 'Not finished yet'}</p>
     ${reads.map((r, i) => r.id === b.id
-      ? html`<div class="drow"><span>${ordinal(i + 1)} read</span><b>${when(r)}</b><small class="muted">This read</small></div>`
+      ? html`<div class="drow" aria-current="page"><span>${ordinal(i + 1)} read</span><b>${when(r)}</b><small class="muted">This read</small></div>`
       : html`<a class="drow" href="#/book/${r.id}"><span>${ordinal(i + 1)} read</span><b>${when(r)}</b><span aria-hidden="true">›</span></a>`)}</div>`;
 }
 
@@ -141,11 +141,16 @@ export const actions = {
   resume: startReading,
   start: startReading, // To read -> reading, from today
   async reread(el, book) { // a new read from the beginning; the photo is copied (IndexedDB is keyed by book id), inline if that fails
-    const before = clone(data), id = crypto.randomUUID(), src = L.coverSrc(book, Covers.map);
+    if (el.dataset.busy) return;
+    el.dataset.busy = '1'; // a second tap while the photo is written must not start a second read
+    const id = crypto.randomUUID(), src = L.coverSrc(book, Covers.map);
     let cv = src;
     if (src) try { await Covers.put(id, src); cv = L.COVER_MARK; } catch { /* stays inline: never lose the photo */ }
+    delete el.dataset.busy;
+    if (!L.canReread(data, book)) return Covers.remove(id); // started meanwhile (another tap, a sync)
+    const before = clone(data);
     setData(L.rereadBook(data, book, id, today(), cv));
-    save();
+    if (!save()) { setData(before); return Covers.remove(id); } // save() said why
     location.hash = '#/';
     showToast('Reading again · ' + book.title, before);
   },

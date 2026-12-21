@@ -13,6 +13,10 @@ export default async function () {
 
   const reread = async () => { const n = store().books.length; await click('[data-act=reread]'); return until(() => store().books.length === n + 1 && W().location.hash === '#/'); };
   const W = () => D().defaultView;
+  { const b = $('[data-act=reread]'); b.click(); b.click(); await until(() => W().location.hash === '#/'); await tick(120); }
+  ok('re-read: a double tap starts one read, not two', store().books.length === 3, store().books.length);
+  await click(toast().querySelector('button')); await tick(80);
+  await go('#/book/f');
   ok('re-read: tapping it starts a new read and goes Home', await reread());
   ok('re-read: the toast says so and offers Undo', !toast().hidden && toast().textContent.includes('Reading again · Twice Told') && !toast().querySelector('button').hidden);
   await click(toast().querySelector('button')); await tick(80);

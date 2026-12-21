@@ -578,7 +578,7 @@ export const readsOf = (data, book) => {
     .sort((x, y) => x.f.depth - y.f.depth || x.b.createdOn.localeCompare(y.b.createdOn)).map((x) => x.b);
 };
 // only the newest read offers Re-read, so the reads stay one line
-export const canReread = (data, book) => (book.status === 'finished' || book.status === 'dnf') && !data.books.some((b) => b.rereadOf === book.id);
+export const canReread = (data, book) => (book.status === 'finished' || book.status === 'dnf') && readsOf(data, book).at(-1)?.id === book.id;
 // a new read from the beginning, started today; the earlier read is left as it is
 export const rereadBook = (data, book, id, today, cover) => ({
   ...data,
