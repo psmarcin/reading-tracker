@@ -23,5 +23,5 @@ The reader asked for it (https://git.pshome.pl/psmarcin/reading-tracker/issues/1
 
 - `js/logic.js` (`readsOf`, `canReread`, `rereadBook`, `validBook` accepts `rereadOf`) with unit tests in `js/logic.test.js`.
 - `js/detail.js` (Re-read button and handler with cover copy, Reads panel, relink on delete); `style.css` only if the panel needs a rule.
-- `CLAUDE.md` data shape. New browser check `test/checks/650-reread.js`.
+- `CLAUDE.md` data shape. New browser check `test/checks/660-reread.js`. A What's new entry in `js/changes.js`.
 - Sync, export and import carry the field as is; nothing to migrate.
