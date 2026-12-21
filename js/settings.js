@@ -4,6 +4,7 @@ import { today, int, plural, daysAgo, html, render, view, showToast } from './ui
 import * as Sync from './sync.js';
 import * as Covers from './covers.js';
 import * as Badge from './badge.js';
+import { VERSION } from './news.js';
 
 const syncState = Sync.state, syncStatus = Sync.status;
 
@@ -64,6 +65,9 @@ export function settings() {
       </div>
       <p class="msg" id="backup-msg" role="alert"></p></section>
     ${syncPanel()}
+    <section class="panel"><h2>What's new</h2>
+      <p class="muted">Version ${VERSION}</p>
+      <button type="button" class="quiet" data-act="news">Show what's new</button></section>
     <section class="panel danger-zone"><h2>Danger zone</h2>
       <p class="muted">Deletes every book, entry, cover photo and goal on this phone. Export a backup first.</p>
       <button type="button" class="danger wide" data-act="wipe">Delete all data</button></section>`;

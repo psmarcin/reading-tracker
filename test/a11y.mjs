@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { CHANGES } from '../js/changes.js';
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const demoScript = new URL('./make-demo.mjs', import.meta.url).pathname;
@@ -30,7 +31,7 @@ export async function a11y(browser, port) {
   const screens = [
     ['Paused-book dialog', '#/', null, (page) => page.click('[data-act=back-close]')], // the demo has a paused book due back; it opens on load
     ['Today', '#/'], ['Books', '#/shelf'], ['Goals', '#/goals'], ['Month page', '#/month/' + localDate().slice(0, 7)], ['Year page', '#/year/' + localDate().slice(0, 4)], ['Book page', '#/book/' + reading], ['Calendar', '#/calendar'],
-    ['Calendar (Books)', '#/calendar', (page) => page.click('[data-act=cal-mode][data-mode=books]')], ['Reading log', '#/log'], ['Settings', '#/settings'], ['Add book', '#/add'],
+    ['Calendar (Books)', '#/calendar', (page) => page.click('[data-act=cal-mode][data-mode=books]')], ['Reading log', '#/log'], ['Settings', '#/settings'], ['What\'s new sheet', '#/settings', (page) => page.click('[data-act=news]')], ['Add book', '#/add'],
     ['Log sheet', '#/', (page) => page.click('[data-act=log-book]')],
   ];
   for (const scheme of ['light', 'dark']) {
@@ -38,6 +39,7 @@ export async function a11y(browser, port) {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log('a11y page error:', e.message));
     await page.addInitScript((b) => { if (!localStorage.getItem('reading-tracker')) localStorage.setItem('reading-tracker', b); }, blob);
+    await page.addInitScript((v) => { if (!localStorage.getItem('reading-tracker-seen')) localStorage.setItem('reading-tracker-seen', v); }, CHANGES[0].version); // no What's new over the screens
     await page.goto(`http://127.0.0.1:${port}/index.html`);
     await page.addScriptTag({ path: axePath });
     for (const [name, hash, before, after] of screens) {

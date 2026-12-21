@@ -826,3 +826,12 @@ export const lookupHits = (json) => (Array.isArray(json?.docs) ? json.docs : [])
   });
 // an Open Library edition record's own page count, or null
 export const editionPages = (json) => wholePos(json?.number_of_pages);
+
+// whats-new: the changelog entries this device has not shown yet, newest first, at most 5. seen is the version shown last
+// (null when none); a device with no books and no seen version is a fresh install and gets none.
+export function unseenChanges(changes, seen, hasData) {
+  if (!changes.length || seen === changes[0].version) return [];
+  if (seen == null) return hasData ? changes.slice(0, 1) : [];
+  const i = changes.findIndex((c) => c.version === seen);
+  return i < 0 ? changes.slice(0, 1) : changes.slice(0, Math.min(i, 5));
+}

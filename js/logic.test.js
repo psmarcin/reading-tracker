@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './logic.js';
+import { CHANGES } from './changes.js';
 
 const book = (over = {}) => L.newBook({ id: 'a', title: 'A', totalPages: 662, createdOn: '2026-01-01', ...over });
 const mk = (books, entries, settings = L.defaultSettings()) => ({ version: 2, settings, books, entries: entries.map(([bookId, date, page, minutes = null]) => ({ bookId, date, page, minutes })) });
@@ -1104,4 +1105,27 @@ test('mergeBlobs: without a base a tie takes the server copy; entries still keep
   assert.ok(back.ok);
   assert.equal(back.blob.books[0].status, 'finished');
   assert.deepEqual(back.blob.entries.map((e) => e.page), [202, 316, 325, 339]);
+});
+
+test('whats-new: unseenChanges', () => {
+  const ch = ['2026.12.25', '2026.12.24', '2026.12.23.2', '2026.12.23', '2026.12.22', '2026.12.21', '2026.12.20'].map((version) => ({ version, items: [version] }));
+  const v = (list) => list.map((c) => c.version);
+  assert.deepEqual(L.unseenChanges(ch, '2026.12.25', true), [], 'already seen');
+  assert.deepEqual(v(L.unseenChanges(ch, null, true)), ['2026.12.25'], 'no seen version but books: the newest once');
+  assert.deepEqual(L.unseenChanges(ch, null, false), [], 'fresh install: nothing');
+  assert.deepEqual(v(L.unseenChanges(ch, '2026.12.23.2', true)), ['2026.12.25', '2026.12.24'], 'everything newer, newest first');
+  assert.deepEqual(v(L.unseenChanges(ch, '2026.12.20', true)), ['2026.12.25', '2026.12.24', '2026.12.23.2', '2026.12.23', '2026.12.22'], 'at most 5');
+  assert.deepEqual(v(L.unseenChanges(ch, 'gone', false)), ['2026.12.25'], 'a version no longer listed: the newest');
+  assert.deepEqual(L.unseenChanges([], null, true), []);
+});
+
+test('whats-new: js/changes.js is well formed', () => {
+  assert.ok(CHANGES.length > 0, 'at least one version');
+  const key = (v) => v.split('.').map(Number);
+  const newer = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
+  for (const [i, c] of CHANGES.entries()) {
+    assert.match(c.version, /^\d{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])(\.[2-9]|\.[1-9]\d+)?$/, 'version YYYY.MM.DD[.N]: ' + c.version);
+    assert.ok(Array.isArray(c.items) && c.items.length && c.items.every((s) => typeof s === 'string' && s.trim()), 'items are non-empty sentences: ' + c.version);
+    if (i) assert.ok(newer(CHANGES[i - 1].version, c.version), 'newest first, no repeats: ' + CHANGES[i - 1].version + ' before ' + c.version);
+  }
 });
