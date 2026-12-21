@@ -562,6 +562,32 @@ export const rateStep = (rating, n, q = 0) => {
   return next === rating ? (whole || null) : next;
 };
 
+// --- re-read: each read is its own book; rereadOf names the read it follows ---
+
+// the first read that still exists (id) and how many links lead to it; seen stops a cycle from a hand-edited file
+const firstRead = (data, book) => {
+  const seen = new Set([book.id]);
+  let b = book, depth = 0;
+  for (let prev; b.rereadOf && !seen.has(b.rereadOf) && (prev = data.books.find((x) => x.id === b.rereadOf)); depth++) { seen.add(prev.id); b = prev; }
+  return { id: b.id, depth };
+};
+// every read of this book, oldest first
+export const readsOf = (data, book) => {
+  const root = firstRead(data, book).id;
+  return data.books.map((b) => ({ b, f: firstRead(data, b) })).filter((x) => x.f.id === root)
+    .sort((x, y) => x.f.depth - y.f.depth || x.b.createdOn.localeCompare(y.b.createdOn)).map((x) => x.b);
+};
+// only the newest read offers Re-read, so the reads stay one line
+export const canReread = (data, book) => (book.status === 'finished' || book.status === 'dnf') && !data.books.some((b) => b.rereadOf === book.id);
+// a new read from the beginning, started today; the earlier read is left as it is
+export const rereadBook = (data, book, id, today, cover) => ({
+  ...data,
+  books: [...data.books, newBook({
+    id, title: book.title, author: book.author, format: book.format, totalPages: book.totalPages, genre: book.genre,
+    series: book.series && { ...book.series }, source: book.source, cover, rereadOf: book.id, startedOn: today, createdOn: today,
+  })],
+});
+
 // Started: the reader's override, else the first logged day
 export const startedOf = (data, book) => book.startedOn ?? entriesOf(data, book.id)[0]?.date ?? null;
 // finish card figures for a finished book: amount read (pages, or minutes for audiobooks), days from start to finish
@@ -655,7 +681,8 @@ const validBook = (b) =>
   (b.rating === null || (typeof b.rating === 'number' && b.rating >= 0.25 && b.rating <= 5 && (b.rating * 4) % 1 === 0)) &&
   isStr(b.note) && isStr(b.genre) && isStr(b.source) && (b.cover === null || isStr(b.cover)) &&
   (b.series === null || (!!b.series && isStr(b.series.name) && !!b.series.name && (typeof b.series.no === 'number' || isStr(b.series.no)))) &&
-  Array.isArray(b.statusLog) && b.statusLog.every((l) => !!l && STATUSES.includes(l.status) && isDate(l.on) && (l.until === undefined || isDate(l.until)));
+  Array.isArray(b.statusLog) && b.statusLog.every((l) => !!l && STATUSES.includes(l.status) && isDate(l.on) && (l.until === undefined || isDate(l.until))) &&
+  (b.rereadOf === undefined || (isStr(b.rereadOf) && !!b.rereadOf)); // re-read: may name a deleted read
 
 // null when the blob is a valid version 2 export, otherwise why not. Older versions are not converted.
 export const validateBlob = (x) => {

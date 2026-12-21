@@ -41,7 +41,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
   books: [{ id, title, author, format: 'paper'|'ebook'|'audio', totalPages, startPage,
             status: 'reading'|'finished'|'paused'|'dnf'|'toread', pausedUntil: null|date,
             statusLog: [{ status, on, until? }], startedOn: null|date, finishedOn: null|date,
-            rating: null|0.25..5 (steps of 0.25), target?: null|'YYYY-MM-DD' (finish by, reading books only), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],   // cover: null, 'idb' (photo is in IndexedDB), or an inline data URL (older data, or a photo IndexedDB could not store)
+            rating: null|0.25..5 (steps of 0.25), target?: null|'YYYY-MM-DD' (finish by, reading books only), rereadOf?: id (re-read: the read it follows, may be deleted; each read is its own book), note, genre, series: null|{ name, no }, source, cover: null|string, createdOn }],   // cover: null, 'idb' (photo is in IndexedDB), or an inline data URL (older data, or a photo IndexedDB could not store)
   entries: [{ bookId, date, page, minutes: null|int }] }   // one per book per date
 ```
 
