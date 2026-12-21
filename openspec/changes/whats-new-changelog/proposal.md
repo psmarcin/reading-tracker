@@ -20,5 +20,5 @@ After an update nobody knows what changed: the app only says "New version ready"
 ## Impact
 
 - New: `js/changes.js`, `js/news.js` (sheet and its actions), `test/release-notes.mjs`, check `test/checks/650-whats-new.js`.
-- Changed: `index.html` (`#news` dialog), `js/app.js` (show after the first render), `js/settings.js` (version row), `js/logic.js` and `js/logic.test.js` (`unseenChanges`, changes.js shape), `sw.js` FILES, `.github/workflows/checks.yml` (deploy job: `contents: write`, full history, release step), `justfile`, `CLAUDE.md`.
+- Changed: `index.html` (`#news` dialog), `js/app.js` (show after the first render), `js/settings.js` (version row), `js/logic.js` and `js/logic.test.js` (`unseenChanges`, changes.js shape), `sw.js` FILES, `.github/workflows/checks.yml` (a `release` job after `deploy`, the only one with `contents: write`), `justfile`, `CLAUDE.md`.
 - Data: the blob is unchanged (version 2). New side key `reading-tracker-seen` (last version shown), like `reading-tracker-sync`: outside the blob, not exported, not synced.
