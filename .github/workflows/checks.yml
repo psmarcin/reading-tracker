@@ -55,7 +55,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   # whats-new: after a deploy, a new top version in js/changes.js gets its GitHub release, notes from the same file.
-  # A push without a new version finds the release and does nothing. git.pshome.pl: `just release apply`.
+  # A push without a new version finds the release and does nothing. The self-hosted git host: `just release apply`.
   release:
     needs: deploy
     runs-on: ubuntu-latest

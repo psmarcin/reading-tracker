@@ -1,6 +1,6 @@
 ## Purpose
 
-Tells the reader what changed after the app updates, and gives every version a release with the same notes on GitHub and git.pshome.pl.
+Tells the reader what changed after the app updates, and gives every version a release with the same notes on GitHub and the self-hosted git host.
 
 ## ADDED Requirements
 
@@ -35,7 +35,7 @@ Settings SHALL show the app version and a What's new control that opens the shee
 - **THEN** the sheet opens with the current version first
 
 ### Requirement: Release notes
-Each version SHALL get a release tagged `v<version>` on GitHub, created automatically after a successful deploy, and on git.pshome.pl, created by a local command. Its notes SHALL hold the version's items and the commit subjects since the previous release.
+Each version SHALL get a release tagged `v<version>` on GitHub, created automatically after a successful deploy, and on the self-hosted git host, created by a local command. Its notes SHALL hold the version's items and the commit subjects since the previous release.
 
 #### Scenario: New version deployed
 - **GIVEN** a push to main with a new newest version that passes the checks and deploys
@@ -45,6 +45,6 @@ Each version SHALL get a release tagged `v<version>` on GitHub, created automati
 - **GIVEN** a push to main whose newest version already has a release
 - **THEN** no release is created
 
-#### Scenario: git.pshome.pl release
-- **WHEN** the release command runs for a version with no git.pshome.pl release
-- **THEN** a release `v<version>` with the same notes exists on git.pshome.pl
+#### Scenario: Self-hosted release
+- **WHEN** the release command runs for a version with no self-hosted release
+- **THEN** a release `v<version>` with the same notes exists on the self-hosted git host

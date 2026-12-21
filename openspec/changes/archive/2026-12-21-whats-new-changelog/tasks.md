@@ -13,7 +13,7 @@
 
 - [x] 3.1 `test/release-notes.mjs` (`--version`, notes); `node test/release-notes.mjs` prints "First tagged release" here
 - [x] 3.2 `checks.yml` deploy job: `contents: write`, `fetch-depth: 0`, release step (`node --test test/files.test.js` still finds the cp line)
-- [x] 3.3 `justfile`: `release` prints the plan, `release apply` creates the git.pshome.pl release; dry run output checked
+- [x] 3.3 `justfile`: `release` prints the plan, `release apply` creates the self-hosted release; dry run output checked
 
 ## 4. Docs and checks
 
@@ -23,5 +23,5 @@
 
 ## Workflow follow-up
 
-- After merge and deploy: check the GitHub release exists, then `just release apply` for git.pshome.pl.
+- After merge and deploy: check the GitHub release exists, then `just release apply` for the self-hosted git host.
 - Archive the change from the main checkout.

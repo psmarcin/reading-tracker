@@ -2,7 +2,7 @@
 //   node test/release-notes.mjs            the notes, as markdown
 //   node test/release-notes.mjs --version  the version alone
 //   --at <ref>  notes as of that commit (default HEAD); `just release` passes the GitHub tag so both hosts match
-// Used by the deploy job in .github/workflows/checks.yml (GitHub release) and `just release` (git.pshome.pl). Changes nothing.
+// Used by the deploy job in .github/workflows/checks.yml (GitHub release) and `just release` (the self-hosted git host). Changes nothing.
 import { execFileSync } from 'node:child_process';
 import { CHANGES } from '../js/changes.js';
 

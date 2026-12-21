@@ -1,6 +1,6 @@
 ## Why
 
-After an update nobody knows what changed: the app only says "New version ready", and there are no tags or releases on GitHub or git.pshome.pl.
+After an update nobody knows what changed: the app only says "New version ready", and there are no tags or releases on GitHub or the self-hosted git host.
 
 ## What Changes
 
@@ -8,12 +8,12 @@ After an update nobody knows what changed: the app only says "New version ready"
 - After an update, on the first open whose version differs from the last one shown, a "What's new" sheet lists the unseen versions' items (newest first, at most 5 versions) with a Close button. Shown once per version.
 - A fresh install (no saved books) shows nothing and just records the version. The reader's first open after this ships shows the seeded entry once.
 - Settings: a "Version 2026.12.21 · What's new" row that reopens the sheet (latest 5 versions).
-- Releases: after a successful deploy, CI creates GitHub release `v<version>` when it does not exist yet; notes = the version's items plus a "Code" list of commit subjects since the previous `v*` tag. `just release` prints the same notes; `just release apply` creates the matching release on git.pshome.pl with `tea`.
+- Releases: after a successful deploy, CI creates GitHub release `v<version>` when it does not exist yet; notes = the version's items plus a "Code" list of commit subjects since the previous `v*` tag. `just release` prints the same notes; `just release apply` creates the matching release on the self-hosted git host with `tea`.
 
 ## Capabilities
 
 ### New Capabilities
-- `whats-new`: the app version, the What's new sheet after an update and in Settings, and release notes on GitHub and git.pshome.pl.
+- `whats-new`: the app version, the What's new sheet after an update and in Settings, and release notes on GitHub and the self-hosted git host.
 
 ### Modified Capabilities
 

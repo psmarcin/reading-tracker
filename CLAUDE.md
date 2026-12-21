@@ -11,6 +11,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
   once and starts empty, and import rejects old exports. A future shape change needs the same care for the reader's history.
 - Everything derived (pages per day, goal progress, streaks, totals, estimates, milestones) is computed from entries by
   pure functions in `logic.js`. Nothing derived is stored.
+- The repo and the site are public: never name the self-hosted git host (its domain, its issue links, its tea login) in anything public — tracked files, commit messages, PR titles and bodies, release notes, the deployed app. Call it "the self-hosted git host"; machine-specific names stay in the gitignored `.env` and `CLAUDE.local.md`.
 - Prefer native platform features. Mark deliberate shortcuts with a `ponytail:` comment.
 - Text contrast at least 4.5:1 in both light and dark (Pulse palette, tokens at the top of `style.css`).
 - Colours: every literal colour is declared once, in the palette block at the top of `style.css`; rules use role tokens, each `light-dark(<light>, <dark>)` (so `data-theme` only sets `color-scheme`; needs Safari 17.5+). JS reads palette entries by name, never a literal. `test/files.test.js` fails on a colour literal anywhere else.
@@ -75,7 +76,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 ## Commands
 
 - `just` lists the recipes below (`just setup`, `test`, `check`, `ci`, `serve`, `demo <day> <out>`, `release`).
-- `just release` prints the newest version's release notes (`test/release-notes.mjs`: `js/changes.js` items, then commit subjects since the previous `v*` tag); `just release apply` creates the same release on git.pshome.pl with `tea`, at the commit GitHub's `v<version>` tag names (so it runs after the deploy). The GitHub release is made by the `release` job in `checks.yml` after a deploy, when the version has none yet.
+- `just release` prints the newest version's release notes (`test/release-notes.mjs`: `js/changes.js` items, then commit subjects since the previous `v*` tag); `just release apply` creates the same release on the self-hosted git host with `tea` (login from `RT_TEA_LOGIN` in the gitignored `.env`), at the commit GitHub's `v<version>` tag names (so it runs after the deploy). The GitHub release is made by the `release` job in `checks.yml` after a deploy, when the version has none yet.
 - `node --test test/files.test.js` sw.js `FILES` and the deploy `cp` line against the files on disk.
 - `node --test js/logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update] [--only a,b] [--shards N]` browser checks in WebKit. One-time setup:

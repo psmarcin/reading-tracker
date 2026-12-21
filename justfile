@@ -1,5 +1,7 @@
 # Frequently used commands. `just` lists them.
 
+set dotenv-load
+
 [private]
 default:
     @just --list
@@ -29,7 +31,8 @@ serve:
 demo day out:
     node test/make-demo.mjs {{day}} {{out}}
 
-# notes for the newest version in js/changes.js, as GitHub released it; `just release apply` creates the same release on git.pshome.pl
+# notes for the newest version in js/changes.js, as GitHub released it; `just release apply` creates the same release on the self-hosted git host
+# (tea login from RT_TEA_LOGIN, set in the gitignored .env)
 release mode="plan":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -39,6 +42,7 @@ release mode="plan":
     sha=$(git rev-parse "v$v^{commit}")
     notes=$(node test/release-notes.mjs --at "v$v")
     printf 'v%s at %s\n\n%s\n' "$v" "$sha" "$notes"
-    if [ "{{mode}}" != apply ]; then echo; echo "Plan only: just release apply creates v$v on git.pshome.pl."; exit 0; fi
-    if tea releases list --login pshome --repo psmarcin/reading-tracker --output simple | awk -v t="v$v" '{ for (i = 1; i <= NF; i++) if ($i == t) f = 1 } END { exit !f }'; then echo "v$v is already on git.pshome.pl"; exit 0; fi
-    tea releases create --login pshome --repo psmarcin/reading-tracker --tag "v$v" --target "$sha" --title "$v" --note "$notes"
+    if [ "{{mode}}" != apply ]; then echo; echo "Plan only: just release apply creates v$v on the self-hosted git host."; exit 0; fi
+    login=${RT_TEA_LOGIN:?set RT_TEA_LOGIN in .env to the tea login of the self-hosted git host}
+    if tea releases list --login "$login" --repo psmarcin/reading-tracker --output simple | awk -v t="v$v" '{ for (i = 1; i <= NF; i++) if ($i == t) f = 1 } END { exit !f }'; then echo "v$v is already on the self-hosted git host"; exit 0; fi
+    tea releases create --login "$login" --repo psmarcin/reading-tracker --tag "v$v" --target "$sha" --title "$v" --note "$notes"

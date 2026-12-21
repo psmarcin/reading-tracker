@@ -9,3 +9,4 @@ docs/research_notes/
 sync/wrangler.toml
 .wrangler/
 test/node_modules
+.env
