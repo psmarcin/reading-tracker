@@ -1,6 +1,6 @@
 ## Why
 
-After an update nobody knows what changed: the app only says "New version ready", and there are no tags or releases on GitHub or git.pshome.pl (issue https://git.pshome.pl/psmarcin/reading-tracker/issues/2).
+After an update nobody knows what changed: the app only says "New version ready", and there are no tags or releases on GitHub or git.pshome.pl.
 
 ## What Changes
 
