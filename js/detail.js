@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data, save, setData } from './store.js';
-import { whenBlurred, html, fmt, plural, hm, int, find, clone, pct, shortDay, cover, rateControl, today, needLine, render, showToast, setMsg, view } from './ui.js';
+import { whenBlurred, html, fmt, plural, ordinal, hm, int, find, clone, pct, shortDay, cover, rateControl, today, needLine, render, showToast, setMsg, view } from './ui.js';
 import * as Covers from './covers.js';
 import { celebrate, openRecap } from './recap.js';
 
@@ -16,6 +16,18 @@ const dateRow = (b, field, label, value) => view.editDate?.id === b.id && view.e
       <input type="date" name="on" max="${today()}" value="${value ?? ''}" aria-label="${label} date">
       <button>Save</button><button type="button" class="quiet" data-act="date-cancel">Cancel</button><p class="msg" role="alert"></p></form></div>`
   : html`<div class="drow"><span>${label}</span><b>${value ? fmt(value) : 'Not yet'}</b><button type="button" class="quiet" data-act="date-edit" data-id="${b.id}" data-field="${field}" aria-label="Change ${label.toLowerCase()} date">Change</button></div>`;
+
+// re-read: every read of a book read more than once, oldest first, the others linked
+function readsPanel(b) {
+  const reads = L.readsOf(data, b);
+  if (reads.length < 2) return '';
+  const done = reads.filter((r) => r.status === 'finished').length;
+  const when = (r) => { const s = L.startedOf(data, r); return r.status === 'finished' ? (s ? shortDay(s) + ' – ' : '') + shortDay(r.finishedOn) : STATUS[r.status] + (s ? ' · since ' + shortDay(s) : ''); };
+  return html`<div class="panel reads"><h2>Reads</h2><p class="muted">${done ? 'Read ' + plural(done, 'time') : 'Not finished yet'}</p>
+    ${reads.map((r, i) => r.id === b.id
+      ? html`<div class="drow"><span>${ordinal(i + 1)} read</span><b>${when(r)}</b><small class="muted">This read</small></div>`
+      : html`<a class="drow" href="#/book/${r.id}"><span>${ordinal(i + 1)} read</span><b>${when(r)}</b><span aria-hidden="true">›</span></a>`)}</div>`;
+}
 
 // book-goals: Finish by for a reading book, and the daily amount it needs
 function finishBy(b) {
@@ -36,6 +48,7 @@ export function detail(id) {
   const where = b.status === 'finished' || b.status === 'toread' ? ''
     : html`<p class="muted">${b.status === 'dnf' ? 'DNF at' : b.status === 'paused' ? 'Paused at' : 'On'} ${at(L.currentPage(data, b))} of ${audio ? hm(b.totalPages) : b.totalPages} (${pct(b)}%)</p>`;
   const pausenote = b.status === 'paused' ? html`<p class="pausenote">${b.pausedUntil ? 'Returns on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'Paused until you resume'}</p>` : '';
+  const reread = L.canReread(data, b) ? html`<button type="button" class="quiet" data-act="reread" data-id="${b.id}">Re-read</button>` : '';
   const actions = {
     reading: html`<button type="button" data-act="finish" data-id="${b.id}">Finish</button>
       <button type="button" class="quiet" data-act="pause" data-id="${b.id}">Pause</button>`,
@@ -58,9 +71,10 @@ export function detail(id) {
     ${rating}
     <h2 class="year">Details</h2>
     <dl class="facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
-    <p><a class="btn quiet" href="#/edit/${b.id}">Edit book</a></p>
+    <p class="bookbtns"><a class="btn quiet" href="#/edit/${b.id}">Edit book</a>${reread}</p>
     ${b.status === 'toread' ? '' : html`<div class="panel bdates">${dateRow(b, 'start', 'Started', L.startedOf(data, b))}${b.status === 'finished' ? dateRow(b, 'finish', 'Finished', b.finishedOn) : ''}</div>`}
     ${b.status === 'reading' ? finishBy(b) : ''}
+    ${readsPanel(b)}
     ${b.status === 'toread' ? '' : html`<details class="log" data-id="${b.id}"${open ? ' open' : ''}><summary>Log · ${log.length} ${log.length === 1 ? 'entry' : 'entries'}</summary>
     ${log.length ? html`<table>
       <thead><tr><th>Day</th><th>${audio ? 'At' : 'Page'}</th><th>Read</th>${audio ? '' : html`<th>Min</th>`}<th></th></tr></thead>
@@ -126,6 +140,15 @@ export const actions = {
   'back-close'() { dlgBack.close(); },
   resume: startReading,
   start: startReading, // To read -> reading, from today
+  async reread(el, book) { // a new read from the beginning; the photo is copied (IndexedDB is keyed by book id), inline if that fails
+    const before = clone(data), id = crypto.randomUUID(), src = L.coverSrc(book, Covers.map);
+    let cv = src;
+    if (src) try { await Covers.put(id, src); cv = L.COVER_MARK; } catch { /* stays inline: never lose the photo */ }
+    setData(L.rereadBook(data, book, id, today(), cv));
+    save();
+    location.hash = '#/';
+    showToast('Reading again · ' + book.title, before);
+  },
   'del-entry'(el, book) {
     const before = clone(data);
     setData(L.deleteEntry(data, book.id, el.dataset.date));
@@ -136,6 +159,7 @@ export const actions = {
   'del-book'(el, book) {
     if (!confirm('Delete "' + book.title + '" and everything logged for it?')) return;
     data.books = data.books.filter((b) => b.id !== book.id);
+    for (const b of data.books) if (b.rereadOf === book.id) { if (book.rereadOf) b.rereadOf = book.rereadOf; else delete b.rereadOf; } // the next read follows the one before
     data.entries = data.entries.filter((e) => e.bookId !== book.id);
     if (save()) Covers.remove(book.id);
     location.hash = book.status === 'reading' ? '#/' : '#/shelf';

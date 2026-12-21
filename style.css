@@ -468,6 +468,9 @@ textarea { font: inherit; width: 100%; min-width: 0; min-height: 5.5rem; padding
 .drow form.inline { grid-column: 2 / -1; }
 .drow form.inline input[type=date] { width: auto; flex: 1 1 8rem; }
 .drow button.quiet { min-height: 2.75rem; padding: 0 .9rem; }
+.bookbtns { display: flex; flex-wrap: wrap; gap: .6rem; }
+a.drow { touch-action: manipulation; }
+a.drow:active { opacity: .6; }
 details.log { margin-top: 1rem; }
 details.log summary { display: flex; align-items: center; min-height: 2.75rem; font-weight: 700; cursor: pointer; }
 /* shelf-v2: search, Year / Month switch, folded Paused and DNF, captions under covers */
