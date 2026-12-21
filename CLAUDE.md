@@ -49,7 +49,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
   position reached) and `read` (change in position) is minutes of audio. Entry `minutes` is time actually spent
   (it differs from the position change at 1.25x speed). Do not rename the fields; `logic.js` says the same.
 - **Sync side key.** `reading-tracker-sync` holds `{ server, code, lastOk, dirty, error }`: the sync key (`<https address>/#<code>`), outside the blob and never in an export. `sync.js` encrypts the whole blob (HKDF-SHA256 for id, write token and AES-GCM key; helpers in `logic.js`) and uploads it ~10 s after a save (`store.js` `hooks.saved`); the Worker only sees id, token and ciphertext. The Worker address is never in the repo or the site.
-- **What's new.** `reading-tracker-seen` holds the changelog version this device showed last (outside the blob, never exported or synced; `L.unseenChanges` picks what to show, a device with no books and no key shows nothing). `test/smoke.html` sets it to the current version before each module, and `test/a11y.mjs` on load, so the sheet stays out of other checks.
+- **What's new.** `reading-tracker-seen` holds the changelog version this device showed last (outside the blob, never exported or synced; `L.unseenChanges` picks what to show, a device with no books shows nothing and records the version). `test/smoke.html` sets it to the current version before each module, and `test/a11y.mjs` on load, so the sheet stays out of other checks.
 - **Covers live in IndexedDB** (`covers.js`: database `reading-tracker-covers`, store `covers`, key = book id, value = data URL), loaded into
   an in-memory map before the first render; `cover: 'idb'` in the blob is the marker. Inline data URLs migrate there on load
   (write, confirm, then marker; on failure they stay inline). Export and sync upload inline the photos back (`L.withInlineCovers`), so
@@ -75,7 +75,7 @@ https://psmarcin.github.io/reading-tracker/ (a push to `main` is a deploy: GitHu
 ## Commands
 
 - `just` lists the recipes below (`just setup`, `test`, `check`, `ci`, `serve`, `demo <day> <out>`, `release`).
-- `just release` prints the newest version's release notes (`test/release-notes.mjs`: `js/changes.js` items, then commit subjects since the previous `v*` tag); `just release apply` creates that release on git.pshome.pl with `tea`. The GitHub release is made by the deploy job in `checks.yml` after a deploy, when the version has none yet.
+- `just release` prints the newest version's release notes (`test/release-notes.mjs`: `js/changes.js` items, then commit subjects since the previous `v*` tag); `just release apply` creates the same release on git.pshome.pl with `tea`, at the commit GitHub's `v<version>` tag names (so it runs after the deploy). The GitHub release is made by the `release` job in `checks.yml` after a deploy, when the version has none yet.
 - `node --test test/files.test.js` sw.js `FILES` and the deploy `cp` line against the files on disk.
 - `node --test js/logic.test.js` unit tests for `logic.js` (plain `node --test` would also start the browser checks in `test/`).
 - `node test/run.mjs [--update] [--only a,b] [--shards N]` browser checks in WebKit. One-time setup:

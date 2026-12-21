@@ -29,14 +29,16 @@ serve:
 demo day out:
     node test/make-demo.mjs {{day}} {{out}}
 
-# notes for the newest version in js/changes.js; `just release apply` also creates its git.pshome.pl release (GitHub's comes from the deploy)
+# notes for the newest version in js/changes.js, as GitHub released it; `just release apply` creates the same release on git.pshome.pl
 release mode="plan":
     #!/usr/bin/env bash
     set -euo pipefail
     git fetch origin --tags --quiet
     v=$(node test/release-notes.mjs --version)
-    notes=$(node test/release-notes.mjs)
-    printf 'v%s\n\n%s\n' "$v" "$notes"
+    if ! git rev-parse --quiet --verify "refs/tags/v$v" >/dev/null; then echo "v$v has no GitHub release yet: merge and let the deploy make it first."; exit 1; fi
+    sha=$(git rev-parse "v$v^{commit}")
+    notes=$(node test/release-notes.mjs --at "v$v")
+    printf 'v%s at %s\n\n%s\n' "$v" "$sha" "$notes"
     if [ "{{mode}}" != apply ]; then echo; echo "Plan only: just release apply creates v$v on git.pshome.pl."; exit 0; fi
     if tea releases list --login pshome --repo psmarcin/reading-tracker --output simple | awk -v t="v$v" '{ for (i = 1; i <= NF; i++) if ($i == t) f = 1 } END { exit !f }'; then echo "v$v is already on git.pshome.pl"; exit 0; fi
-    tea releases create --login pshome --repo psmarcin/reading-tracker --tag "v$v" --target main --title "$v" --note "$notes"
+    tea releases create --login pshome --repo psmarcin/reading-tracker --tag "v$v" --target "$sha" --title "$v" --note "$notes"

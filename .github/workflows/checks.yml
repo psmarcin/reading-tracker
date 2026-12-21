@@ -26,7 +26,6 @@ jobs:
     permissions:
       pages: write
       id-token: write
-      contents: write # the release step creates a tag and a release
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -35,11 +34,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # tags and history for the release notes
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
       - name: Collect the app files only
         run: |
           mkdir _site
@@ -59,12 +53,26 @@ jobs:
       - id: deployment_retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
-      # whats-new: a new top version in js/changes.js gets its GitHub release, notes from the same file.
-      # A push without a new version finds the release and does nothing. git.pshome.pl: `just release apply`.
+
+  # whats-new: after a deploy, a new top version in js/changes.js gets its GitHub release, notes from the same file.
+  # A push without a new version finds the release and does nothing. git.pshome.pl: `just release apply`.
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags and history for the notes
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - name: Release a new version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(node test/release-notes.mjs --version)
-          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v is already released"
-          else node test/release-notes.mjs | gh release create "v$v" --target "$GITHUB_SHA" --title "$v" --notes-file -; fi
+          if out=$(gh release view "v$v" 2>&1); then echo "v$v is already released"
+          elif grep -q "release not found" <<<"$out"; then node test/release-notes.mjs | gh release create "v$v" --target "$GITHUB_SHA" --title "$v" --notes-file -
+          else echo "$out"; exit 1; fi

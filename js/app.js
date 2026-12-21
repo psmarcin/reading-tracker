@@ -178,7 +178,7 @@ News.newsOnStart(data.books.length > 0, dlgBack.open);
 Sync.onChange(Settings.refreshSyncStatus);
 // a newer copy from another device: put it in place unless the reader is in the middle of something (then the next pull tries again)
 Sync.onRemote(async (blob, clean) => {
-  const busy = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open) || /^#\/(add|edit)/.test(location.hash) || document.activeElement?.matches('input, textarea, select');
+  const busy = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack, dlgNews].some((d) => d.open) || /^#\/(add|edit)/.test(location.hash) || document.activeElement?.matches('input, textarea, select');
   if (busy) return false;
   await Covers.adopt(blob.books); // photos to IndexedDB first, as a restore does
   if (!clean()) return false; // the reader saved something while the photos were stored: keep it, the copies now differ
