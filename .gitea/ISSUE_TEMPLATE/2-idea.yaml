@@ -1,0 +1,64 @@
+name: Idea or change
+about: Something new, or something that should work differently.
+title: "[Idea] "
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: "One wish per ticket. Small, clear wishes get done sooner; split a big one into steps."
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like to be able to do?
+      placeholder: I want to ... so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens today instead?
+      description: How you do it now, and what's annoying about it.
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Where in the app?
+      options:
+        - Today
+        - Calendar
+        - Reading log
+        - Goals
+        - Books (shelf)
+        - A book's page
+        - Adding or editing a book
+        - Logging pages or the timer
+        - Finishing a book
+        - Settings
+        - Sync or backup
+        - Other or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How will you know it's done?
+      description: Finish the sentence.
+      placeholder: It's done when I can ...
+    validations:
+      required: true
+  - type: dropdown
+    id: importance
+    attributes:
+      label: How much do you want it?
+      options:
+        - I'd use it every day
+        - Nice to have
+        - Just an idea
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example, screenshot or sketch
+      description: A photo of a doodle, a screenshot of another app that does it well, anything.

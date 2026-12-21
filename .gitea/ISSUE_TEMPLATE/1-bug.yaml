@@ -1,0 +1,84 @@
+name: Something is wrong
+about: The app did something it shouldn't, showed the wrong thing, or broke.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "One problem per ticket. If two things went wrong, make two tickets."
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Where in the app?
+      options:
+        - Today
+        - Calendar
+        - Reading log
+        - Goals
+        - Books (shelf)
+        - A book's page
+        - Adding or editing a book
+        - Logging pages or the timer
+        - Finishing a book
+        - Settings
+        - Sync or backup
+        - Other or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you saw. Paste or drop a screenshot here if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen?
+      description: The taps that lead to it, if you remember them.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often?
+      options:
+        - Every time
+        - Sometimes
+        - Only once
+    validations:
+      required: true
+  - type: dropdown
+    id: data
+    attributes:
+      label: Is any of your reading data wrong or missing?
+      description: If yes, please don't edit or delete that book until it's fixed, so nothing more is lost.
+      options:
+        - "No"
+        - Yes, something is wrong or missing
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: How much does it get in the way?
+      options:
+        - I can't use the app
+        - I can work around it
+        - It just looks off
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When did it happen?
+      placeholder: e.g. today around 21:00
