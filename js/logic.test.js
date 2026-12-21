@@ -1129,3 +1129,48 @@ test('whats-new: js/changes.js is well formed', () => {
     if (i) assert.ok(newer(CHANGES[i - 1].version, c.version), 'newest first, no repeats: ' + CHANGES[i - 1].version + ' before ' + c.version);
   }
 });
+
+test('re-read: a new read follows the old one, which stays as it is', () => {
+  const a = book({ status: 'finished', finishedOn: '2026-03-10', rating: 4, note: 'n', genre: 'Fantasy', series: { name: 'S', no: 1 }, source: 'Library', cover: 'idb' });
+  const d = mk([a], [['a', '2026-03-01', 300], ['a', '2026-03-10', 662]]);
+  const r = L.rereadBook(d, a, 'b', T, 'idb');
+  const b = r.books[1];
+  assert.deepEqual(r.books[0], a);
+  assert.deepEqual(r.entries, d.entries);
+  assert.deepEqual({ id: b.id, rereadOf: b.rereadOf, status: b.status, startPage: b.startPage, startedOn: b.startedOn, createdOn: b.createdOn, rating: b.rating, note: b.note, cover: b.cover },
+    { id: 'b', rereadOf: 'a', status: 'reading', startPage: 0, startedOn: T, createdOn: T, rating: null, note: '', cover: 'idb' });
+  assert.deepEqual([b.title, b.totalPages, b.genre, b.series, b.source], ['A', 662, 'Fantasy', { name: 'S', no: 1 }, 'Library']);
+  assert.notEqual(b.series, a.series);
+  assert.equal(b.target, undefined);
+  assert.equal(L.validateBlob(r), null);
+});
+
+test('re-read: reads of a book, oldest first; a missing middle read or a cycle does not break it', () => {
+  const a = book({ status: 'finished', finishedOn: '2026-03-10' });
+  const b = book({ id: 'b', status: 'finished', finishedOn: '2026-06-10', rereadOf: 'a', createdOn: '2026-05-01' });
+  const c = book({ id: 'c', rereadOf: 'b', createdOn: '2026-05-01' }); // same day as b: order follows the links
+  const x = book({ id: 'x', title: 'X' });
+  const d = mk([c, x, b, a], []);
+  assert.deepEqual(L.readsOf(d, a).map((r) => r.id), ['a', 'b', 'c']);
+  assert.deepEqual(L.readsOf(d, c).map((r) => r.id), ['a', 'b', 'c']);
+  assert.deepEqual(L.readsOf(d, x).map((r) => r.id), ['x']);
+  // b deleted without relinking: c starts its own line
+  assert.deepEqual(L.readsOf(mk([a, c], []), c).map((r) => r.id), ['c']);
+  // a cycle from a hand-edited file ends
+  const p = book({ id: 'p', rereadOf: 'q' }), q = book({ id: 'q', rereadOf: 'p' });
+  assert.equal(L.readsOf(mk([p, q], []), p).length, 1);
+});
+
+test('re-read: offered on the newest Read or DNF read only', () => {
+  const st = (status, extra = {}) => book({ status, finishedOn: status === 'finished' ? '2026-03-10' : null, ...extra });
+  for (const s of ['finished', 'dnf']) assert.equal(L.canReread(mk([st(s)], []), st(s)), true, s);
+  for (const s of ['reading', 'paused', 'toread']) assert.equal(L.canReread(mk([st(s)], []), st(s)), false, s);
+  const a = st('finished'), b = book({ id: 'b', rereadOf: 'a' });
+  assert.equal(L.canReread(mk([a, b], []), a), false);
+});
+
+test('re-read: rereadOf in a saved book', () => {
+  const good = mk([book(), book({ id: 'b', rereadOf: 'a' }), book({ id: 'c', rereadOf: 'gone' })], []);
+  assert.equal(L.validateBlob(good), null);
+  for (const v of ['', 5, null]) assert.match(L.validateBlob(mk([book({ rereadOf: v })], [])), /invalid book/, String(v));
+});
