@@ -16,9 +16,10 @@ import * as Detail from './detail.js';
 import * as Sheet from './sheet.js';
 import * as Recap from './recap.js';
 import * as Refresh from './refresh.js';
+import * as News from './news.js';
 
 const app = document.getElementById('app'), edge = document.getElementById('edge');
-const { dlgPause, dlgBack } = Detail, { dlgLog } = Sheet, { dlgEntry } = Calendar, { dlgRecap, dlgMile } = Recap;
+const { dlgPause, dlgBack } = Detail, { dlgLog } = Sheet, { dlgEntry } = Calendar, { dlgRecap, dlgMile } = Recap, { dlgNews } = News;
 
 export function render() {
   const [, route = '', id] = location.hash.split('/');
@@ -34,7 +35,7 @@ setRender(render);
 // --- actions ---
 // Each screen module exports its own handlers by data-act; they are merged here. Only routing and the toast's Undo live in this file.
 
-const merge = (key) => Object.assign({}, ...[Add, Shelf, Calendar, Log, Goals, GoalPages, Settings, Detail, Sheet, Recap, Refresh].map((m) => m[key]));
+const merge = (key) => Object.assign({}, ...[Add, Shelf, Calendar, Log, Goals, GoalPages, Settings, Detail, Sheet, Recap, Refresh, News].map((m) => m[key]));
 const click = {
   ...merge('actions'),
   'book-back'(el, book) { // back to the screen the reader came from; opened directly: Today for a reading book, else Books
@@ -74,8 +75,8 @@ document.addEventListener('change', (e) => {
   change[e.target.dataset.act]?.(e.target);
   if (e.target.id === 'recap-date') Recap.recapDate(e.target);
 });
-dlgLog.addEventListener('click', (e) => { if (e.target === dlgLog) dlgLog.close(); }); // tap on the backdrop
-for (const dlg of [dlgLog, dlgEntry, dlgPause, dlgRecap]) swipeDown(dlg);
+for (const dlg of [dlgLog, dlgNews]) dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // tap on the backdrop
+for (const dlg of [dlgLog, dlgEntry, dlgPause, dlgRecap, dlgNews]) swipeDown(dlg);
 
 // swipe right from the left edge: the screen's own Back (the strip exists only on pushed screens)
 let edgeFrom = null;
@@ -107,10 +108,10 @@ const scrollOf = {};
 addEventListener('hashchange', (e) => {
   prevRoute = routeOf(e.oldURL);
   scrollOf[e.oldURL] = scrollY;
-  const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open);
+  const anyOpen = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack, dlgNews].some((d) => d.open);
   const from = routeOf(e.oldURL), to = routeOf(e.newURL);
   resetRouteView();
-  for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry]) if (dlg.open) dlg.close();
+  for (const dlg of [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgNews]) if (dlg.open) dlg.close();
   const y = pushed(from) && !pushed(to) ? scrollOf[e.newURL] ?? 0 : 0;
   const swap = () => { render(); scrollTo(0, y); };
   const systemBack = uaSlid || (pushed(from) && !pushed(to) && Date.now() - lastClick > 1000);
@@ -173,10 +174,11 @@ Sync.seedBase(); // before the first save below, while the data here still match
 if (migrated) save();
 returnPaused();
 render();
+News.newsOnStart(data.books.length > 0, dlgBack.open);
 Sync.onChange(Settings.refreshSyncStatus);
 // a newer copy from another device: put it in place unless the reader is in the middle of something (then the next pull tries again)
 Sync.onRemote(async (blob, clean) => {
-  const busy = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack].some((d) => d.open) || /^#\/(add|edit)/.test(location.hash) || document.activeElement?.matches('input, textarea, select');
+  const busy = [dlgLog, dlgRecap, dlgMile, dlgPause, dlgEntry, dlgBack, dlgNews].some((d) => d.open) || /^#\/(add|edit)/.test(location.hash) || document.activeElement?.matches('input, textarea, select');
   if (busy) return false;
   await Covers.adopt(blob.books); // photos to IndexedDB first, as a restore does
   if (!clean()) return false; // the reader saved something while the photos were stored: keep it, the copies now differ
