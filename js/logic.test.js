@@ -26,7 +26,6 @@ test('date helpers', () => {
 test('preselect: yesterday before noon, today from noon', () => {
   assert.equal(L.preselectDate(T, 8), '2026-12-09');
   assert.equal(L.preselectDate(T, 11), '2026-12-09');
-  assert.equal(L.preselectDate(T, 8, true), T); // yesterday already logged
   assert.equal(L.preselectDate(T, 12), T);
   assert.equal(L.preselectDate(T, 15), T);
 });

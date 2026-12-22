@@ -11,11 +11,11 @@ export default async function () {
   // the default day before and after noon
   await seed(books, entries); at(8);
   await openBook('Has Yesterday');
-  ok('default day: morning, yesterday logged, Today', pressed() === 'Today', pressed()); await close();
+  ok('default day: morning, yesterday already logged, still Yesterday', pressed() === 'Yesterday', pressed()); await close();
   await openBook('Not Yesterday');
   ok('default day: morning, yesterday free, Yesterday', pressed() === 'Yesterday', pressed()); await close();
   await click('nav [data-act=log-open]'); await click('[data-act=log-pick][data-id=y]');
-  ok('default day: also when the book is picked in the window', pressed() === 'Today', pressed()); await close();
+  ok('default day: also when the book is picked in the window', pressed() === 'Yesterday', pressed()); await close();
   at(15); await openBook('Not Yesterday');
   ok('default day: afternoon, Today', pressed() === 'Today', pressed());
 

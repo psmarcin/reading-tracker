@@ -15,7 +15,8 @@ export const localDate = (now) => `${now.getFullYear()}-${pad(now.getMonth() + 1
 export const addDays = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
 export const diffDays = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 export const weekStart = (date) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7)); // Monday
-export const preselectDate = (today, hour, loggedYesterday = false) => (hour < NOON_CUTOFF && !loggedYesterday ? addDays(today, -1) : today);
+// Yesterday even when it already has an entry: a session before bed is often logged only the next morning
+export const preselectDate = (today, hour) => (hour < NOON_CUTOFF ? addDays(today, -1) : today);
 
 // --- data shape ---
 
