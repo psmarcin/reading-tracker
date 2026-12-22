@@ -2,6 +2,9 @@
 // A change the reader would notice adds a plain sentence here: to the top entry, or a new entry on top for a new release day.
 // The app shows unseen entries once after an update (news.js); the deploy job and `just release` attach them to the releases.
 export const CHANGES = [
+  { version: '2026.12.22.2', items: [
+    'Today estimates how many days a book will take from its first log, and no longer counts the days before you started it.',
+  ] },
   { version: '2026.12.22', items: [
     'A DNF audiobook on Books shows where you stopped in hours and minutes, not pages.',
   ] },

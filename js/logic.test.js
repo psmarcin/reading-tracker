@@ -91,7 +91,7 @@ test('scenario: delete the first entry', () => {
   // the next entry now counts from the start page, and becomes the first entry (skipped for pace)
   assert.deepEqual(L.bookLog(e, e.books[0]).map((r) => [r.date, r.read]), [['2026-12-08', 120], ['2026-12-09', 10]]);
   assert.equal(L.currentPage(e, e.books[0]), 130);
-  assert.equal(L.pace(e, e.books[0], '2026-12-09', 3), 10 / 3);
+  assert.equal(L.pace(e, e.books[0], '2026-12-09', 3), 10); // one day since the first entry
 });
 
 test('scenario: backfill between two entries', () => {
@@ -339,9 +339,9 @@ test('pace and estimated finish over 14 days', () => {
   const stale = mk([b], [['a', '2026-10-01', 300]]);
   assert.equal(L.estimatedFinish(stale, b, '2026-12-01'), null);
   assert.equal(L.estimatedFinish(mk([b], [['a', '2026-12-01', 662]]), b, '2026-12-01'), null); // nothing left
-  // too few reading days in the window: 2 days, even at a fast pace
-  assert.equal(L.estimatedFinish(mk([b], [['a', '2026-11-30', 300], ['a', '2026-12-01', 400]]), b, '2026-12-01'), null);
-  // too far away: 3 reading days, 20 pages in 14 days, 652 left -> 457 days
+  // one reading day after the first entry is enough: 262 left at 100 a day
+  assert.equal(L.estimatedFinish(mk([b], [['a', '2026-11-30', 300], ['a', '2026-12-01', 400]]), b, '2026-12-01').days, 3);
+  // too far away: 15 pages in the 11 days after the first entry, 652 left -> 479 days
   const slow = book({ totalPages: 672 });
   assert.equal(L.estimatedFinish(mk([slow], [['a', '2026-11-20', 5], ['a', '2026-11-25', 12], ['a', '2026-12-01', 20]]), slow, '2026-12-01'), null);
 });
@@ -350,13 +350,29 @@ test('pace and estimates skip each book\'s first entry; minutes per unit', () =>
   const b = book({ totalPages: 662 });
   // first entry (300 pages, a catch-up) is inside the window but does not count
   const d = mk([b], [['a', '2026-11-29', 300, 60], ['a', '2026-11-30', 320, 30], ['a', '2026-12-01', 340, 40], ['a', '2026-12-02', 360, null]], L.defaultSettings());
-  assert.equal(L.pace(d, b, '2026-12-02', 5), 60 / 5);
-  assert.deepEqual(L.estimatedFinish(d, b, '2026-12-02', 5), { days: 26, date: '2026-12-28' }); // 302 left at 12 a day
+  assert.equal(L.pace(d, b, '2026-12-02', 5), 60 / 3);
+  assert.deepEqual(L.estimatedFinish(d, b, '2026-12-02', 5), { days: 16, date: '2026-12-18' }); // 302 left at 20 a day
   assert.equal(L.minutesPerUnit(d, b), 70 / 40);
   assert.equal(L.minutesPerUnit(mk([b], [['a', T, 100, 30]]), b), null); // only a first entry
   assert.equal(L.minutesPerUnit(mk([b], [['a', '2026-12-08', 100], ['a', T, 120]]), b), null); // no minutes
   const four = mk([b], [['a', '2026-11-29', 300], ['a', '2026-11-30', 320], ['a', '2026-12-01', 340], ['a', '2026-12-02', 360], ['a', '2026-12-03', 380]]);
-  assert.deepEqual(L.estimatedFinish(four, b, '2026-12-03', 5), { days: Math.ceil(282 / 16), date: L.addDays('2026-12-03', Math.ceil(282 / 16)) });
+  assert.deepEqual(L.estimatedFinish(four, b, '2026-12-03', 5), { days: 15, date: '2026-12-18' }); // 282 left at 20 a day
+});
+
+test('estimate counts only the days the book has been read', () => {
+  const b = book({ totalPages: 400 });
+  const days = (rows, today) => L.estimatedFinish(mk([b], rows.map(([d, p]) => ['a', d, p])), b, today)?.days ?? null;
+  const four = [['2026-12-18', 60], ['2026-12-19', 120], ['2026-12-20', 180], ['2026-12-21', 250]];
+  assert.equal(days([], '2026-12-18'), null);
+  assert.equal(days(four.slice(0, 1), '2026-12-18'), 6); // from the first log
+  assert.equal(days(four.slice(0, 1), '2026-12-20'), 12); // still only that log: 60 pages over 2 days, today not counted yet
+  assert.equal(days(four, '2026-12-21'), 3); // not 12
+  assert.equal(days(four, '2026-12-22'), 3); // the next morning
+  assert.equal(days(four, '2026-12-24'), 4); // two days without reading: 190 pages over 5 days
+  // a catch-up first log counts only until the next reading day
+  assert.equal(days([['2026-12-20', 300]], '2026-12-20'), 1);
+  assert.equal(days([['2026-12-20', 300], ['2026-12-21', 320]], '2026-12-21'), 4);
+  assert.equal(days([['2026-12-01', 300]], '2026-12-20'), null); // nothing in the last 14 days
 });
 
 test('pauseEnd: a week, and a month clamped to the month end', () => {

@@ -295,21 +295,24 @@ export const dayEntries = (data, date) =>
 // a book's first entry is skipped for pace: it often holds a catch-up, not one day of reading
 const laterLog = (data, book) => bookLog(data, book).slice(1);
 
-// pages a day in this book over the last `window` days (today included)
+// pages a day in this book over the days since its first entry, at most the last `window` days. Days without reading count;
+// today counts once it has an entry. The first entry is used only until there is a later reading day.
 export const pace = (data, book, today, window = 14) => {
-  const from = addDays(today, 1 - window);
-  return laterLog(data, book).filter((r) => r.date >= from && r.date <= today).reduce((n, r) => n + r.read, 0) / window;
+  const log = bookLog(data, book).filter((r) => r.date <= today);
+  if (!log.length) return 0;
+  const later = log.slice(1), hasLater = later.some((r) => r.read > 0);
+  const start = hasLater ? addDays(log[0].date, 1) : log[0].date, windowStart = addDays(today, 1 - window);
+  const from = start > windowStart ? start : windowStart, end = log.at(-1).date === today ? today : addDays(today, -1);
+  const read = (hasLater ? later : log).filter((r) => r.date >= from).reduce((n, r) => n + r.read, 0);
+  return read > 0 ? read / (diffDays(from, end) + 1) : 0;
 };
 
 export const ESTIMATE_MAX_DAYS = 60; // ponytail: beyond this an estimate says nothing useful
-export const ESTIMATE_MIN_READING_DAYS = 3; // fewer days in the window is too little to project from
 
 // {days, date} until the last page at the recent pace, or null when there is too little to go on
 export const estimatedFinish = (data, book, today, window = 14) => {
-  const from = addDays(today, 1 - window);
-  const readingDays = laterLog(data, book).filter((r) => r.date >= from && r.date <= today && r.read > 0).length;
   const left = book.totalPages - currentPage(data, book), p = pace(data, book, today, window);
-  if (left <= 0 || p <= 0 || readingDays < ESTIMATE_MIN_READING_DAYS) return null;
+  if (left <= 0 || p <= 0) return null;
   const days = Math.ceil(left / p);
   return days > ESTIMATE_MAX_DAYS ? null : { days, date: addDays(today, days) };
 };

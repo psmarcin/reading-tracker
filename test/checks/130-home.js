@@ -18,6 +18,10 @@ export default async function () {
   ok('card opens that book\'s log window', sh().open && sh().querySelector('h2').textContent === 'Newer'); await click('[data-act=sheet-close]');
   await seed([bk('e', 'Paced', { totalPages: 554 })], days('e', 14, 25));
   ok('estimate shown', $('.reading .row small.est').textContent === '204 left · about 9 days', $('.reading .row small.est').textContent);
+  await seed([bk('f', 'Fresh', { totalPages: 400 })], [[-3, 60], [-2, 120], [-1, 180], [0, 250]].map(([n, page]) => ({ bookId: 'f', date: iso(n), page })));
+  ok('estimate: a book started 4 days ago counts only its own days', $('.reading .row small.est').textContent === '150 left · about 3 days', $('.reading .row small.est').textContent);
+  await seed([bk('o', 'One log', { totalPages: 400 })], [{ bookId: 'o', date: today, page: 60 }]);
+  ok('estimate: shown from the first log', $('.reading .row small.est').textContent === '340 left · about 6 days', $('.reading .row small.est').textContent);
   await seed([bk('n', 'Quiet')], [{ bookId: 'n', date: iso(-20), page: 40 }]);
   ok('no recent reading: pages left, no estimate', $('.reading .row small.est').textContent === '460 left', $('.reading .row small.est').textContent);
   await seed([bk('au', 'Listen', { format: 'audio', totalPages: 600 })], [{ bookId: 'au', date: iso(-1), page: 100 }]);
