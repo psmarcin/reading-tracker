@@ -73,7 +73,7 @@ A saved page SHALL be a whole number that is at least the previous entry's page 
 - **THEN** the save is rejected with a message
 
 ### Requirement: In-progress books on the home screen
-The Today screen (route `#/`) SHALL show a "Reading now" list under the streak card: one row per reading book, most recently logged first, each with cover, title, a progress bar with percent, the position (page of total, or time of total for audiobooks) and a status line for today. It SHALL also show an estimate and pages left when the book has recent reading. The status line of a book with a Finish by target SHALL read "Today X / Y" in pages, or minutes for audiobooks, followed by "by" and the date, where X is what was read today and Y is the daily amount needed; it SHALL show a check once X reaches Y, and "Target passed" when the date has passed. A book without a target SHALL show "logged today" with a check when it has an entry today and no status line otherwise. Tapping a row SHALL open the log window for that book.
+The Today screen (route `#/`) SHALL show a "Reading now" list under the streak card: one row per reading book, most recently logged first, each with cover, title, a progress bar with percent, the position (page of total, or time of total for audiobooks) and a status line for today. It SHALL also show the amount left, with an estimate when the book has recent reading. The estimate SHALL show from the first entry. It SHALL use the pace over the days from the day after the book's first entry or, until there is a later reading day, from the first entry's own day; at most the last 14 days, counting days without reading, and counting today only once it has an entry in that book. The status line of a book with a Finish by target SHALL read "Today X / Y" in pages, or minutes for audiobooks, followed by "by" and the date, where X is what was read today and Y is the daily amount needed; it SHALL show a check once X reaches Y, and "Target passed" when the date has passed. A book without a target SHALL show "logged today" with a check when it has an entry today and no status line otherwise. Tapping a row SHALL open the log window for that book.
 
 #### Scenario: Two books in progress
 - **GIVEN** two reading books, the second logged more recently
@@ -84,8 +84,24 @@ The Today screen (route `#/`) SHALL show a "Reading now" list under the streak c
 - **GIVEN** a book with 204 pages left and 25 pages a day of recent reading
 - **THEN** its row shows "204 left · about 9 days"
 
+#### Scenario: First log
+- **GIVEN** a 400-page book whose only entry is today, at page 60
+- **THEN** its row shows "340 left · about 6 days"
+
+#### Scenario: First log was a catch-up
+- **GIVEN** a 400-page book first logged yesterday at page 300, and at page 320 today
+- **THEN** its row shows "80 left · about 4 days"
+
+#### Scenario: Recently started book
+- **GIVEN** a book first logged 3 days ago, with 60, 60 and 70 pages on the three days since, today included, and 150 pages left
+- **THEN** its row shows "150 left · about 3 days"
+
+#### Scenario: Estimate in the morning
+- **GIVEN** the same book the next morning, with nothing logged yet that day
+- **THEN** its row still shows "150 left · about 3 days"
+
 #### Scenario: No recent reading
-- **GIVEN** a book with no pages read in the last 14 days, fewer than 3 reading days in them, or an estimate over 60 days
+- **GIVEN** a book with no pages read in the last 14 days, or an estimate over 60 days
 - **THEN** its row shows pages left without an estimate
 
 #### Scenario: Target on the card
