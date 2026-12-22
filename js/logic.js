@@ -15,7 +15,7 @@ export const localDate = (now) => `${now.getFullYear()}-${pad(now.getMonth() + 1
 export const addDays = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
 export const diffDays = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 export const weekStart = (date) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7)); // Monday
-export const preselectDate = (today, hour, cutoff = NOON_CUTOFF) => (hour < cutoff ? addDays(today, -1) : today);
+export const preselectDate = (today, hour, loggedYesterday = false) => (hour < NOON_CUTOFF && !loggedYesterday ? addDays(today, -1) : today);
 
 // --- data shape ---
 
@@ -292,15 +292,15 @@ export const booksByDay = (data, month) => {
 export const dayEntries = (data, date) =>
   data.books.flatMap((book) => bookLog(data, book).filter((r) => r.date === date).map((r) => ({ book, read: r.read, minutes: r.minutes })));
 
-// a book's first entry is skipped for pace: it often holds a catch-up, not one day of reading
+// a book's first entry is skipped for minutes per page: it often holds a catch-up, not one day of reading
 const laterLog = (data, book) => bookLog(data, book).slice(1);
 
 // pages a day in this book over the days since its first entry, at most the last `window` days. Days without reading count;
-// today counts once it has an entry. The first entry is used only until there is a later reading day.
+// today counts once it has an entry. The first entry (often a catch-up) is used only until there are two later reading days.
 export const pace = (data, book, today, window = 14) => {
   const log = bookLog(data, book).filter((r) => r.date <= today);
   if (!log.length) return 0;
-  const later = log.slice(1), hasLater = later.some((r) => r.read > 0);
+  const later = log.slice(1), hasLater = later.filter((r) => r.read > 0).length >= 2;
   const start = hasLater ? addDays(log[0].date, 1) : log[0].date, windowStart = addDays(today, 1 - window);
   const from = start > windowStart ? start : windowStart, end = log.at(-1).date === today ? today : addDays(today, -1);
   const read = (hasLater ? later : log).filter((r) => r.date >= from).reduce((n, r) => n + r.read, 0);

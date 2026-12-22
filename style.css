@@ -542,8 +542,8 @@ button.entry .spent { color: var(--muted); font-size: .9rem; font-variant-numeri
 .rng .mday { position: relative; isolation: isolate; background: none; border: 0; border-radius: 0; }
 .rng .mday b { display: grid; place-items: center; width: var(--dot); height: var(--dot); border-radius: 50%; }
 .rng .mday.met { color: var(--band-ink); }
-.rng .mday.met::before { content: ''; position: absolute; top: 50%; translate: 0 -50%; height: var(--dot); left: 50%; right: 50%; background: color-mix(in srgb, var(--accent) 20%, transparent); z-index: -1; }
-.rng .mday.rl::before { left: 0; }
+.rng .mday.met::before { content: ''; position: absolute; top: 50%; translate: 0 -50%; height: var(--dot); left: 50%; right: 50%; background: color-mix(in srgb, var(--accent) 20%, var(--card)); z-index: -1; }
+.rng .mday.rl::before { left: -1px; } /* opaque and overlapping: no hairline where cell widths round */
 .rng .mday.rr::before { right: 0; }
 .rng .mday.wl:not(.end)::before { left: 8%; border-radius: calc(var(--dot) / 2) 0 0 calc(var(--dot) / 2); }
 .rng .mday.wr:not(.end)::before { right: 8%; border-radius: 0 calc(var(--dot) / 2) calc(var(--dot) / 2) 0; }
@@ -657,8 +657,8 @@ a.gcard:active, .dl:active, .prow:active, .slot a:active { opacity: .6; }
 .dl .need.passed { color: var(--muted); }
 .dl .chev { color: var(--muted); font-size: 1.6rem; }
 
-/* launch-and-badge: checkbox toggle in a Settings row */
-.set input[type=checkbox] { width: 1.75rem; height: 1.75rem; min-height: 0; padding: 0; accent-color: var(--accent); }
+/* launch-and-badge: native switch in a Settings row */
+.set input[type=checkbox] { width: auto; min-height: 0; padding: 0; accent-color: var(--accent); }
 
 /* book-page-polish: a cover photo fills its box, whatever padding the place gives a generated cover (placed last: equal specificity, later wins) */
 .cover.photo { padding: 0; }

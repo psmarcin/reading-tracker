@@ -46,7 +46,7 @@ export function detail(id) {
   const audio = b.format === 'audio', at = (n) => (audio ? hm(n) : 'page ' + n);
   const edit = audio ? 'entry-edit' : 'edit-day'; // an audiobook row opens the Calendar's entry sheet (hours and minutes); the inline editor takes a page
   const where = b.status === 'finished' || b.status === 'toread' ? ''
-    : html`<p class="muted">${b.status === 'dnf' ? 'DNF at' : b.status === 'paused' ? 'Paused at' : 'On'} ${at(L.currentPage(data, b))} of ${audio ? hm(b.totalPages) : b.totalPages} (${pct(b)}%)</p>`;
+    : html`<p class="muted">At ${at(L.currentPage(data, b))} of ${audio ? hm(b.totalPages) : b.totalPages} (${pct(b)}%)</p>`;
   const pausenote = b.status === 'paused' ? html`<p class="pausenote">${b.pausedUntil ? 'Returns on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'Paused until you resume'}</p>` : '';
   const reread = L.canReread(data, b) ? html`<button type="button" class="quiet" data-act="reread" data-id="${b.id}">Re-read</button>` : '';
   const actions = {

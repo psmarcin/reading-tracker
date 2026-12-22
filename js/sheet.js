@@ -8,7 +8,7 @@ import { celebrate, openRecap, dlgRecap } from './recap.js';
 export const dlgLog = document.getElementById('log');
 const logForm = dlgLog.querySelector('form');
 // typed values stay strings; nothing is stored until Save or Finished
-const sheet = { id: '', date: '', fromBar: false, pos: '', h: '', m: '', minutes: '', touched: false, error: '' };
+const sheet = { id: '', date: '', auto: false, fromBar: false, pos: '', h: '', m: '', minutes: '', touched: false, error: '' };
 let scrollY0 = 0, hashAtOpen = '';
 
 const isAudio = (b) => b.format === 'audio';
@@ -58,7 +58,7 @@ const posText = (b, n) => (isAudio(b) ? hm(n) : 'page ' + n);
 export function openSheet({ date, id, fromBar = false } = {}) {
   const books = L.readingBooks(data);
   if (!id && !books.length) { location.hash = '#/add'; return; } // a given book can be logged whatever its status
-  Object.assign(sheet, { date: date ?? L.preselectDate(today(), new Date().getHours()), fromBar });
+  Object.assign(sheet, { date: date ?? '', auto: !date, fromBar }); // auto: start() picks the day
   hashAtOpen = location.hash;
   scrollY0 = scrollY;
   document.documentElement.classList.add('locked'); // the page behind must not move (see the close handler)
@@ -68,6 +68,7 @@ export function openSheet({ date, id, fromBar = false } = {}) {
 }
 
 function start(id) {
+  if (sheet.auto) sheet.date = L.preselectDate(today(), new Date().getHours(), data.entries.some((e) => e.bookId === id && e.date === yesterday()));
   Object.assign(sheet, { id, pos: '', h: '', m: '', minutes: '', touched: false, error: '' });
   renderSheet();
 }
@@ -81,7 +82,8 @@ function focusPosition() {
 }
 
 export function setDate(date) {
-  Object.assign(sheet, { date: date && date <= today() ? date : today(), fromBar: false, error: '' });
+  if (date > today()) sheet.error = 'Pick today or an earlier day.'; // iPhone's picker ignores max
+  else Object.assign(sheet, { date: date || today(), auto: false, fromBar: false, error: '' });
   renderSheet();
 }
 
@@ -241,7 +243,8 @@ function commit(b, finishing) {
 }
 
 function afterSave(b, r) {
-  showToast('Saved · +' + (isAudio(b) ? r.read + ' min' : plural(r.read, 'page')) + ' in ' + b.title, r.before);
+  showToast('Saved · +' + (isAudio(b) ? r.read + ' min' : plural(r.read, 'page')) + ' in ' + b.title
+    + (sheet.date === today() ? '' : ' for ' + (sheet.date === yesterday() ? 'yesterday' : fmt(sheet.date, { day: 'numeric', month: 'short' }))), r.before);
   render();
   return L.crossed(r.ms, L.milestones(data, today()));
 }

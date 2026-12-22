@@ -49,7 +49,7 @@ export function settings() {
       <p class="muted">System follows the phone's light or dark appearance.</p>
       <div class="seg three" role="radiogroup" aria-label="Theme">${L.THEMES.map((t) => html`<label><input type="radio" name="theme" value="${t}" data-act="theme"${t === L.themeOf(data.settings) ? ' checked' : ''}><span>${THEME_NAMES[t]}</span></label>`)}</div></section>
     ${Badge.supported() ? html`<section class="panel"><h2>Badge</h2>
-      <div class="set"><label for="f-badge">Badge on the app icon</label><input type="checkbox" id="f-badge" data-act="badge"${data.settings.badge ? ' checked' : ''}></div>
+      <div class="set"><label for="f-badge">Badge on the app icon</label><input type="checkbox" switch id="f-badge" data-act="badge"${data.settings.badge ? ' checked' : ''}></div>
       <p class="muted">Shows 1 on the home-screen icon while today's goal isn't met. Needs permission for notifications; the app sends none.</p>
       <p class="msg" id="badge-msg" role="alert"></p></section>` : ''}
     <section class="panel"><h2>Log shortcuts</h2>

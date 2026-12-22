@@ -82,7 +82,7 @@ function openEdit(el, b) {
     <p class="msg" role="alert"></p>
     <div class="actions"><button type="button" class="del" data-act="entry-delete" data-id="${b.id}" data-date="${view.logEditing.date}">Delete</button><button class="save">Save</button></div></form>`;
   dlgEntry.showModal();
-  dlgEntry.querySelector('input').focus({ preventScroll: true });
+  dlgEntry.focus({ preventScroll: true }); // the sheet itself: a focused field opens the phone keyboard over it
 }
 
 export function saveEntry(form, b) {

@@ -26,6 +26,7 @@ test('date helpers', () => {
 test('preselect: yesterday before noon, today from noon', () => {
   assert.equal(L.preselectDate(T, 8), '2026-12-09');
   assert.equal(L.preselectDate(T, 11), '2026-12-09');
+  assert.equal(L.preselectDate(T, 8, true), T); // yesterday already logged
   assert.equal(L.preselectDate(T, 12), T);
   assert.equal(L.preselectDate(T, 15), T);
 });
@@ -91,7 +92,7 @@ test('scenario: delete the first entry', () => {
   // the next entry now counts from the start page, and becomes the first entry (skipped for pace)
   assert.deepEqual(L.bookLog(e, e.books[0]).map((r) => [r.date, r.read]), [['2026-12-08', 120], ['2026-12-09', 10]]);
   assert.equal(L.currentPage(e, e.books[0]), 130);
-  assert.equal(L.pace(e, e.books[0], '2026-12-09', 3), 10); // one day since the first entry
+  assert.equal(L.pace(e, e.books[0], '2026-12-09', 3), 65); // the first entry stays in until there are two later reading days
 });
 
 test('scenario: backfill between two entries', () => {
@@ -339,8 +340,8 @@ test('pace and estimated finish over 14 days', () => {
   const stale = mk([b], [['a', '2026-10-01', 300]]);
   assert.equal(L.estimatedFinish(stale, b, '2026-12-01'), null);
   assert.equal(L.estimatedFinish(mk([b], [['a', '2026-12-01', 662]]), b, '2026-12-01'), null); // nothing left
-  // one reading day after the first entry is enough: 262 left at 100 a day
-  assert.equal(L.estimatedFinish(mk([b], [['a', '2026-11-30', 300], ['a', '2026-12-01', 400]]), b, '2026-12-01').days, 3);
+  // one later reading day: the first entry still counts, 292 pages over 2 days, 262 left
+  assert.equal(L.estimatedFinish(mk([b], [['a', '2026-11-30', 300], ['a', '2026-12-01', 400]]), b, '2026-12-01').days, 2);
   // too far away: 15 pages in the 11 days after the first entry, 652 left -> 479 days
   const slow = book({ totalPages: 672 });
   assert.equal(L.estimatedFinish(mk([slow], [['a', '2026-11-20', 5], ['a', '2026-11-25', 12], ['a', '2026-12-01', 20]]), slow, '2026-12-01'), null);
@@ -369,9 +370,13 @@ test('estimate counts only the days the book has been read', () => {
   assert.equal(days(four, '2026-12-21'), 3); // not 12
   assert.equal(days(four, '2026-12-22'), 3); // the next morning
   assert.equal(days(four, '2026-12-24'), 4); // two days without reading: 190 pages over 5 days
-  // a catch-up first log counts only until the next reading day
+  // a short second session does not hide the estimate (60 then 11 minutes of 767)
+  const au = book({ format: 'audio', totalPages: 767 });
+  assert.equal(L.estimatedFinish(mk([au], [['a', '2026-12-21', 60], ['a', '2026-12-22', 71]]), au, '2026-12-22').days, 20);
+  // a catch-up first log counts only until there are two later reading days
   assert.equal(days([['2026-12-20', 300]], '2026-12-20'), 1);
-  assert.equal(days([['2026-12-20', 300], ['2026-12-21', 320]], '2026-12-21'), 4);
+  assert.equal(days([['2026-12-20', 300], ['2026-12-21', 320]], '2026-12-21'), 1);
+  assert.equal(days([['2026-12-20', 300], ['2026-12-21', 320], ['2026-12-22', 340]], '2026-12-22'), 3);
   assert.equal(days([['2026-12-01', 300]], '2026-12-20'), null); // nothing in the last 14 days
 });
 

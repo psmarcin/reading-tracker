@@ -63,7 +63,7 @@ try { const t = JSON.parse(localStorage.getItem('reading-tracker')).settings.the
   <form method="dialog" novalidate data-act="log-save"></form>
 </dialog>
 
-<dialog id="entry" class="sheet" aria-labelledby="entry-title"></dialog>
+<dialog id="entry" class="sheet" tabindex="-1" aria-labelledby="entry-title"></dialog>
 <dialog id="recap" class="sheet" tabindex="-1" aria-labelledby="recap-title"></dialog>
 <dialog id="milestone" tabindex="-1" aria-label="Milestone"></dialog>
 <dialog id="pause" class="sheet" aria-labelledby="pause-title"></dialog>

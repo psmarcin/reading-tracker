@@ -2,6 +2,12 @@
 // A change the reader would notice adds a plain sentence here: to the top entry, or a new entry on top for a new release day.
 // The app shows unseen entries once after an update (news.js); the deploy job and `just release` attach them to the releases.
 export const CHANGES = [
+  { version: '2026.12.22.3', items: [
+    'The estimate on Today stays when your second session with a book is short.',
+    'In the morning, the log window starts on Today when you already logged that book for yesterday. The saved message says which day it was for.',
+    'Changing an entry no longer opens the keyboard right away.',
+    'Smaller fixes: the badge setting is a switch, a future date is explained, and the streak band has no lines.',
+  ] },
   { version: '2026.12.22.2', items: [
     'Today estimates how many days a book will take from its first log, and no longer counts the days before you started it.',
   ] },
