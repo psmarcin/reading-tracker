@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { data } from './store.js';
-import { today, html, fmt, plural, pct, cover, starDisplay, render, view } from './ui.js';
+import { today, html, fmt, plural, hm, pct, cover, starDisplay, render, view } from './ui.js';
 
 // lower case, no combining marks (NFD), and ł which has no decomposition
 export const normalize = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u{300}-\u{36f}]/gu, '').replace(/ł/g, 'l');
@@ -44,7 +44,7 @@ export function shelfScreen() {
     ${groups.length ? html`<section class="sec"><div class="readhead"><h2 class="year">Read</h2><div class="seg" role="group" aria-label="Group Read by">${seg('year', 'Year')}${seg('month', 'Month')}</div></div>
       ${groups.map((g) => html`<div class="grp"><h2 class="year">${g.label} · ${plural(g.books.length, 'book')}</h2><div class="grid">${g.books.map(card)}</div></div>`)}</section>` : html`<p class="empty">Finished books land here.</p>`}
     ${folded('Paused', paused, (b) => b.status === 'toread' ? 'not started' : b.pausedUntil ? 'back on ' + fmt(b.pausedUntil, { day: 'numeric', month: 'short' }) : 'paused until you resume')}
-    ${folded('DNF', dnf, (b) => 'stopped at p. ' + L.currentPage(data, b) + ' of ' + b.totalPages)}
+    ${folded('DNF', dnf, (b) => 'stopped at ' + (b.format === 'audio' ? hm(L.currentPage(data, b)) + ' of ' + hm(b.totalPages) : 'p. ' + L.currentPage(data, b) + ' of ' + b.totalPages))}
     <p class="empty nomatch" hidden>No book matches.</p>`;
 }
 

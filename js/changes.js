@@ -2,6 +2,9 @@
 // A change the reader would notice adds a plain sentence here: to the top entry, or a new entry on top for a new release day.
 // The app shows unseen entries once after an update (news.js); the deploy job and `just release` attach them to the releases.
 export const CHANGES = [
+  { version: '2026.12.22', items: [
+    'A DNF audiobook on Books shows where you stopped in hours and minutes, not pages.',
+  ] },
   { version: '2026.12.21.2', items: [
     'Re-read: a Read or DNF book has Re-read on its page. It starts a new read from the beginning and keeps the old one with its log, rating and note.',
     'A book read more than once lists its reads on its page and says how many times you read it.',

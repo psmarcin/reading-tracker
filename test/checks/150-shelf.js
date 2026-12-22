@@ -55,4 +55,14 @@ export default async function () {
     await q('sapkow'); await click($$('.seg button').find((b) => b.textContent === 'Month'));
     ok('shelf: search survives the Month switch', field().value === 'sapkow' && shown().length === 2);
   }
+  // --- a DNF book says where it was stopped in its own unit ---
+  {
+    const dnf = (id, title, extra) => ({ id, title, author: 'Au', status: 'dnf', createdOn: '2025-01-01', ...extra });
+    localStorage.setItem('reading-tracker', JSON.stringify(v2([dnf('a', 'Heard', { format: 'audio', totalPages: 600 }), dnf('p', 'Paper', { totalPages: 300 })],
+      [{ bookId: 'a', date: today, page: 339 }, { bookId: 'p', date: today, page: 120 }])));
+    await open('#/shelf');
+    const line = (id) => $('.plain a[href="#/book/' + id + '"] small').textContent;
+    ok('shelf: a DNF audiobook shows hours and minutes', line('a') === 'Au · stopped at 5 h 39 min of 10 h 00 min', line('a'));
+    ok('shelf: a DNF paper book shows pages', line('p') === 'Au · stopped at p. 120 of 300', line('p'));
+  }
 }
