@@ -41,7 +41,7 @@ Pages read for a book on a date SHALL equal that entry's page minus the page of 
 - **THEN** pages read are 10 on Tuesday and 30 on Wednesday
 
 ### Requirement: Date selection
-The log window SHALL default to Yesterday before 12:00 local time and Today from 12:00 on; before 12:00 it SHALL default to Today when the book already has an entry for yesterday, also when the book is picked inside the window. A day the reader chose SHALL NOT be changed by this. The days are offered as Yesterday, Today and Other chips, where Other opens the native date picker; future dates SHALL NOT be selectable: picking one SHALL keep the day that was selected and say "Pick today or an earlier day." When the window is opened from a day bar, that day SHALL be preset.
+The log window SHALL default to Yesterday before 12:00 local time and Today from 12:00 on; an entry the book already has for yesterday SHALL NOT change this, since a session before bed is often logged only the next morning. The days are offered as Yesterday, Today and Other chips, where Other opens the native date picker; future dates SHALL NOT be selectable: picking one SHALL keep the day that was selected and say "Pick today or an earlier day." When the window is opened from a day bar, that day SHALL be preset.
 
 #### Scenario: Morning open
 - **WHEN** the reader opens the log window at 08:00
@@ -50,7 +50,7 @@ The log window SHALL default to Yesterday before 12:00 local time and Today from
 #### Scenario: Morning open, yesterday already logged
 - **GIVEN** a book with an entry for yesterday
 - **WHEN** the reader opens its log window at 08:00
-- **THEN** Today is selected
+- **THEN** Yesterday is selected
 
 #### Scenario: Future date
 - **GIVEN** the log window with Yesterday selected
